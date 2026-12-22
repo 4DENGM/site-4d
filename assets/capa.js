@@ -11,18 +11,18 @@ window.__capa=c=>{
  const O=small?{x:-44,z:65,X:50,Z:-40}:{x:-27,z:66,X:76,Z:-62};      // origem e fim dos eixos
  const classe=(x,z)=>{const r=near(x,z,RIVER)[0];if(r<2.2)return 2;if(near(x,z,ROAD)[0]<2)return 3;if(PADS.some(p=>Math.abs(x-p.x)<p.w/2&&Math.abs(z-p.z)<p.d/2))return 4;if(Math.abs(alt(x,z)-nat(x,z))>.35)return 5;return r<6+fbm(x*.06+4,z*.06+4,71,3)*13||fbm(x*.045+20,z*.045+20,83,3)>.6?1:0};
 
- /* nuvem de pontos: terreno inteiro, cinza antes e com a cor da classe depois da análise */
+ /* nuvem de pontos: terreno inteiro; só aparece quando a varredura da análise passa por ela */
  const n=small?15000:36000,L=96,ps=new Float32Array(n*3),co=new Float32Array(n*3),r=rng(41),cc=new THREE.Color();
  for(let i=0;i<n;i++){let x=L*(2*r()-1),z=L*(2*r()-1);if(i<n*.06){const p=PADS[i%PADS.length];x=p.x+p.w*(r()-.5);z=p.z+p.d*(r()-.5)}const k=classe(x,z);
   ps.set([x,yS(x,z)+(k===1?.3+r()*1.7:.18),z],i*3);cc.setHex(CLS[k][1]);const f=.75+r()*.35;co.set([cc.r*f,cc.g*f,cc.b*f],i*3)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(ps,3));g.setAttribute('cor',new THREE.BufferAttribute(co,3));
  const U={uC:{value:new THREE.Vector2()},uR:{value:0},uA:{value:0},uS:{value:(small?1.7:2.5)*Math.min(devicePixelRatio,1.75)}};
- scene.add(new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,
+ const nuvem=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,
   vertexShader:`attribute vec3 cor;uniform vec2 uC;uniform float uR,uA,uS;varying vec4 vC;
 void main(){float d=distance(position.xz,uC),in_=(1.0-smoothstep(uR-2.0,uR,d))*uA,fr=smoothstep(uR-9.0,uR-1.0,d)*(1.0-smoothstep(uR-1.0,uR+1.0,d))*uA*step(1.0,uR);
-vC=vec4(mix(mix(vec3(.62,.64,.67),cor,in_),vec3(1.0,.62,.32),fr*.8),mix(.2,.95,max(in_,fr))*(1.0-smoothstep(76.0,96.0,max(abs(position.x),abs(position.z)))));
+vC=vec4(mix(mix(vec3(.62,.64,.67),cor,in_),vec3(1.0,.62,.32),fr*.8),.95*max(in_,fr)*(1.0-smoothstep(76.0,96.0,max(abs(position.x),abs(position.z)))));
 gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_PointSize=uS*(1.0+.35*in_+.9*fr);}`,
-  fragmentShader:`varying vec4 vC;void main(){vec2 p=gl_PointCoord-.5;if(dot(p,p)>.25)discard;gl_FragColor=vC;}`})));
+  fragmentShader:`varying vec4 vC;void main(){vec2 p=gl_PointCoord-.5;if(dot(p,p)>.25)discard;gl_FragColor=vC;}`}));nuvem.visible=false;nuvem.frustumCulled=false;scene.add(nuvem);
 
  /* traços sobre o relevo, desenhados aos poucos */
  const mat=(cor,op=1)=>new THREE.MeshBasicMaterial({color:cor,transparent:true,opacity:op,depthTest:false,depthWrite:false});
@@ -56,7 +56,7 @@ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_PointSize=uS*
   const kx=s(.2,1.7),ky=s(1.7,3.2),kz=s(3.2,4.4),ki=s(4.7,9.6),fim=1-s(12.6,13.3);
   ate(T3[0],kx);ate(T3[1],ky);ate(T3[2],kz);M.x.opacity=M.y.opacity=M.z.opacity=fim;
   bola.position.set(p.x,p.y+.5,p.z);bola.material.opacity=ky*fim;
-  U.uR.value=ki*190;U.uA.value=ki>0?fim:0;
+  U.uR.value=ki*190;U.uA.value=ki>0?fim:0;nuvem.visible=ki>0&&fim>0;
   const pu=reduce?.3:(t*.8)%1;anel.position.set(p.x,p.y+.7,p.z);anel.scale.setScalar(1+pu*3);anel.material.opacity=(1-pu)*(t>4.4?1:0)*fim;
   [['x',kx],['y',ky],['z',kz]].forEach(([k,f])=>{const tx=nf(k==='z'?p.v.z*f:(k==='x'?749700:7729700)+(p.v[k]-(k==='x'?749700:7729700))*f)+' m',o=val(k);if(o.textContent!==tx)o.textContent=tx;li[k].classList.toggle('on',f>0&&fim>.05)});
   const ia=ki>.05?CLS[p.k][0]:'Analisando…';if(val('ia').textContent!==ia)val('ia').textContent=ia;li.ia.classList.toggle('on',ki>0&&fim>.05);

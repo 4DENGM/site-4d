@@ -1,8 +1,9 @@
-/* Site 4D Engenharia e Agrimensura
+/* Site 4D Agrimensura
    Tudo o que se repete nas páginas fica aqui: contatos, menu, cabeçalho e rodapé. */
 {
 /* ---------- 1. DADOS DA EMPRESA: troque aqui e muda no site inteiro ---------- */
 const SITE={
+ nome:'Agrimensura',                   // aparece depois do 4D no cabeçalho e no rodapé
  whatsapp:'5566984424543',            // só números, com 55 e DDD
  email:'4d.agrimensura@gmail.com',
  instagram:'4d_agrimensura',
@@ -71,13 +72,13 @@ function paint(svg,r,lab,fs){svg.insertAdjacentHTML('afterbegin',`<path class="m
 const page=(location.pathname.split('/').pop()||'index.html');
 const cur=document.body.dataset.pagina||page;
 const links=()=>MENU.map(([h,t])=>`<a href="${h}"${h===cur?' aria-current="page"':''}>${t}</a>`).join('');
-const marca=`<a class="marca" href="index.html" aria-label="4D Engenharia e Agrimensura, início"><span class="logo">${LOGO.full}</span><span>Engenharia<br>e Agrimensura</span></a>`;
+const marca=`<a class="marca" href="index.html" aria-label="4D ${SITE.nome}, início"><span class="logo">${LOGO.full}</span><span>${SITE.nome}</span></a>`;
 const ORC='Olá, 4D! Gostaria de um orçamento.';
 $('#topo').innerHTML=`${marca}<nav id="nav" aria-label="Principal">${links()}</nav><a class="btn or" data-wa="${ORC}">Solicitar orçamento</a><button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir menu"><i></i><i></i></button>`;
 $('#rodape').innerHTML=`<div class="wrap"><div>${marca}<p>Topografia, georreferenciamento e aerofotogrametria. Base em Campo Grande – MS, atendimento em todo o Brasil.</p></div>
  <nav aria-label="Rodapé">${links()}<a href="terreno-3d.html">Terreno em 3D</a><a href="adm-4d.html">Área da 4D</a></nav>
  <address><a data-wa="${ORC}">Falar no WhatsApp</a><a data-mail></a><a data-insta></a></address>
- <p class="fino">4D Engenharia e Agrimensura${/\d/.test(SITE.cnpj)?` · CNPJ ${esc(SITE.cnpj)}`:''} · Terrenos, coordenadas e projetos mostrados no site são demonstrativos.</p></div>`;
+ <p class="fino">4D ${SITE.nome}${/\d/.test(SITE.cnpj)?` · CNPJ ${esc(SITE.cnpj)}`:''} · Terrenos, coordenadas e projetos mostrados no site são demonstrativos.</p></div>`;
 
 const menu=$('#menu'),nav=$('#nav');
 const abre=o=>{document.body.classList.toggle('menu-on',o);menu.setAttribute('aria-expanded',o);menu.setAttribute('aria-label',o?'Fechar menu':'Abrir menu')};

@@ -476,11 +476,11 @@ function vLogin(){
     <div class="brand"><span class="lg">${logo()}</span><div><b>4D Agrimensor</b><small>Gerenciador de Campo</small></div></div>
     <div><h1>O escritório organiza, a equipe executa.</h1>
     <ul>${[['clip','Lance os serviços e libere cada um para a equipe certa'],['users','Cadastre a equipe até o limite do seu plano'],['tri','Acompanhe marcos, fotos e pontos conforme a equipe registra'],['lock','Cada empresa vê só os próprios dados']].map(([i,t])=>`<li>${ic(i)}${t}</li>`).join('')}</ul></div>
-    <p class="sm mu" style="margin:0">Desenvolvido por 4D Engenharia e Agrimensura · Campo Grande – MS</p></section>
+    <p class="sm mu" style="margin:0">Desenvolvido por 4D Agrimensura · Campo Grande – MS</p></section>
   <section class="lform"><form id="lf" novalidate>
     <span class="lg" style="width:64px;margin-bottom:16px">${logo()}</span>
     <h1 style="font-size:28px">Gerenciador de Campo</h1>${PORTA[state.r]()}
-    <div class="cred"><span class="lg">${logo()}</span><span><b style="color:var(--ink)">4D Engenharia e Agrimensura</b><br>Quer usar na sua empresa? Fale com a 4D.</span></div>
+    <div class="cred"><span class="lg">${logo()}</span><span><b style="color:var(--ink)">4D Agrimensura</b><br>Quer usar na sua empresa? Fale com a 4D.</span></div>
   </form></section></div>`;
 }
 
@@ -492,7 +492,7 @@ function shell(body){
   return `<div class="shell"><aside class="side">
     <div class="brand"><span class="lg">${logo()}</span><div><b>4D Agrimensor</b><small>Gerenciador de Campo</small></div></div>
     ${NAV.map(([k,i,t])=>`<button class="nv" data-a="go" data-v="${k}" aria-current="${pgNav===k}">${ic(i)}${t}${n[k]!=null?`<span class="ct">${n[k]}</span>`:''}</button>`).join('')}
-    <div class="foot"><b>Licença ${esc(state.lic.plano)}</b><br>${state.ops.filter(o=>o.st!=='off').length} de ${state.lic.max} operadores<br>Liberada pela 4D Engenharia e Agrimensura</div>
+    <div class="foot"><b>Licença ${esc(state.lic.plano)}</b><br>${state.ops.filter(o=>o.st!=='off').length} de ${state.lic.max} operadores<br>Liberada pela 4D Agrimensura</div>
   </aside><div class="main">
     <header class="top"><div class="co"><b>${esc(state.lic.emp)}</b><span><span id="sv">${ESTADO[estado]}</span> · <span id="at">campo atualizado às ${hm(buscaEm)}</span></span></div>
       <button class="ib" data-a="sol" aria-label="Tema claro" aria-pressed="${state.sol}">${ic('sun')}</button>
@@ -729,9 +729,9 @@ function vNuvem(){
 /* ---------- conta ---------- */
 function vConta(){
   const L=state.lic,n=state.ops.filter(o=>o.st!=='off').length;
-  return `<div class="ph"><div><h1>Conta e licença</h1><p class="mu" style="margin:0">Acesso ao Gerenciador liberado pela 4D Engenharia e Agrimensura.</p></div><button class="b" data-a="logout">${ic('out',18)} Sair</button></div>
+  return `<div class="ph"><div><h1>Conta e licença</h1><p class="mu" style="margin:0">Acesso ao Gerenciador liberado pela 4D Agrimensura.</p></div><button class="b" data-a="logout">${ic('out',18)} Sair</button></div>
   <div class="grid g2"><div class="grid" style="align-content:start">
-    <div class="card"><h3>Licença</h3><table><tbody><tr><td class="mu">Empresa</td><td><b>${esc(L.emp)}</b></td></tr><tr><td class="mu">Plano</td><td>${esc(L.plano)} · até ${L.max} operadores</td></tr><tr><td class="mu">Operadores em uso</td><td class="num">${n} de ${L.max}</td></tr><tr><td class="mu">Válida até</td><td class="num">${dmy(L.ate)}</td></tr><tr><td class="mu">Liberada por</td><td>4D Engenharia e Agrimensura</td></tr></tbody></table>
+    <div class="card"><h3>Licença</h3><table><tbody><tr><td class="mu">Empresa</td><td><b>${esc(L.emp)}</b></td></tr><tr><td class="mu">Plano</td><td>${esc(L.plano)} · até ${L.max} operadores</td></tr><tr><td class="mu">Operadores em uso</td><td class="num">${n} de ${L.max}</td></tr><tr><td class="mu">Válida até</td><td class="num">${dmy(L.ate)}</td></tr><tr><td class="mu">Liberada por</td><td>4D Agrimensura</td></tr></tbody></table>
       <div class="bar" style="margin-top:10px"><i style="width:${n/L.max*100}%"></i></div></div>
     <div class="card"><h3>Pasta raiz na nuvem</h3><label class="f">Nome da pasta raiz<input class="in" id="craiz" value="${esc(state.cfg.raiz)}" maxlength="40"></label><span class="sm mu">Dentro dela: ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.</span></div>
     <div class="card"><h3>Padrões de campo</h3><div class="row2"><label class="f">Tolerância da altura da antena (mm)<input class="in num" id="ctol" inputmode="numeric" value="${state.cfg.tol}"></label><label class="f">Tempo de rastreio sugerido (min)<input class="in num" id="ctmp" inputmode="numeric" value="${state.cfg.tempo}"></label></div><span class="sm mu">Valem para a equipe na próxima vez que cada celular conectar.</span></div>
