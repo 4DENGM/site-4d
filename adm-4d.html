@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Administração 4D</title>
-<meta name="claude:search" content="Protótipo da administração de um sistema para agrimensores, usada só pela dona do sistema: quadro de pedidos de acesso, cadastro das empresas clientes, plano, validade, limite de operadores, aplicativos liberados e convite por WhatsApp ou e-mail. Visual escuro com laranja, dados de exemplo.">
+<meta name="claude:search" content="Administração de um sistema para agrimensores, usada só pela dona do sistema: pedidos de acesso, cadastro das empresas clientes, plano, validade, limite de operadores, aplicativos liberados e cobrança com link de pagamento. Login com e-mail e senha.">
 <meta name="theme-color" content="#0c0d0f">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png">
@@ -62,6 +62,7 @@ td .nome{font-size:15px}
 .entrar{min-height:100vh;display:grid;place-items:center;padding:24px}
 .entrar form{width:100%;max-width:380px}
 .entrar .lg{width:92px;margin-bottom:22px}
+#falha{position:fixed;left:14px;right:14px;bottom:14px;z-index:40;max-width:460px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 10px 10px 16px;border-radius:14px;background:var(--s1);border:2px solid var(--er);font-weight:700}#falha[hidden]{display:none}#toast{bottom:90px}
 .sw{width:50px;height:30px}.sw::after{width:24px;height:24px}
 @media(max-width:900px){
  .topo{flex-wrap:wrap;padding:8px 14px;gap:8px}.topo .brand{margin-right:auto}.topo nav{order:9;width:100%;margin:0;overflow-x:auto}
@@ -80,16 +81,19 @@ td .nome{font-size:15px}
 <body>
 <div id="app"></div>
 <div id="dw" hidden></div>
+<div id="falha" role="alert" hidden><span>A mudança ainda não foi salva.</span><button class="b bs" data-a="tenta">Tentar de novo</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script src="assets/catalogo.js"></script>
 <script>
 {
-/* Protótipo: tudo fica neste navegador. Na versão final, o login e os dados vêm do servidor. */
+/* Login e dados no Supabase. A chave abaixo é a pública: quem protege os dados são as regras do banco (só administrador lê e grava). */
+const SB="https://beafoncnslytvliffygk.supabase.co",PUB="sb_publishable_hLlE8cq9K_PFo8XNUZAgUA_k2Uf0qRV";
 const $=s=>document.querySelector(s),C=window.CATALOGO,ST=window.STATUS_APP;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LOGO='M141.2 4.7L183.0 5.1M334.8 4.0L378.9 4.7M278.2 174.7L434.2 174.5M65.3 208.6L221.9 208.4M258.2 207.0L496.5 208.1M4.0 243.1L201.9 242.4M279.2 243.5L475.1 244.6M63.1 274.9L185.5 275.8M122.0 446.5L163.4 447.0M4.0 243.1L141.2 4.7M65.3 208.6L143.6 72.6M104.3 209.1L164.3 105.2M141.3 343.0L201.9 242.4M257.8 141.3L334.8 4.0M162.3 377.4L258.2 207.0M278.2 174.7L336.8 70.2M163.4 447.0L279.2 243.5M318.8 175.4L358.9 105.9M475.1 244.6L496.5 208.1M122.0 446.5L4.0 243.1M163.4 447.0L63.1 274.9M162.3 377.4L104.2 274.3M221.9 208.4L143.6 72.6M279.2 243.5L141.2 4.7M278.2 174.7L183.0 5.1M395.9 175.1L336.8 70.2M434.2 174.5L334.8 4.0M496.5 208.1L378.9 4.7';
 const logo=`<span class="lg"><svg viewBox="0 0 565 529" aria-hidden="true"><path d="${LOGO}" fill="none" stroke="currentColor" style="stroke-width:var(--lw,1.2)" vector-effect="non-scaling-stroke" stroke-linecap="round"/><image href="logo-4d.png" x="241.5" y="296.7" width="319" height="228"/></svg></span>`;
-const DIA=864e5,KEY='adm4d-v1',REC='4d-pedidos';
+const DIA=864e5,KEY='adm4d-tela';
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const soma=(n,base)=>{const d=base?new Date(base+'T12:00'):new Date();d.setDate(d.getDate()+n);return iso(d)};
 const br=s=>s?s.split('-').reverse().join('/'):'sem data';
@@ -101,25 +105,74 @@ const app=i=>C.find(a=>a.id===i);
 const wa=(tel,t)=>{let n=String(tel).replace(/\D/g,'');if(n.length<=11)n='55'+n;return 'https://wa.me/'+n+'?text='+encodeURIComponent(t)};
 const chips=l=>l.map(i=>app(i)?`<span class="chip">${esc(app(i).nome)}</span>`:'').join('');
 
-const exemplo=()=>{const h=n=>Date.now()-n*36e5;return{v:1,auth:false,sol:false,tab:'ped',lidos:[],
- st:Object.fromEntries(C.map(a=>[a.id,a.status])),
- planos:[{id:'teste',nome:'Teste',ops:3,dias:15,preco:''},{id:'equipe',nome:'Equipe',ops:10,dias:30,preco:''},{id:'empresa',nome:'Empresa',ops:30,dias:30,preco:''}],
- ped:[
-  {id:'p1',emp:'Topografia Modelo',nome:'Carlos Exemplo',cid:'Dourados – MS',tel:'(67) 9 0000-0001',mail:'carlos@topografiamodelo.com.br',ops:'4 a 10',apps:['agrimensor','gerenciador'],obs:'Fazemos georreferenciamento e queremos padronizar as fotos dos marcos.',st:'novo',t:h(3)},
-  {id:'p2',emp:'Agro Medições Exemplo',nome:'Júlia Exemplo',cid:'Três Lagoas – MS',tel:'(67) 9 0000-0002',mail:'contato@agromedicoes.com.br',ops:'1 a 3',apps:['planilha-marcos','memorial'],obs:'',st:'novo',t:h(26)},
-  {id:'p3',emp:'Estradas e Obras Exemplo',nome:'Renato Exemplo',cid:'Campo Grande – MS',tel:'(67) 9 0000-0003',mail:'renato@estradasobras.com.br',ops:'Mais de 10',apps:['agrimensor','gerenciador','malha-dji'],obs:'Levantamento de bueiros em rodovia.',st:'conversa',t:h(74)}],
- emp:[
-  {id:'e1',nome:'4D Engenharia e Agrimensura',cnpj:'',cid:'Campo Grande – MS',gestor:'Equipe 4D',mail:'gestor@suaempresa.com.br',tel:'(67) 9 0000-0000',plano:'equipe',ops:10,uso:4,val:soma(340),valor:'',apps:['agrimensor','gerenciador'],ativ:true,susp:false,log:[[h(480),'Empresa cadastrada']]},
-  {id:'e2',nome:'Geo Exemplo Agrimensura',cnpj:'',cid:'Maracaju – MS',gestor:'Paula Exemplo',mail:'paula@geoexemplo.com.br',tel:'(67) 9 0000-0004',plano:'equipe',ops:10,uso:7,val:soma(8),valor:'',apps:['agrimensor','gerenciador'],ativ:true,susp:false,log:[[h(700),'Empresa cadastrada']]},
-  {id:'e3',nome:'Medições Rurais Exemplo',cnpj:'',cid:'Sidrolândia – MS',gestor:'André Exemplo',mail:'andre@medicoesrurais.com.br',tel:'(67) 9 0000-0005',plano:'teste',ops:3,uso:2,val:soma(11),valor:'',apps:['agrimensor','gerenciador'],ativ:true,susp:false,log:[[h(90),'Empresa cadastrada para teste']]},
-  {id:'e4',nome:'Loteadora Exemplo',cnpj:'',cid:'Campo Grande – MS',gestor:'Marina Exemplo',mail:'marina@loteadoraexemplo.com.br',tel:'(67) 9 0000-0006',plano:'equipe',ops:10,uso:0,val:soma(28),valor:'',apps:['agrimensor'],ativ:false,susp:false,log:[[h(20),'Convite gerado']]},
-  {id:'e5',nome:'Perfil Topografia Exemplo',cnpj:'',cid:'Ponta Porã – MS',gestor:'Diego Exemplo',mail:'diego@perfiltopo.com.br',tel:'(67) 9 0000-0007',plano:'equipe',ops:10,uso:5,val:soma(-4),valor:'',apps:['agrimensor','gerenciador'],ativ:true,susp:false,log:[[h(900),'Empresa cadastrada']]}]}};
-let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
-if(!S||S.v!==1)S=exemplo();
-C.forEach(a=>{S.st[a.id]??=a.status});
+let ui={};try{ui=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const S={auth:false,sol:!!ui.sol,tab:['ped','emp','cat'].includes(ui.tab)?ui.tab:'ped',ped:[],emp:[],planos:[],st:{}};
 let filtro='todas',busca='',aberto=null,volta=null;
-const salva=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const plano=i=>S.planos.find(p=>p.id===i)||S.planos[0];
+
+/* ---------- servidor ---------- */
+const doLink=new URLSearchParams(location.hash.slice(1));          // convite e "esqueci a senha" chegam pelo endereço
+const db=window.supabase?.createClient(SB,PUB,{auth:{storageKey:'adm4d-login'}});
+let tela='abrindo',aviso='',novaSenha=doLink.get('type')==='recovery',lidoEm=0;
+if(doLink.get('error_code')||doLink.get('error'))aviso='Este link venceu ou já foi usado. Peça outro em "Esqueci a senha".';
+const LINHAS={
+ planos:()=>S.planos.map((p,i)=>({id:p.id,nome:p.nome,ordem:p.ordem??i,ops:p.ops,dias:p.dias,preco:p.preco||'',link:p.link||''})),
+ aplicativos:()=>C.map(a=>({id:a.id,status:S.st[a.id]})),
+ empresas:()=>S.emp.map(e=>({id:e.id,nome:e.nome,cnpj:e.cnpj||'',cid:e.cid||'',gestor:e.gestor,mail:e.mail,tel:e.tel||'',plano:e.plano,ops:e.ops,uso:e.uso,val:e.val,valor:e.valor||'',apps:e.apps,ativ:e.ativ,susp:e.susp,cob:e.cob||null,log:e.log})),
+ pedidos:()=>S.ped.map(p=>({id:p.id,criado:new Date(p.t).toISOString(),emp:p.emp,nome:p.nome||'',cid:p.cid||'',tel:p.tel||'',mail:p.mail||'',ops:p.ops||'',apps:p.apps,obs:p.obs||'',st:p.st,eid:p.eid||null}))};
+const gravado=new Map(),ch=(tb,l)=>tb+':'+l.id;
+async function carrega(){
+ const r=await Promise.all(['planos','aplicativos','empresas','pedidos'].map(tb=>db.from(tb).select('*')));
+ const er=r.find(x=>x.error);if(er)throw er.error;
+ S.planos=r[0].data.sort((a,b)=>a.ordem-b.ordem);
+ S.st=Object.fromEntries(C.map(a=>[a.id,r[1].data.find(x=>x.id===a.id)?.status||a.status]));
+ S.emp=r[2].data;S.ped=r[3].data.map(p=>({...p,t:Date.parse(p.criado)}));
+ gravado.clear();const tem=new Set(r[1].data.map(x=>x.id));
+ for(const tb in LINHAS)for(const l of LINHAS[tb]())if(tb!=='aplicativos'||tem.has(l.id))gravado.set(ch(tb,l),JSON.stringify(l));
+ lidoEm=Date.now()}
+/* grava só as linhas que mudaram, uma gravação por vez */
+const mudou=()=>Object.keys(LINHAS).map(tb=>[tb,LINHAS[tb]().filter(l=>gravado.get(ch(tb,l))!==JSON.stringify(l))]).filter(x=>x[1].length);
+let fila=Promise.resolve(),estado='ok';
+const ESTADO={ok:'Dados salvos no servidor',indo:'Salvando…',erro:'Mudança não salva'};
+const mostraEstado=e=>{estado=e;const x=$('#sv');if(x)x.textContent=ESTADO[e];$('#falha').hidden=e!=='erro'};
+function grava(){return fila=fila.then(async()=>{
+ const m=S.auth?mudou():[];if(!m.length)return;mostraEstado('indo');
+ try{for(const[tb,l]of m){const txt=l.map(x=>JSON.stringify(x));const{error}=await db.from(tb).upsert(l);if(error)throw error;l.forEach((x,i)=>gravado.set(ch(tb,x),txt[i]))}mostraEstado('ok')}
+ catch(e){console.error(e);mostraEstado('erro');toast(navigator.onLine?'O servidor não aceitou a mudança. Tente de novo.':'Sem internet: a mudança ainda não foi salva.')}})}
+const salva=()=>{try{localStorage.setItem(KEY,JSON.stringify({sol:S.sol,tab:S.tab}))}catch{}if(S.auth)grava()};
+addEventListener('beforeunload',e=>{if(S.auth&&mudou().length)e.preventDefault()});
+addEventListener('online',()=>{if(estado==='erro')grava()});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||!S.auth||Date.now()-lidoEm<6e4||!$('#dw').hidden||/INPUT|SELECT/.test(document.activeElement?.tagName)||mudou().length)return;try{await carrega();desenha()}catch{}});
+
+const erroLogin=e=>e.code==='invalid_credentials'?'E-mail ou senha não conferem.':e.status===429?'Muitas tentativas. Espere alguns minutos.':e.code==='same_password'?'Escolha uma senha diferente da anterior.':e.code==='weak_password'?'Essa senha é fraca. Use uma mais longa, com letras e números.':'Não foi possível conectar. Confira a internet e tente de novo.';
+const vai=(tl,av='')=>{tela=tl;aviso=av;desenha()};
+const some=()=>{S.auth=false;S.ped=[];S.emp=[];gravado.clear();mostraEstado('ok');$('#dw').hidden=true;$('#dw').innerHTML='';document.body.style.overflow='';aberto=null};
+async function entra(){
+ if(!db)return vai('login','Não foi possível abrir o login. Confira a internet e recarregue a página.');
+ try{const{data:{session}}=await db.auth.getSession();if(!session)return vai('login',aviso);
+  if(novaSenha||!session.user.user_metadata?.senha)return vai('senha');
+  const{data,error}=await db.rpc('sou_admin');if(error)throw error;
+  if(!data){await db.auth.signOut({scope:'local'});return vai('login','Este e-mail não tem acesso à Administração.')}
+  await carrega();S.auth=true;aviso='';desenha()}
+ catch(e){console.error(e);vai('login','Não foi possível abrir os dados. Confira a internet e entre de novo.')}}
+const FORM={
+ async lf(v){const{error}=await db.auth.signInWithPassword({email:v('em'),password:$('#pw').value});if(error)throw error;await entra()},
+ async es(v){const{error}=await db.auth.resetPasswordForEmail(v('em'),{redirectTo:location.origin+location.pathname});if(error)throw error;vai('login','Se este e-mail tiver acesso, o link para criar a senha chega em alguns minutos. Olhe também o spam.')},
+ async ns(){const{error}=await db.auth.updateUser({password:$('#pw').value,data:{senha:true}});if(error)throw error;novaSenha=false;await entra()}};
+async function enviaLogin(f){
+ const v=i=>$('#'+i).value.trim(),er=t=>{$('#le').textContent=t};
+ if($('#em')&&!/^\S+@\S+\.\S+$/.test(v('em')))return er('Confira o e-mail.');
+ if(f==='lf'&&!$('#pw').value)return er('Digite a senha.');
+ if(f==='ns'&&$('#pw').value.length<10)return er('Use pelo menos 10 caracteres.');
+ if(f==='ns'&&$('#pw').value!==$('#pw2').value)return er('As duas senhas estão diferentes.');
+ if(!db)return er('Sem conexão. Recarregue a página.');
+ const b=$('.entrar [type=submit]'),tx=b.textContent;b.disabled=true;b.textContent='Aguarde…';er('');
+ try{await FORM[f](v)}catch(e){er(erroLogin(e));b.disabled=false;b.textContent=tx}}
+const PORTA={
+ abrindo:()=>'<p class="mu">Abrindo…</p>',
+ login:()=>`<label class="f" for="em">E-mail<input class="in" id="em" type="email" autocomplete="username"></label><label class="f" for="pw">Senha<input class="in" id="pw" type="password" autocomplete="current-password"></label><p class="erro" id="le" role="alert">${esc(aviso)}</p><button class="b bp bw" type="submit">Entrar</button><p style="margin-top:16px"><button class="lk" type="button" data-a="porta" data-v="esqueci" style="border:0;background:none;padding:0;cursor:pointer">Esqueci a senha</button></p><a class="lk" href="index.html">Voltar ao site</a>`,
+ esqueci:()=>`<p>Digite o seu e-mail. Você recebe um link para criar uma senha nova.</p><label class="f" for="em">E-mail<input class="in" id="em" type="email" autocomplete="username"></label><p class="erro" id="le" role="alert"></p><button class="b bp bw" type="submit">Enviar link</button><p style="margin-top:16px"><button class="lk" type="button" data-a="porta" data-v="login" style="border:0;background:none;padding:0;cursor:pointer">Voltar</button></p>`,
+ senha:()=>`<p>Crie a sua senha, com pelo menos 10 caracteres. Só você fica sabendo qual é.</p><label class="f" for="pw">Nova senha<input class="in" id="pw" type="password" autocomplete="new-password"></label><label class="f" for="pw2">Repita a senha<input class="in" id="pw2" type="password" autocomplete="new-password"></label><p class="erro" id="le" role="alert"></p><button class="b bp bw" type="submit">Salvar e entrar</button>`};
 
 /* situação sai dos dados: ninguém precisa mudar à mão */
 function sit(e){
@@ -135,21 +188,13 @@ const atencao=e=>['perto','venc'].includes(sit(e)[0]);
 const mensal=e=>e.plano==='teste'?0:valor(e.valor||plano(e.plano).preco);
 const pil=e=>{const s=sit(e);return`<span class="pill ${s[2]}">${esc(s[1])}</span>`};
 
-/* pedidos feitos no site (mesmo navegador, só nesta prévia) */
-function recebe(){let l=[];try{l=JSON.parse(localStorage.getItem(REC)||'[]')}catch{}
- let n=0;for(const p of Array.isArray(l)?l:[])if(p&&p.id&&!S.lidos.includes(p.id)){S.lidos.push(p.id);S.ped.unshift({id:String(p.id),emp:p.emp,nome:p.nome,cid:p.cid,tel:p.tel,mail:p.mail,ops:p.ops,obs:p.obs,apps:(Array.isArray(p.apps)?p.apps:[]).filter(app),st:'novo',t:+p.t||Date.now(),site:true});n++}
- if(n)salva();return n}
-
 /* ---------- telas ---------- */
 function desenha(){
  document.documentElement.classList.toggle('sol',S.sol);
- if(!S.auth){$('#app').innerHTML=`<div class="entrar"><form id="lf" novalidate>${logo}<h1>Administração 4D</h1><p class="mu">Só para a 4D: pedidos, empresas e licenças.</p>
-  <label class="f" for="em">E-mail<input class="in" id="em" type="email" autocomplete="username"></label><label class="f" for="pw">Senha<input class="in" id="pw" type="password" autocomplete="off"></label>
-  <p class="erro" id="le" role="alert"></p><button class="b bp bw" type="submit">Entrar</button>
-  <p class="mu sm" style="margin-top:16px">Prévia: qualquer e-mail e senha entram, e os dados são de exemplo. Não use uma senha sua.</p><a class="lk" href="index.html">Voltar ao site</a></form></div>`;return}
+ if(!S.auth){$('#app').innerHTML=`<div class="entrar"><form id="${{login:'lf',esqueci:'es',senha:'ns'}[tela]||'ab'}" novalidate>${logo}<h1>Administração 4D</h1><p class="mu">Só para a 4D: pedidos, empresas e licenças.</p>${PORTA[tela]()}</form></div>`;return}
  const nov=S.ped.filter(p=>p.st==='novo').length;
  const T=[['ped','Pedidos',nov],['emp','Empresas',0],['cat','Planos e aplicativos',0]];
- $('#app').innerHTML=`<header class="topo"><div class="brand">${logo}<div><b>Administração 4D</b><small>Prévia com dados de exemplo</small></div></div>
+ $('#app').innerHTML=`<header class="topo"><div class="brand">${logo}<div><b>Administração 4D</b><small id="sv">${ESTADO[estado]}</small></div></div>
   <nav aria-label="Seções">${T.map(t=>`<button data-a="tab" data-v="${t[0]}" aria-current="${S.tab===t[0]}">${t[1]}${t[2]?`<i aria-label="${t[2]} novos">${t[2]}</i>`:''}</button>`).join('')}</nav>
   <button class="b bs" data-a="sol">${S.sol?'Tela escura':'Tela clara'}</button><button class="b bs" data-a="sair">Sair</button></header><main>${S.tab==='ped'?pedidos():S.tab==='emp'?empresas():catalogo()}</main>`;
 }
@@ -174,7 +219,7 @@ function empresas(){
  return numeros()+`<div class="cab"><h1>Empresas</h1><input class="in busca" id="busca" type="search" placeholder="Buscar empresa ou gestor" aria-label="Buscar empresa ou gestor" value="${esc(busca)}"><button class="b bp" data-a="nova">Cadastrar empresa</button></div><div class="seg" style="margin-bottom:14px">${FIL.map(f=>`<button data-a="fil" data-v="${f[0]}" aria-pressed="${filtro===f[0]}">${f[1]}</button>`).join('')}</div><div class="tw emp"><table><thead><tr><th>Empresa</th><th>Situação</th><th>Plano</th><th>Uso</th><th>Aplicativos</th><th>Validade</th></tr></thead><tbody id="tb">${linhas()}</tbody></table></div>`}
 function catalogo(){
  return`<div class="cab"><h1>Planos e aplicativos</h1></div><div class="duas"><section class="card"><h2>Aplicativos</h2><p class="mu sm">Só o que está em teste ou à venda pode ser liberado para uma empresa.</p>${C.map(a=>`<div class="li"><div class="tx"><b>${esc(a.nome)}</b><span>${S.emp.filter(e=>e.apps.includes(a.id)).length} empresas</span></div><select class="in" style="width:148px" id="st-${a.id}" data-c="stapp" data-v="${a.id}" aria-label="Situação de ${esc(a.nome)}">${[['projeto','Em projeto'],['teste','Em teste'],['venda','À venda']].map(o=>`<option value="${o[0]}"${S.st[a.id]===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>`).join('')}</section>
- <section class="card"><h2>Planos</h2><p class="mu sm">Limites sugeridos. O preço é você quem define.</p>${S.planos.map(p=>`<div class="bl"><h3>${esc(p.nome)}</h3><div class="row3">${campo('Operadores',`pl-${p.id}-ops`,p.ops,'number')}${campo('Dias de acesso',`pl-${p.id}-dias`,p.dias,'number')}${p.id==='teste'?'<div class="f">Preço por mês<div class="in" style="margin-top:5px;border-color:transparent;padding-left:0">Grátis</div></div>':campo('Preço por mês (R$)',`pl-${p.id}-preco`,p.preco,'text','A definir')}</div>${p.id==='teste'?'':campo('Link de pagamento',`pl-${p.id}-link`,p.link,'url','https://')}</div>`).join('')}</section></div><p style="margin-top:24px"><button class="b bs" data-a="zera">Restaurar dados de exemplo</button></p>`}
+ <section class="card"><h2>Planos</h2><p class="mu sm">Limites sugeridos. O preço é você quem define.</p>${S.planos.map(p=>`<div class="bl"><h3>${esc(p.nome)}</h3><div class="row3">${campo('Operadores',`pl-${p.id}-ops`,p.ops,'number')}${campo('Dias de acesso',`pl-${p.id}-dias`,p.dias,'number')}${p.id==='teste'?'<div class="f">Preço por mês<div class="in" style="margin-top:5px;border-color:transparent;padding-left:0">Grátis</div></div>':campo('Preço por mês (R$)',`pl-${p.id}-preco`,p.preco,'text','A definir')}</div>${p.id==='teste'?'':campo('Link de pagamento',`pl-${p.id}-link`,p.link,'url','https://')}</div>`).join('')}</section></div>`}
 const campo=(t,id,v,tipo='text',ph='')=>`<label class="f" for="${id}">${t}<input class="in" id="${id}" type="${tipo}"${tipo==='number'?' min="1" inputmode="numeric"':''} value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
 
 /* ---------- painel lateral ---------- */
@@ -183,7 +228,7 @@ function fecha(){$('#dw').hidden=true;$('#dw').innerHTML='';document.body.style.
 const cab=(t,sub='')=>`<div class="dwh"><div><h2 id="dwt">${esc(t)}</h2>${sub}</div><button class="ib" data-a="fecha" aria-label="Fechar">✕</button></div>`;
 const ln=(a,b)=>b?`<div class="ln"><span>${a}</span><b>${esc(b)}</b></div>`:'';
 function vePed(id){const p=S.ped.find(x=>x.id===id);if(!p)return;
- gaveta(cab(p.emp,`<span class="mu">${p.site?'Pedido feito no site':'Pedido'} ${rel(p.t)}</span>`)+`<div class="bl">${ln('Contato',p.nome)}${ln('Cidade',p.cid)}${ln('WhatsApp',p.tel)}${ln('E-mail',p.mail)}${ln('Pessoas em campo',p.ops)}</div><div class="bl"><h3>Aplicativos de interesse</h3>${chips(p.apps)||'<span class="mu">Não informou</span>'}</div>${p.obs?`<div class="bl"><h3>Observação</h3><p>${esc(p.obs)}</p></div>`:''}<div class="bl acts">${p.st==='liberado'?`<button class="b" data-a="emp" data-v="${p.eid}">Ver empresa</button>`:`<button class="b bp" data-a="libera" data-v="${p.id}">Liberar acesso</button><a class="b" data-a="chama" data-v="${p.id}" href="${esc(wa(p.tel,ola(p)))}" target="_blank" rel="noopener">WhatsApp</a><button class="b bd" data-a="recusa" data-v="${p.id}">Recusar</button>`}</div>`)}
+ gaveta(cab(p.emp,`<span class="mu">Pedido ${rel(p.t)}</span>`)+`<div class="bl">${ln('Contato',p.nome)}${ln('Cidade',p.cid)}${ln('WhatsApp',p.tel)}${ln('E-mail',p.mail)}${ln('Pessoas em campo',p.ops)}</div><div class="bl"><h3>Aplicativos de interesse</h3>${chips(p.apps)||'<span class="mu">Não informou</span>'}</div>${p.obs?`<div class="bl"><h3>Observação</h3><p>${esc(p.obs)}</p></div>`:''}<div class="bl acts">${p.st==='liberado'?`<button class="b" data-a="emp" data-v="${p.eid}">Ver empresa</button>`:`<button class="b bp" data-a="libera" data-v="${p.id}">Liberar acesso</button><a class="b" data-a="chama" data-v="${p.id}" href="${esc(wa(p.tel,ola(p)))}" target="_blank" rel="noopener">WhatsApp</a><button class="b bd" data-a="recusa" data-v="${p.id}">Recusar</button>`}</div>`)}
 function novoPed(){gaveta(cab('Anotar pedido','<span class="mu">Para quem ligou ou chamou direto</span>')+`<form id="fp" novalidate>${campo('Empresa','n-emp','')}${campo('Nome do contato','n-nome','')}<div class="row2">${campo('WhatsApp','n-tel','','tel')}${campo('Cidade','n-cid','')}</div>${campo('E-mail','n-mail','','email')}${marca([],false)}<p class="erro" id="fe" role="alert"></p><button class="b bp bw" type="submit">Salvar pedido</button></form>`)}
 const marca=(sel,so)=>`<div class="f">Aplicativos<div class="chks" style="margin-top:6px">${C.filter(a=>!so||S.st[a.id]!=='projeto').map(a=>`<label class="chk"><input type="checkbox" name="ap" value="${a.id}"${sel.includes(a.id)?' checked':''}>${esc(a.nome)}</label>`).join('')}</div></div>`;
 const selPlano=(id,v)=>`<label class="f" for="${id}">Plano<select class="in" id="${id}" data-c="${id}">${S.planos.map(p=>`<option value="${p.id}"${p.id===v?' selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`;
@@ -191,9 +236,7 @@ function nova(p){const pl=plano('teste'),fut=p?p.apps.filter(i=>S.st[i]==='proje
  gaveta(cab(p?'Liberar acesso':'Cadastrar empresa',p?`<span class="mu">${esc(p.emp)}</span>`:'')+`<form id="fe-emp" data-ped="${p?p.id:''}" novalidate>${campo('Empresa','c-nome',p?.emp)}<div class="row2">${campo('CNPJ (opcional)','c-cnpj','')}${campo('Cidade','c-cid',p?.cid)}</div>
  <div class="bl"><h3>Gestor da empresa</h3>${campo('Nome','c-gestor',p?.nome)}<div class="row2">${campo('E-mail (será o login)','c-mail',p?.mail,'email')}${campo('WhatsApp','c-tel',p?.tel,'tel')}</div></div>
  <div class="bl"><h3>Licença</h3><div class="row3">${selPlano('c-plano','teste')}${campo('Operadores','c-ops',pl.ops,'number')}${campo('Válida até','c-val',soma(pl.dias),'date')}</div>${marca(p?p.apps:['agrimensor','gerenciador'],true)}${fut.length?`<p class="mu sm">Também pediu, mas ainda está em projeto: ${fut.map(i=>esc(app(i).nome)).join(', ')}.</p>`:''}</div>
- <p class="erro" id="fe" role="alert"></p><button class="b bp bw" type="submit">Salvar e gerar convite</button></form>`)}
-const texto=e=>`Olá, ${e.gestor}! O acesso da ${e.nome} aos aplicativos da 4D foi liberado.\n\n1. Abra: https://seudominio.com.br/ativar/${e.cod}\n2. Confirme o e-mail ${e.mail}\n3. Crie a sua senha\n\nO link vale por 48 horas e só pode ser usado uma vez.`;
-function convite(id){const e=S.emp.find(x=>x.id===id);aberto=null;gaveta(cab('Convite pronto',`<span class="mu">${esc(e.nome)}</span>`)+`<p>A própria empresa cria a senha. A 4D nunca fica sabendo qual é.</p><div class="msg" id="tx">${esc(texto(e))}</div><div class="acts"><a class="b bp" href="${esc(wa(e.tel,texto(e)))}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><a class="b" href="mailto:${esc(encodeURIComponent(e.mail))}?subject=${encodeURIComponent('Acesso aos aplicativos 4D')}&body=${encodeURIComponent(texto(e))}">E-mail</a><button class="b" data-a="copia">Copiar</button></div><p class="mu sm" style="margin-top:16px">Endereço de exemplo: o link de ativação só funciona quando o servidor estiver no ar.</p><div class="acts"><button class="b" data-a="emp" data-v="${e.id}">Ver ficha da empresa</button><button class="b" data-a="cobra" data-v="${e.id}">Enviar cobrança</button></div>`)}
+ <p class="erro" id="fe" role="alert"></p><button class="b bp bw" type="submit">Salvar empresa</button></form>`)}
 
 /* ---------- cobrança: a 4D cola o link criado no banco ou no serviço de pagamento ---------- */
 const linkOk=l=>/^https:\/\/[^\s/]+\.[^\s]+$/.test(l),per=d=>d===365?'1 ano':d+' dias';
@@ -213,12 +256,11 @@ function veEmp(id){const e=S.emp.find(x=>x.id===id);if(!e)return;const y=aberto=
  gaveta(cab(e.nome,`${pil(e)} <span class="mu sm">${esc(e.cid)}</span>`)+`<div class="acts" style="margin-bottom:18px"><button class="b bp" data-a="cobra" data-v="${e.id}">Enviar cobrança</button><button class="b" data-a="renova" data-d="30">Renovar 30 dias</button><button class="b" data-a="renova" data-d="365">Renovar 1 ano</button><button class="b${e.susp?'':' bd'}" data-a="susp">${e.susp?'Reativar acesso':'Suspender'}</button></div>${e.cob?`<div class="pagar"><b>${reais(e.cob.valor)} aguardando pagamento</b><p>Plano ${esc(plano(e.cob.plano).nome)}, ${per(e.cob.dias)}. Enviada ${rel(e.cob.t)}.</p><div class="acts"><button class="b bp" data-a="pago">Pagamento recebido</button><button class="b" data-a="cancob">Cancelar cobrança</button></div></div>`:''}
  <div class="bl"><h3>Licença</h3><div class="row2">${selPlano('d-plano',e.plano)}${campo('Válida até','d-val',e.val,'date')}${campo('Limite de operadores','d-ops',e.ops,'number')}${campo('Valor por mês (R$)','d-valor',e.valor,'text',e.plano==='teste'?'Grátis no teste':plano(e.plano).preco||'A definir')}</div><p class="mu sm">${e.uso} de ${e.ops} operadores em uso.</p></div>
  <div class="bl"><h3>Aplicativos liberados</h3>${C.map(a=>{const pr=S.st[a.id]==='projeto';return`<div class="ap${pr?' off':''}"><span>${esc(a.nome)}</span>${pr?'<small class="mu">Em projeto</small>':`<button class="sw" role="switch" id="sw-${a.id}" aria-checked="${e.apps.includes(a.id)}" aria-label="${esc(a.nome)}" data-a="lig" data-v="${a.id}"></button>`}</div>`}).join('')}</div>
- <div class="bl"><h3>Gestor</h3>${ln('Nome',e.gestor)}${ln('E-mail',e.mail)}${ln('WhatsApp',e.tel)}${ln('CNPJ',e.cnpj)}<div class="acts" style="margin:10px 0"><button class="b" data-a="conv" data-v="${e.id}">${e.ativ?'Enviar nova senha':'Reenviar convite'}</button>${e.ativ?'':'<button class="b" data-a="ativou">Simular ativação</button>'}</div></div>
+ <div class="bl"><h3>Gestor</h3>${ln('Nome',e.gestor)}${ln('E-mail',e.mail)}${ln('WhatsApp',e.tel)}${ln('CNPJ',e.cnpj)}<div class="acts" style="margin:10px 0">${e.ativ?'':'<button class="b" data-a="ativou">Marcar como ativa</button>'}</div>${e.ativ?'':'<p class="mu sm">O convite automático para o gestor criar a senha entra quando o Gerenciador estiver ligado ao servidor.</p>'}</div>
  <div class="bl"><h3>Histórico</h3>${[...e.log].reverse().slice(0,8).map(l=>`<div class="ln"><span>${esc(l[1])}</span><b class="sm">${rel(l[0])}</b></div>`).join('')}</div><p class="mu sm">A 4D vê licença e uso. Os serviços, pontos e fotos ficam na nuvem da própria empresa.</p>`);
  $('.dwp').scrollTop=y||0}
 let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)};
 const reg=(e,t)=>{e.log.push([Date.now(),t]);salva()};
-const cod=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(10));return[...r].map(x=>a[x%a.length]).join('')};
 const refaz=(foco)=>{veEmp(aberto);if(foco)$('#'+foco)?.focus({preventScroll:true})};
 
 /* ---------- cliques ---------- */
@@ -226,7 +268,8 @@ const A={
  tab(v){S.tab=v;salva();desenha()},
  fil(v){filtro=v;S.tab='emp';salva();desenha()},
  sol(){S.sol=!S.sol;salva();desenha()},
- sair(){S.auth=false;salva();desenha()},
+ async sair(){await grava();if(mudou().length&&!confirm('Há mudanças que não foram salvas. Sair mesmo assim?'))return;await db.auth.signOut({scope:'local'});some();vai('login')},
+ porta:v=>vai(v),tenta(){grava()},
  fecha,ped:vePed,novoped:novoPed,nova(){nova()},
  emp(v){if(aberto!==v)aberto=null;veEmp(v)},
  chama(v){const p=S.ped.find(x=>x.id===v);if(p.st==='novo'){p.st='conversa';salva();setTimeout(()=>{if($('#dw').hidden)desenha();else vePed(v)},0);toast(p.emp+' passou para Em conversa')}},
@@ -236,15 +279,12 @@ const A={
  renova(_,b){const e=S.emp.find(x=>x.id===aberto),n=+b.dataset.d;e.val=soma(n,faltam(e.val)>0?e.val:null);reg(e,'Renovada até '+br(e.val));refaz();toast('Válida até '+br(e.val))},
  susp(){const e=S.emp.find(x=>x.id===aberto);e.susp=!e.susp;reg(e,e.susp?'Acesso suspenso':'Acesso reativado');refaz();toast(e.susp?'Acesso suspenso. Os dados da empresa continuam guardados.':'Acesso reativado')},
  lig(v){const e=S.emp.find(x=>x.id===aberto),on=!e.apps.includes(v);e.apps=on?[...e.apps,v]:e.apps.filter(x=>x!==v);reg(e,app(v).nome+(on?' liberado':' retirado'));refaz('sw-'+v)},
- ativou(){const e=S.emp.find(x=>x.id===aberto);e.ativ=true;reg(e,'Empresa criou a senha e entrou');refaz()},
- conv(v){const e=S.emp.find(x=>x.id===v);e.cod=cod();reg(e,e.ativ?'Link de nova senha gerado':'Convite gerado de novo');convite(v)},
- copia(){const t=$('#tx').textContent;(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Mensagem copiada'),()=>{const r=document.createRange();r.selectNodeContents($('#tx'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Texto selecionado: copie com Ctrl+C')})},
+ ativou(){const e=S.emp.find(x=>x.id===aberto);e.ativ=true;reg(e,'Marcada como ativa');refaz()},
  cobra,
  cobrou(_,b,ev){const e=registra();if(!e)return ev.preventDefault();setTimeout(()=>{veEmp(e.id);toast('Confira o envio no WhatsApp')},0)},
  cobcopia(){const t=$('#tx').textContent,e=registra();if(!e)return;(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>{veEmp(e.id);toast('Mensagem copiada')},()=>{const r=document.createRange();r.selectNodeContents($('#tx'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Texto selecionado: copie com Ctrl+C')})},
  pago(){const e=S.emp.find(x=>x.id===aberto),c=e.cob;e.val=ate(e,c.dias);if(e.plano!==c.plano){e.plano=c.plano;e.ops=Math.max(e.uso,plano(c.plano).ops)}e.valor=(c.valor/(c.dias===365?12:1)).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});e.susp=false;e.cob=null;reg(e,`Pagamento de ${reais(c.valor)} recebido. Válida até ${br(e.val)}`);refaz();toast('Acesso renovado até '+br(e.val))},
  cancob(){const e=S.emp.find(x=>x.id===aberto);e.cob=null;reg(e,'Cobrança cancelada');refaz()},
- zera(_,b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para apagar as mudanças';return}const l=S.lidos,sol=S.sol;S=exemplo();S.auth=true;S.lidos=l;S.sol=sol;salva();desenha();toast('Dados de exemplo restaurados')}
 };
 document.addEventListener('click',e=>{if(e.target.id==='dw')return fecha();const b=e.target.closest('[data-a]');if(b)A[b.dataset.a]?.(b.dataset.v,b,e)});
 addEventListener('keydown',e=>{if($('#dw').hidden)return;if(e.key==='Escape')return fecha();if(e.key==='Tab'){const f=[...$('.dwp').querySelectorAll('button,a[href],input,select,textarea')],a=f[0],z=f.at(-1);if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
@@ -262,18 +302,18 @@ document.addEventListener('change',e=>{const t=e.target,i=t.id;
   refaz(i)}});
 document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id,v=i=>$('#'+i).value.trim();
  const mailOk=m=>/^\S+@\S+\.\S+$/.test(m),erro=(t,i)=>{$('#fe').textContent=t;if(i)$('#'+i).focus()};
- if(id==='lf'){if(!mailOk(v('em'))||!$('#pw').value){$('#le').textContent='Digite o e-mail e a senha.';return}S.auth=true;recebe();salva();desenha()}
+ if(FORM[id])return enviaLogin(id);
  if(id==='fp'){if(!v('n-emp'))return erro('Digite o nome da empresa.','n-emp');if(!v('n-tel'))return erro('Digite o WhatsApp.','n-tel');
-  S.ped.push({id:'p'+Date.now(),emp:v('n-emp'),nome:v('n-nome')||'Contato',cid:v('n-cid'),tel:v('n-tel'),mail:v('n-mail'),ops:'',apps:[...e.target.querySelectorAll('[name=ap]:checked')].map(x=>x.value),obs:'',st:'novo',t:Date.now()});salva();fecha();toast('Pedido salvo')}
+  S.ped.push({id:crypto.randomUUID(),emp:v('n-emp'),nome:v('n-nome')||'Contato',cid:v('n-cid'),tel:v('n-tel'),mail:v('n-mail'),ops:'',apps:[...e.target.querySelectorAll('[name=ap]:checked')].map(x=>x.value),obs:'',st:'novo',t:Date.now()});salva();fecha();toast('Pedido salvo')}
  if(id==='fe-emp'){const m=v('c-mail').toLowerCase(),apps=[...e.target.querySelectorAll('[name=ap]:checked')].map(x=>x.value);
   if(!v('c-nome'))return erro('Digite o nome da empresa.','c-nome');if(!v('c-gestor'))return erro('Digite o nome do gestor.','c-gestor');if(!mailOk(m))return erro('Confira o e-mail do gestor: ele será o login.','c-mail');
   if(S.emp.some(x=>x.mail.toLowerCase()===m))return erro('Este e-mail já está em outra empresa.','c-mail');if(!v('c-tel'))return erro('Digite o WhatsApp do gestor.','c-tel');if(!v('c-val'))return erro('Escolha a validade.','c-val');if(!apps.length)return erro('Libere pelo menos um aplicativo.','');
-  const n={id:'e'+Date.now(),nome:v('c-nome'),cnpj:v('c-cnpj'),cid:v('c-cid'),gestor:v('c-gestor'),mail:m,tel:v('c-tel'),plano:v('c-plano'),ops:Math.max(1,parseInt(v('c-ops'))||1),uso:0,val:v('c-val'),valor:'',apps,ativ:false,susp:false,cod:cod(),log:[[Date.now(),'Empresa cadastrada e convite gerado']]};
-  S.emp.push(n);const p=S.ped.find(x=>x.id===e.target.dataset.ped);if(p){p.st='liberado';p.eid=n.id}salva();desenha();convite(n.id)}
+  const n={id:crypto.randomUUID(),nome:v('c-nome'),cnpj:v('c-cnpj'),cid:v('c-cid'),gestor:v('c-gestor'),mail:m,tel:v('c-tel'),plano:v('c-plano'),ops:Math.max(1,parseInt(v('c-ops'))||1),uso:0,val:v('c-val'),valor:'',apps,ativ:false,susp:false,log:[[Date.now(),'Empresa cadastrada']]};
+  S.emp.push(n);const p=S.ped.find(x=>x.id===e.target.dataset.ped);if(p){p.st='liberado';p.eid=n.id}salva();desenha();veEmp(n.id);toast('Empresa cadastrada')}
 });
-addEventListener('storage',e=>{if(e.key===REC&&S.auth&&recebe()){if($('#dw').hidden)desenha();toast('Chegou um pedido novo do site')}});
-if(S.auth)recebe();
 desenha();
+db?.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.auth){some();vai('login')}});
+entra();
 }
 </script>
 </body>
