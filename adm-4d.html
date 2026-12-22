@@ -118,7 +118,7 @@ if(doLink.get('error_code')||doLink.get('error'))aviso='Este link venceu ou já 
 const LINHAS={
  planos:()=>S.planos.map((p,i)=>({id:p.id,nome:p.nome,ordem:p.ordem??i,ops:p.ops,dias:p.dias,preco:p.preco||'',link:p.link||''})),
  aplicativos:()=>C.map(a=>({id:a.id,status:S.st[a.id]})),
- empresas:()=>S.emp.map(e=>({id:e.id,nome:e.nome,cnpj:e.cnpj||'',cid:e.cid||'',gestor:e.gestor,mail:e.mail,tel:e.tel||'',plano:e.plano,ops:e.ops,uso:e.uso,val:e.val,valor:e.valor||'',apps:e.apps,ativ:e.ativ,susp:e.susp,cob:e.cob||null,log:e.log})),
+ empresas:()=>S.emp.map(e=>({id:e.id,nome:e.nome,cnpj:e.cnpj||'',cid:e.cid||'',gestor:e.gestor,mail:e.mail,tel:e.tel||'',plano:e.plano,ops:e.ops,val:e.val,valor:e.valor||'',apps:e.apps,susp:e.susp,cob:e.cob||null,log:e.log})),
  pedidos:()=>S.ped.map(p=>({id:p.id,criado:new Date(p.t).toISOString(),emp:p.emp,nome:p.nome||'',cid:p.cid||'',tel:p.tel||'',mail:p.mail||'',ops:p.ops||'',apps:p.apps,obs:p.obs||'',st:p.st,eid:p.eid||null}))};
 const gravado=new Map(),ch=(tb,l)=>tb+':'+l.id;
 async function carrega(){
@@ -236,7 +236,18 @@ function nova(p){const pl=plano('teste'),fut=p?p.apps.filter(i=>S.st[i]==='proje
  gaveta(cab(p?'Liberar acesso':'Cadastrar empresa',p?`<span class="mu">${esc(p.emp)}</span>`:'')+`<form id="fe-emp" data-ped="${p?p.id:''}" novalidate>${campo('Empresa','c-nome',p?.emp)}<div class="row2">${campo('CNPJ (opcional)','c-cnpj','')}${campo('Cidade','c-cid',p?.cid)}</div>
  <div class="bl"><h3>Gestor da empresa</h3>${campo('Nome','c-gestor',p?.nome)}<div class="row2">${campo('E-mail (será o login)','c-mail',p?.mail,'email')}${campo('WhatsApp','c-tel',p?.tel,'tel')}</div></div>
  <div class="bl"><h3>Licença</h3><div class="row3">${selPlano('c-plano','teste')}${campo('Operadores','c-ops',pl.ops,'number')}${campo('Válida até','c-val',soma(pl.dias),'date')}</div>${marca(p?p.apps:['agrimensor','gerenciador'],true)}${fut.length?`<p class="mu sm">Também pediu, mas ainda está em projeto: ${fut.map(i=>esc(app(i).nome)).join(', ')}.</p>`:''}</div>
- <p class="erro" id="fe" role="alert"></p><button class="b bp bw" type="submit">Salvar empresa</button></form>`)}
+ <p class="erro" id="fe" role="alert"></p><button class="b bp bw" type="submit">Salvar e gerar convite</button></form>`)}
+
+/* convite: o link leva um código de uso único; no servidor fica só o resumo dele */
+const linkGer=()=>new URL('gerenciador-4d.html',location.href).href.split('#')[0];
+const texto=(e,c)=>e.ativ?`Olá, ${e.gestor}! Segue o link para criar uma nova senha do Gerenciador de Campo da ${e.nome}.\n\n${linkGer()}#convite=${c}\n\nO link vale por 48 horas e só funciona uma vez.`:`Olá, ${e.gestor}! O acesso da ${e.nome} ao Gerenciador de Campo da 4D foi liberado.\n\n1. Abra: ${linkGer()}#convite=${c}\n2. Crie a sua senha\n\nO link vale por 48 horas e só funciona uma vez. Depois, entre sempre em ${linkGer()} com o e-mail ${e.mail}.`;
+async function convite(id){const e=S.emp.find(x=>x.id===id);if(!e)return;
+ if(!e.apps.includes('gerenciador'))return toast('Libere o Gerenciador de Campo para esta empresa antes de enviar o convite.');
+ await grava();if(mudou().length)return;
+ const{data,error}=await db.rpc('criar_convite',{p_empresa:id});if(error){console.error(error);return toast('Não foi possível gerar o convite. Tente de novo.')}
+ const m=texto(e,data);aberto=null;
+ gaveta(cab(e.ativ?'Link de nova senha':'Convite pronto',`<span class="mu">${esc(e.nome)}</span>`)+`<p>O gestor cria a própria senha. A 4D não fica sabendo qual é. Envie só para o gestor: quem tiver o link consegue ativar o acesso.</p><div class="msg" id="tx">${esc(m)}</div><div class="acts"><a class="b bp" href="${esc(wa(e.tel,m))}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><a class="b" href="mailto:${esc(encodeURIComponent(e.mail))}?subject=${encodeURIComponent('Acesso ao Gerenciador de Campo 4D')}&body=${encodeURIComponent(m)}">E-mail</a><button class="b" data-a="copia">Copiar</button></div><p class="mu sm" style="margin-top:16px">Gerar outro link cancela este.</p><button class="b" data-a="emp" data-v="${e.id}">Ver ficha da empresa</button>`);
+ reg(e,e.ativ?'Link de nova senha gerado':'Convite gerado')}
 
 /* ---------- cobrança: a 4D cola o link criado no banco ou no serviço de pagamento ---------- */
 const linkOk=l=>/^https:\/\/[^\s/]+\.[^\s]+$/.test(l),per=d=>d===365?'1 ano':d+' dias';
@@ -256,8 +267,8 @@ function veEmp(id){const e=S.emp.find(x=>x.id===id);if(!e)return;const y=aberto=
  gaveta(cab(e.nome,`${pil(e)} <span class="mu sm">${esc(e.cid)}</span>`)+`<div class="acts" style="margin-bottom:18px"><button class="b bp" data-a="cobra" data-v="${e.id}">Enviar cobrança</button><button class="b" data-a="renova" data-d="30">Renovar 30 dias</button><button class="b" data-a="renova" data-d="365">Renovar 1 ano</button><button class="b${e.susp?'':' bd'}" data-a="susp">${e.susp?'Reativar acesso':'Suspender'}</button></div>${e.cob?`<div class="pagar"><b>${reais(e.cob.valor)} aguardando pagamento</b><p>Plano ${esc(plano(e.cob.plano).nome)}, ${per(e.cob.dias)}. Enviada ${rel(e.cob.t)}.</p><div class="acts"><button class="b bp" data-a="pago">Pagamento recebido</button><button class="b" data-a="cancob">Cancelar cobrança</button></div></div>`:''}
  <div class="bl"><h3>Licença</h3><div class="row2">${selPlano('d-plano',e.plano)}${campo('Válida até','d-val',e.val,'date')}${campo('Limite de operadores','d-ops',e.ops,'number')}${campo('Valor por mês (R$)','d-valor',e.valor,'text',e.plano==='teste'?'Grátis no teste':plano(e.plano).preco||'A definir')}</div><p class="mu sm">${e.uso} de ${e.ops} operadores em uso.</p></div>
  <div class="bl"><h3>Aplicativos liberados</h3>${C.map(a=>{const pr=S.st[a.id]==='projeto';return`<div class="ap${pr?' off':''}"><span>${esc(a.nome)}</span>${pr?'<small class="mu">Em projeto</small>':`<button class="sw" role="switch" id="sw-${a.id}" aria-checked="${e.apps.includes(a.id)}" aria-label="${esc(a.nome)}" data-a="lig" data-v="${a.id}"></button>`}</div>`}).join('')}</div>
- <div class="bl"><h3>Gestor</h3>${ln('Nome',e.gestor)}${ln('E-mail',e.mail)}${ln('WhatsApp',e.tel)}${ln('CNPJ',e.cnpj)}<div class="acts" style="margin:10px 0">${e.ativ?'':'<button class="b" data-a="ativou">Marcar como ativa</button>'}</div>${e.ativ?'':'<p class="mu sm">O convite automático para o gestor criar a senha entra quando o Gerenciador estiver ligado ao servidor.</p>'}</div>
- <div class="bl"><h3>Histórico</h3>${[...e.log].reverse().slice(0,8).map(l=>`<div class="ln"><span>${esc(l[1])}</span><b class="sm">${rel(l[0])}</b></div>`).join('')}</div><p class="mu sm">A 4D vê licença e uso. Os serviços, pontos e fotos ficam na nuvem da própria empresa.</p>`);
+ <div class="bl"><h3>Gestor</h3>${ln('Nome',e.gestor)}${ln('E-mail',e.mail)}${ln('WhatsApp',e.tel)}${ln('CNPJ',e.cnpj)}<div class="acts" style="margin:10px 0"><button class="b" data-a="conv" data-v="${e.id}">${e.ativ?'Enviar link de nova senha':'Gerar convite'}</button></div></div>
+ <div class="bl"><h3>Histórico</h3>${[...e.log].reverse().slice(0,8).map(l=>`<div class="ln"><span>${esc(l[1])}</span><b class="sm">${rel(l[0])}</b></div>`).join('')}</div><p class="mu sm">Vencida, a empresa tem 5 dias de tolerância com aviso; depois o Gerenciador bloqueia sem apagar nada. A 4D vê licença e uso. Os serviços, pontos e fotos ficam na nuvem da própria empresa.</p>`);
  $('.dwp').scrollTop=y||0}
 let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)};
 const reg=(e,t)=>{e.log.push([Date.now(),t]);salva()};
@@ -279,7 +290,8 @@ const A={
  renova(_,b){const e=S.emp.find(x=>x.id===aberto),n=+b.dataset.d;e.val=soma(n,faltam(e.val)>0?e.val:null);reg(e,'Renovada até '+br(e.val));refaz();toast('Válida até '+br(e.val))},
  susp(){const e=S.emp.find(x=>x.id===aberto);e.susp=!e.susp;reg(e,e.susp?'Acesso suspenso':'Acesso reativado');refaz();toast(e.susp?'Acesso suspenso. Os dados da empresa continuam guardados.':'Acesso reativado')},
  lig(v){const e=S.emp.find(x=>x.id===aberto),on=!e.apps.includes(v);e.apps=on?[...e.apps,v]:e.apps.filter(x=>x!==v);reg(e,app(v).nome+(on?' liberado':' retirado'));refaz('sw-'+v)},
- ativou(){const e=S.emp.find(x=>x.id===aberto);e.ativ=true;reg(e,'Marcada como ativa');refaz()},
+ conv:convite,
+ copia(){const x=$('#tx').textContent;(navigator.clipboard?.writeText(x)||Promise.reject()).then(()=>toast('Mensagem copiada'),()=>{const r=document.createRange();r.selectNodeContents($('#tx'));const l=getSelection();l.removeAllRanges();l.addRange(r);toast('Texto selecionado: copie com Ctrl+C')})},
  cobra,
  cobrou(_,b,ev){const e=registra();if(!e)return ev.preventDefault();setTimeout(()=>{veEmp(e.id);toast('Confira o envio no WhatsApp')},0)},
  cobcopia(){const t=$('#tx').textContent,e=registra();if(!e)return;(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>{veEmp(e.id);toast('Mensagem copiada')},()=>{const r=document.createRange();r.selectNodeContents($('#tx'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Texto selecionado: copie com Ctrl+C')})},
@@ -309,7 +321,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id,v
   if(!v('c-nome'))return erro('Digite o nome da empresa.','c-nome');if(!v('c-gestor'))return erro('Digite o nome do gestor.','c-gestor');if(!mailOk(m))return erro('Confira o e-mail do gestor: ele será o login.','c-mail');
   if(S.emp.some(x=>x.mail.toLowerCase()===m))return erro('Este e-mail já está em outra empresa.','c-mail');if(!v('c-tel'))return erro('Digite o WhatsApp do gestor.','c-tel');if(!v('c-val'))return erro('Escolha a validade.','c-val');if(!apps.length)return erro('Libere pelo menos um aplicativo.','');
   const n={id:crypto.randomUUID(),nome:v('c-nome'),cnpj:v('c-cnpj'),cid:v('c-cid'),gestor:v('c-gestor'),mail:m,tel:v('c-tel'),plano:v('c-plano'),ops:Math.max(1,parseInt(v('c-ops'))||1),uso:0,val:v('c-val'),valor:'',apps,ativ:false,susp:false,log:[[Date.now(),'Empresa cadastrada']]};
-  S.emp.push(n);const p=S.ped.find(x=>x.id===e.target.dataset.ped);if(p){p.st='liberado';p.eid=n.id}salva();desenha();veEmp(n.id);toast('Empresa cadastrada')}
+  S.emp.push(n);const p=S.ped.find(x=>x.id===e.target.dataset.ped);if(p){p.st='liberado';p.eid=n.id}salva();desenha();veEmp(n.id);toast('Empresa cadastrada');convite(n.id)}
 });
 desenha();
 db?.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.auth){some();vai('login')}});
