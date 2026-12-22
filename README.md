@@ -1,4 +1,4 @@
 # Site 4D
 
-Prévia do site da 4D Engenharia e Agrimensura, com o Gerenciador de Campo e a Administração em modo de demonstração.
-Todos os nomes, contatos, coordenadas e empresas são fictícios. Nada é enviado para servidor.
+Prévia do site da 4D Engenharia e Agrimensura, com o Gerenciador de Campo e a Administração.
+O site e as páginas de demonstração usam nomes, contatos e coordenadas fictícios. O Gerenciador e a Administração pedem login e guardam os dados em servidor próprio.

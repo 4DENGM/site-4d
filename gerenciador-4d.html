@@ -260,7 +260,6 @@ function utmInv(E,N,zone=21){
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
 const inits=n=>n.split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 const COLORS=['#f07a2a','#5aa9ff','#46c07a','#f0c23a','#c58cff','#ff8fa3','#6fd3c7'];
-const newCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return '4D-'+c};
 const APP_URL='https://4dengm.github.io/4d-agrimensor-app/';
 
 /* ---------- dados de exemplo ---------- */
@@ -277,20 +276,101 @@ const state={r:'abrindo',pg:'painel',svc:null,tab:'resumo',fil:'all',q:'',sol:!!
 const convite=new URLSearchParams(location.hash.slice(1)).get('convite');let infoConv=null,aviso='',lidoEm=0;
 const db=window.supabase?.createClient(SB,PUB,{auth:{storageKey:'ger4d-login'}});
 const LINHAS={
-  operadores:()=>state.ops.map(({id,nome,st,...doc})=>({id,nome,st,doc})),
-  servicos:()=>state.svcs.map(({id,ano,num,nome,st,...doc})=>({id,ano,num,nome,st,doc})),
+  operadores:()=>state.ops.map(({id,nome,st,tel,mail,cor})=>({id,nome,st,doc:{tel,mail,cor}})),
+  servicos:()=>state.svcs.map(({id,ano,num,nome,st,items,reg,mar,pts,...doc})=>({id,ano,num,nome,st,doc:{...doc,mar:mar.map(({n,E,N})=>({n,E,N})),pts:pts.map(({n,E,N,z})=>({n,E,N,z}))}})),
   painel:()=>[{empresa_id:state.lic.id,cfg:state.cfg,feed:state.feed.slice(0,60)}]};
 const gravado=new Map(),ch=(tb,l)=>tb+':'+(l.id||l.empresa_id);
+/* ---------- o que chega do campo ---------- */
+const regs=new Map();let visto=null,buscando=false,buscaEm=0;
+const doOp=o=>({...o.doc,id:o.id,nome:o.nome,st:o.st,last:o.visto?Date.parse(o.visto):0,dev:o.campo?.dev||'',svc:o.campo?.svc||null,pos:o.campo?.pos||null,act:o.st==='pend'?'Aguardando ativação do celular':o.st==='off'?'Desativado pelo gestor':o.campo?.act||''});
+/* páginas de 1000 linhas; depois da primeira vez, só o que mudou */
+async function leCampo(){
+  let mud=false;const desde=visto;
+  for(let i=0;;i+=1000){let q=db.from('campo').select('servico_id,operador_id,tipo,chave,doc,atualizado');if(desde)q=q.gt('atualizado',desde);
+    const {data,error}=await q.order('servico_id').order('operador_id').order('tipo').order('chave').range(i,i+999);if(error)throw error;
+    for(const c of data){const k=[c.servico_id,c.operador_id,c.tipo,c.chave].join('|');if(regs.get(k)?.atualizado!==c.atualizado){regs.set(k,c);mud=true}
+      const v=new Date(Date.parse(c.atualizado)-6e4).toISOString();if(!visto||v>visto)visto=v}
+    if(data.length<1000)return mud}}
+const PESO={pend:0,ras:1,fim:2,ok:3};
+const regMar=(n,c)=>{const d=c.d,a=numero(d.h0),b=numero(d.h1);return{n,st:d.st,op:c.op,h0:d.h0||'',h1:d.h1||'',dif:d.h1&&isFinite(a-b)?Math.round(Math.abs(a-b)*1000):'',tipo:d.tipo||'',eqn:d.eqn||'',ser:d.ser||'',mot:d.mot||'',obs:d.obs||'',dur:d.dur||0,fa:d.f?.marco||null,fb:d.f?.ras||null,t:d.ini||0,tf:d.st==='ok'?d.fim:0,at:c.at}};
+/* junta os registros de todos os operadores em cada serviço; no mesmo marco, vale o mais adiantado e mais recente */
+function junta(){
+  const por={};for(const c of regs.values())(por[c.servico_id]||(por[c.servico_id]=[])).push({op:c.operador_id,t:c.tipo,c:c.chave,d:c.doc,at:Date.parse(c.atualizado)});
+  for(const s of state.svcs){const L=s.reg=por[s.id]||[],M={},P={};
+    L.forEach(c=>{if(c.t==='mar'){const r=regMar(c.c,c),x=M[c.c];if(!x||PESO[r.st]>PESO[x.st]||PESO[r.st]===PESO[x.st]&&r.at>x.at)M[c.c]=r}else if(c.t==='loc'&&c.d.loc)P[c.c]=c.op});
+    s.mar.forEach(m=>{Object.assign(m,marco(m.n),{E:m.E,N:m.N},M[m.n]&&{...M[m.n],n:m.n})});
+    s.pts.forEach(p=>{p.loc=P[p.n]||false});
+    s.items=L.filter(c=>c.t==='item').map(c=>({...c.d,id:c.c,op:c.op,at:c.at,tipo:c.d.txt||c.d.tipo||'',tip:c.d.tipo||c.d.desc||'',fs:c.d.fotos||[],fotos:(c.d.fotos||[]).length,t:c.d.fotos?.[0]?.t||c.d.t||c.at})).sort((a,b)=>a.id<b.id?-1:1)}}
+/* atividade: ações do escritório e o último registro de cada marco, item e ponto */
+function atividade(id){
+  const L=state.feed.filter(e=>!id||e.svc===id);
+  for(const s of state.svcs){if(id&&s.id!==id)continue;const g={};
+    s.reg.forEach(c=>{if(c.t==='loc'){if(!c.d.loc)return;const k=c.op+Math.floor(c.at/H),x=g[k]||(g[k]=ev(0,c.op,s.id,'','pin'));x.n=(x.n||0)+1;x.t=Math.max(x.t,c.at);x.txt=x.n>1?`${x.n} pontos locados`:`${c.c} locado`}
+      else if(c.t==='item')L.push(ev(c.at,c.op,s.id,`${c.c}: ${c.d.txt||'item'}${c.d.fotos?.length?` · ${c.d.fotos.length} foto${c.d.fotos.length>1?'s':''}`:''}`,'drain'));
+      else L.push(ev(c.at,c.op,s.id,`${c.c}: ${{pend:'em preparação',ras:'rastreio iniciado',fim:'tempo concluído',ok:'concluído'}[c.d.st]||''}`,{ras:'timer',fim:'bell'}[c.d.st]||'tri'))});
+    L.push(...Object.values(g))}
+  return L.sort((a,b)=>b.t-a.t)}
+const mexendo=()=>!$('#md').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
+/* a cada 20 s, com a página à vista, busca o que mudou no campo */
+async function busca(){
+  if(document.hidden||state.r!=='main'||buscando)return;buscando=true;const lic=state.lic;
+  try{const {data,error}=await db.from('operadores').select('*');if(error)throw error;let mud=await leCampo();
+    if(state.lic!==lic||state.r!=='main')return;
+    for(const o of data){const n=doOp(o),i=state.ops.findIndex(x=>x.id===o.id),k='operadores:'+o.id;
+      if(i>=0){if(gravado.get(k)!==JSON.stringify(LINHAS.operadores()[i])||JSON.stringify(state.ops[i])===JSON.stringify(n))continue;state.ops[i]=n}else state.ops.push(n);
+      gravado.set(k,JSON.stringify(LINHAS.operadores()[state.ops.findIndex(x=>x.id===o.id)]));mud=true}
+    if(mud)junta();buscaEm=Date.now();if((mud||state.pg==='painel')&&!mexendo())R();else mostraEm()}
+  catch(e){console.warn('campo',e.message);mostraEm(true)}finally{buscando=false}}
+const mostraEm=ruim=>{const x=$('#at');if(x)x.textContent=ruim?'sem conexão com o servidor':`campo atualizado às ${hm(buscaEm)}`};
+setInterval(busca,20000);
+/* gera o código no servidor: aparece uma vez só, e o celular anterior é desconectado */
+async function gera(o){
+  await grava();if(mudou().some(([tb,l])=>tb==='operadores'&&l.some(x=>x.id===o.id)))return toast('O cadastro ainda não foi salvo. Tente de novo.');
+  if(!state.ops.includes(o))return; // o servidor recusou o cadastro (limite do plano)
+  const {data,error}=await db.rpc('gerar_codigo',{p_operador:o.id});if(error){console.error(error);return toast('Não foi possível gerar o código. Confira a internet e tente de novo.')}
+  Object.assign(o,{st:'pend',dev:'',act:'Aguardando ativação do celular'});gravado.set('operadores:'+o.id,JSON.stringify(LINHAS.operadores()[state.ops.indexOf(o)]));R();codeModal(o,data)}
+
+/* ---------- fotos ---------- */
+const URLS={};
+async function foto(s,op,f){const p=`${state.lic.id}/${s.id}/${op}/${f.id}.jpg`;const {data,error}=await db.storage.from('fotos').download(p);if(error)throw error;return data}
+const nomeMar=(m,k)=>`${m.n}_${k}.jpg`,nomeIt=(x,i)=>`${x.id}_${i+1}_${fts(x.fs[i].t)}.jpg`;
+
+/* ---------- ZIP sem compressão (fotos já são comprimidas) ---------- */
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xEDB88320:n>>>1;return n>>>0});
+async function zip(arqs){
+  const te=new TextEncoder(),out=[],cen=[];let pos=0;const d=new Date(),dt=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate(),hr=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1;
+  for(const [nome,c] of arqs){const n=te.encode(nome),b=c instanceof Blob?new Uint8Array(await c.arrayBuffer()):te.encode(c||'');let r=~0;for(let i=0;i<b.length;i++)r=CRC[(r^b[i])&255]^r>>>8;r=~r>>>0;
+    const cab=(sig,cent)=>{const h=new DataView(new ArrayBuffer(cent?46:30));let o=0;const w=(v,z)=>{z===4?h.setUint32(o,v,true):h.setUint16(o,v,true);o+=z};w(sig,4);if(cent)w(20,2);w(20,2);w(0x800,2);w(0,2);w(hr,2);w(dt,2);w(r,4);w(b.length,4);w(b.length,4);w(n.length,2);w(0,2);if(cent){w(0,2);w(0,2);w(0,2);w(nome.endsWith('/')?16:0,4);w(pos,4)}return new Uint8Array(h.buffer)};
+    out.push(cab(0x04034b50),n,b);cen.push(cab(0x02014b50,1),n);pos+=30+n.length+b.length}
+  const tam=cen.reduce((a,x)=>a+x.length,0),f=new DataView(new ArrayBuffer(22));f.setUint32(0,0x06054b50,true);f.setUint16(8,arqs.length,true);f.setUint16(10,arqs.length,true);f.setUint32(12,tam,true);f.setUint32(16,pos,true);
+  return new Blob([...out,...cen,f.buffer],{type:'application/zip'})}
+const baixaArq=(b,n)=>{const u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=n;l.click();setTimeout(()=>URL.revokeObjectURL(u),30000)};
+const quemFez=s=>[...new Set([...s.ops,...s.reg.map(c=>c.op)])].map(opBy).filter(Boolean).sort((a,b)=>onum(s,a.id)-onum(s,b.id));
+const marDe=(s,o)=>s.reg.filter(c=>c.t==='mar'&&c.op===o.id&&c.d.st!=='pend').map(c=>({...s.mar.find(m=>m.n===c.c),...regMar(c.c,c)})).sort((a,b)=>a.n<b.n?-1:1);
+const fotosMar=L=>L.flatMap(m=>[m.fa&&[nomeMar(m,'A'),m.fa],m.fb&&[nomeMar(m,'B'),m.fb]].filter(Boolean));
+let zipando=false;
+async function baixaTudo(){
+  if(zipando)return;zipando=true;const s=cur(),b=$('#bz'),raiz=`${s.pasta}/`,sub=SUB(s),L=[],F=[],bom='\ufeff',env=envFiles(s).filter(f=>f.a),ops=quemFez(s);let falta=0;
+  try{
+    L.push([`${raiz}00-Consolidado/implantacao.csv`,bom+csvFor('imp',s)],[`${raiz}00-Consolidado/levantamento.csv`,bom+csvFor('lev',s)],[`${raiz}00-Consolidado/pontos_locados.csv`,bom+csvFor('loc',s)]);
+    for(const o of ops){const dir=`${raiz}${oFold(s,o)}/`,M=marDe(s,o),I=s.items.filter(x=>x.op===o.id);sub.forEach(x=>L.push([`${dir}${x}/`,'']));
+      if(M.length)L.push([`${dir}${sub[0]}/implantacao.csv`,bom+csvFor('imp',s,o)]);if(I.length)L.push([`${dir}${sub[1]}/levantamento.csv`,bom+csvFor('lev',s,o)]);
+      env.forEach(f=>L.push([`${dir}${sub[2]}/${f.n}`,(f.a==='kml'?'':bom)+csvFor(f.a,s)]));if(s.reg.some(c=>c.t==='loc'&&c.d.loc&&c.op===o.id))L.push([`${dir}${sub[2]}/pontos_locados.csv`,bom+csvFor('loc',s,o)]);
+      for(const [n,f] of [...fotosMar(M).map(([n,f])=>[`${dir}${sub[0]}/${n}`,f]),...I.flatMap(x=>x.fs.map((f,i)=>[`${dir}${sub[1]}/${nomeIt(x,i)}`,f]))])f.up?F.push([n,o.id,f]):falta++}
+    let i=0,ok=0,erro=0;await Promise.all([0,1,2,3].map(async()=>{while(i<F.length){const [n,op,f]=F[i++];try{L.push([n,await foto(s,op,f)]);ok++}catch(e){console.error(e);erro++}if(b.isConnected)b.lastChild.textContent=` Fotos ${ok} de ${F.length}`}}));
+    if(erro)L.push([`${raiz}LEIA - fotos que faltaram.txt`,`${erro} foto(s) não puderam ser baixadas. Baixe o arquivo de novo.`]);
+    baixaArq(await zip(L),`${s.pasta}.zip`);toast(erro?`ZIP baixado, mas ${erro} foto(s) falharam. Tente de novo.`:falta?`ZIP baixado. ${falta} foto(s) ainda não chegaram do celular.`:'ZIP baixado')
+  }catch(e){console.error(e);toast('Não foi possível montar o ZIP. Tente de novo.')}finally{zipando=false;if(b.isConnected)b.lastChild.textContent=' Baixar tudo (ZIP)'}}
 async function carrega(){
   const [l,...r]=await Promise.all([db.rpc('minha_licenca'),...Object.keys(LINHAS).map(tb=>db.from(tb).select('*'))]);
   const er=[l,...r].find(x=>x.error);if(er)throw er.error;
   const L=l.data;state.lic=L&&{id:L.id,emp:L.empresa,gestor:L.gestor,plano:L.plano,max:L.ops,ate:Date.parse(L.ate+'T12:00'),dias:L.dias,tol:L.tolerancia,motivo:L.motivo};
   if(!L||L.motivo)return false;
-  state.ops=r[0].data.map(o=>({...o.doc,id:o.id,nome:o.nome,st:o.st}));
-  state.svcs=r[1].data.map(v=>({...v.doc,id:v.id,ano:v.ano,num:v.num,nome:v.nome,st:v.st}));
+  state.ops=r[0].data.map(doOp);
+  state.svcs=r[1].data.map(v=>({...v.doc,id:v.id,ano:v.ano,num:v.num,nome:v.nome,st:v.st,items:[],reg:[]}));
   const p=r[2].data[0];state.cfg={...CFG,...p?.cfg};state.feed=p?.feed||[];
   gravado.clear();for(const tb in LINHAS)if(tb!=='painel'||p)for(const x of LINHAS[tb]())gravado.set(ch(tb,x),JSON.stringify(x));
-  lidoEm=Date.now();return true}
+  regs.clear();visto=null;await leCampo();junta();buscaEm=lidoEm=Date.now();return true}
 /* grava só as linhas que mudaram, uma gravação por vez */
 const mudou=()=>state.r!=='main'?[]:Object.keys(LINHAS).map(tb=>[tb,LINHAS[tb]().filter(l=>gravado.get(ch(tb,l))!==JSON.stringify(l))]).filter(x=>x[1].length);
 let fila=Promise.resolve(),estado='ok';const ESTADO={ok:'dados salvos no servidor',indo:'salvando…',erro:'mudança não salva'};
@@ -307,7 +387,7 @@ let td;const saveDepois=()=>{clearTimeout(td);td=setTimeout(save,800)};
 addEventListener('beforeunload',e=>{if(mudou().length)e.preventDefault()});
 addEventListener('online',()=>{if(estado==='erro')grava()});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||state.r!=='main'||Date.now()-lidoEm<6e4||!$('#md').hidden||/INPUT|SELECT/.test(document.activeElement?.tagName)||mudou().length)return;abre(true)});
-const limpa=()=>{state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
+const limpa=()=>{state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;regs.clear();visto=null;Object.keys(URLS).forEach(k=>{URL.revokeObjectURL(URLS[k]);delete URLS[k]});state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
 const vai=(r,av='')=>{state.r=r;aviso=av;R()};
 async function abre(quieto){
   if(!db)return vai('login','Não foi possível abrir o login. Confira a internet e recarregue a página.');
@@ -347,13 +427,12 @@ function prog(s){
   if(s.mods.mar)p.push(s.mar.filter(m=>m.st==='ok').length/s.mar.length);
   if(s.st==='con')return 1;return p.length?p.reduce((a,b)=>a+b,0)/p.length:0;
 }
-const cloudName=()=>state.conn?(state.conn.p==='g'?'Google Drive':'OneDrive'):'Nuvem';
 const ROOT=()=>safeN(state.cfg.raiz||'')||'4D Agrimensura';
 const CATF={bu:'Bueiros',po:'Pontes',ce:'Cercas',ps:'Postes',ou:'Outros'};
 function onum(s,id){if(!s.onum)s.onum={};if(!s.onum[id])s.onum[id]=Math.max(0,...Object.values(s.onum))+1;return s.onum[id]}
 const oFold=(s,o)=>`${pad(onum(s,o.id))}-${safeN(o.nome)}`;
 const SUB=s=>['01-Fotos Marcos',`02-Fotos ${CATF[s.mods.lev||'bu']}`,'03-Locação e Implantação'];
-const cpath=(s,op)=>`${cloudName()} › ${ROOT()} › ${s.ano} › ${s.pasta}${op?` › ${oFold(s,op)}`:''}`;
+const cpath=(s,op)=>`${ROOT()} › ${s.ano} › ${s.pasta}${op?` › ${oFold(s,op)}`:''}`;
 const nextNum=y=>Math.max(0,...state.svcs.filter(s=>s.ano===y).map(s=>s.num))+1;
 function envFiles(s){const cm=s.mar.some(m=>m.E!=null);return[cm&&{n:'coordenadas_marcos.csv',a:'cm'},(cm||s.pts.length)&&{n:`${s.pasta}.kml`,a:'kml'},s.pts.length&&{n:'pontos.csv',a:'pts'},...(s.apoio||[]).map(n=>({n,apoio:1}))].filter(Boolean)}
 
@@ -383,7 +462,7 @@ function vLogin(){
   return `<div class="login"><section class="lhero">${contours()}
     <div class="brand"><span class="lg">${logo()}</span><div><b>4D Agrimensor</b><small>Gerenciador de Campo</small></div></div>
     <div><h1>O escritório organiza, a equipe executa.</h1>
-    <ul>${[['clip','Lance os serviços e libere cada um para a equipe certa'],['users','Cadastre a equipe até o limite do seu plano'],['tri','Defina marcos e pontos e gere os arquivos CSV e KML'],['lock','Cada empresa vê só os próprios dados']].map(([i,t])=>`<li>${ic(i)}${t}</li>`).join('')}</ul></div>
+    <ul>${[['clip','Lance os serviços e libere cada um para a equipe certa'],['users','Cadastre a equipe até o limite do seu plano'],['tri','Acompanhe marcos, fotos e pontos conforme a equipe registra'],['lock','Cada empresa vê só os próprios dados']].map(([i,t])=>`<li>${ic(i)}${t}</li>`).join('')}</ul></div>
     <p class="sm mu" style="margin:0">Desenvolvido por 4D Engenharia e Agrimensura · Campo Grande – MS</p></section>
   <section class="lform"><form id="lf" novalidate>
     <span class="lg" style="width:64px;margin-bottom:16px">${logo()}</span>
@@ -402,14 +481,13 @@ function shell(body){
     ${NAV.map(([k,i,t])=>`<button class="nv" data-a="go" data-v="${k}" aria-current="${pgNav===k}">${ic(i)}${t}${n[k]!=null?`<span class="ct">${n[k]}</span>`:''}</button>`).join('')}
     <div class="foot"><b>Licença ${esc(state.lic.plano)}</b><br>${state.ops.filter(o=>o.st!=='off').length} de ${state.lic.max} operadores<br>Liberada pela 4D Engenharia e Agrimensura</div>
   </aside><div class="main">
-    <header class="top"><div class="co"><b>${esc(state.lic.emp)}</b><span>Gerenciador de Campo · <span id="sv">${ESTADO[estado]}</span></span></div>
+    <header class="top"><div class="co"><b>${esc(state.lic.emp)}</b><span><span id="sv">${ESTADO[estado]}</span> · <span id="at">campo atualizado às ${hm(buscaEm)}</span></span></div>
       <button class="ib" data-a="sol" aria-label="Tema claro" aria-pressed="${state.sol}">${ic('sun')}</button>
       <button class="who" data-a="go" data-v="conta"><span class="av sm" style="background:var(--or)">${inits(state.user?.nome||'G')}</span><span>${esc(state.user?.mail||'')}</span></button>
     </header>
     <div id="pg"><div class="wrap">${banLic()}${body}</div></div></div></div>`;
 }
 const banLic=()=>{const L=state.lic,d=L.dias;if(d>7)return '';const f=d+L.tol;return `<div class="ban">${ic('bell',24)}<div class="tx"><b>${d<0?`A licença venceu em ${dmy(L.ate)}`:d?`A licença vence em ${d} dia${d>1?'s':''}`:'A licença vence hoje'}</b><br><span class="sm mu">${d<0?(f?`O acesso é bloqueado em ${f} dia${f>1?'s':''}, sem apagar nada. `:'Hoje é o último dia antes do bloqueio. Nada será apagado. '):''}Fale com a 4D para renovar.</span></div></div>`};
-const banConn=()=>`<div class="ban">${ic('phone',24)}<div class="tx"><b>O app de campo ainda não recebe estes dados</b><br><span class="sm mu">Serviços, equipe e pontos já ficam salvos aqui. Por enquanto, baixe os arquivos CSV e KML e envie para a equipe.</span></div></div>`;
 
 /* ---------- painel ---------- */
 function vPainel(){
@@ -417,7 +495,6 @@ function vPainel(){
   return `<div class="ph"><div><p class="mu sm" style="margin:0">${d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>${g}</h1></div>
     
     <button class="b bp" data-a="newsvc">${ic('plus')} Novo serviço</button></div>
-  ${banConn()}
   <div class="grid g4" id="kpi">${kpis()}</div>
   <div class="grid g2" style="margin-top:14px">
     <div class="grid" style="align-content:start">
@@ -426,14 +503,14 @@ function vPainel(){
     </div>
     <div class="grid" style="align-content:start">
       <div class="card"><h3>Precisa de atenção</h3><div id="alerts">${alerts()}</div></div>
-      <div class="card"><h3>Atividade em campo</h3><div id="feed">${feedList(state.feed.slice(0,12))}</div></div>
+      <div class="card"><h3>Atividade em campo</h3><div id="feed">${feedList(atividade().slice(0,12))}</div></div>
     </div>
   </div>`;
 }
 function kpis(){
   const sv=state.svcs.filter(s=>s.st==='and'),on=state.ops.filter(o=>sig(o)==='on').length,act=state.ops.filter(o=>o.st==='ativo').length;
-  const today=new Date().setHours(0,0,0,0),fotos=state.feed.filter(e=>e.t>=today&&e.i==='img').length+state.svcs.reduce((a,s)=>a+s.items.filter(x=>x.t>=today).reduce((b,x)=>b+x.fotos,0),0);
-  const mOk=state.svcs.reduce((a,s)=>a+s.mar.filter(m=>m.st==='ok'&&m.t>=today).length,0),ras=state.svcs.reduce((a,s)=>a+s.mar.filter(m=>m.st==='ras').length,0);
+  const today=new Date().setHours(0,0,0,0),fotos=state.svcs.flatMap(s=>s.reg.flatMap(c=>c.t==='item'?c.d.fotos||[]:c.t==='mar'?Object.values(c.d.f||{}):[])).filter(f=>f&&f.up&&f.t>=today).length;
+  const mOk=state.svcs.reduce((a,s)=>a+s.mar.filter(m=>m.st==='ok'&&m.tf>=today).length,0),ras=state.svcs.reduce((a,s)=>a+s.mar.filter(m=>m.st==='ras').length,0);
   return [['clip',sv.length,'Serviços em andamento'],['users',`${on}<span class="mu" style="font-size:18px"> / ${act}</span>`,'Operadores com sinal agora'],['tri',mOk,`Marcos concluídos hoje · ${ras} rastreando`],['img',fotos,'Fotos recebidas hoje']].map(([i,v,t])=>`<div class="card kpi"><span class="ki">${ic(i,22)}</span><b class="num">${v}</b><span>${t}</span></div>`).join('');
 }
 function opsNow(){
@@ -443,8 +520,9 @@ function opsNow(){
 function alerts(){
   const A=[];
   state.ops.forEach(o=>{if(o.st==='ativo'&&o.last&&Date.now()-o.last>H)A.push(['wifi','p-wa',`${o.nome} sem sinal ${rel(o.last)}`,'Os dados ficam no celular e chegam quando o sinal voltar.']);
-    if(o.st==='pend')A.push(['key','p-wa',`${o.nome} ainda não ativou o celular`,`Código ${o.cod} vence ${o.exp?`em ${Math.max(1,Math.round((o.exp-Date.now())/H))} h`:'em breve'}.`,`code|${o.id}`])});
-  state.svcs.forEach(s=>{s.mar.forEach(m=>{if(m.st==='fim')A.push(['bell','p-er',`${s.nome}: ${m.n} terminou o tempo`,'Aguardando a conferência da altura da antena.'])});
+    if(o.st==='pend')A.push(['key','p-wa',`${o.nome} ainda não ativou o celular`,'O código vale 48 horas. Se perdeu, gere outro.',`eq|equipe`])});
+  state.svcs.forEach(s=>{s.mar.forEach(m=>{if(m.st==='fim')A.push(['bell','p-er',`${s.nome}: ${m.n} terminou o tempo`,'Aguardando a conferência da altura da antena.'])
+    else if(m.st==='ok'&&m.dif>state.cfg.tol&&s.st==='and')A.push(['warn','p-er',`${s.nome}: ${m.n} com ${m.dif} mm de diferença na altura`,m.mot?`Motivo informado: ${m.mot}`:'Confira o início e o fim com o operador.',`svc|${s.id}`])});
     if(s.st==='pla'&&s.ini-Date.now()<7*24*H)A.push(['clip','p-bl',`${s.nome} começa ${dmy(s.ini)}`,s.ops.length?'Equipe definida.':'Nenhum operador liberado ainda.',`svc|${s.id}`]);
     if(s.st==='and'&&s.prazo-Date.now()<10*24*H)A.push(['timer','p-or',`${s.nome}: prazo em ${dmy(s.prazo)}`,`${Math.round(prog(s)*100)}% concluído.`,`svc|${s.id}`])});
 
@@ -495,8 +573,8 @@ function tResumo(s){
   const m=s.mar,ok=m.filter(x=>x.st==='ok').length,ras=m.filter(x=>x.st==='ras'||x.st==='fim').length,loc=s.pts.filter(p=>p.loc).length;
   const box=(i,t,v,sub,p)=>`<div class="card kpi"><span class="ki">${ic(i,22)}</span><span>${t}</span><b class="num">${v}</b>${p!=null?`<div class="bar" style="margin:8px 0 6px"><i style="width:${p*100}%"></i></div>`:''}<span>${sub}</span></div>`;
   return `${s.st==='pla'?`<div class="ban">${ic('clip',24)}<div class="tx"><b>Serviço planejado</b><br><span class="sm mu">Toque em “Liberar para a equipe” quando for a hora.</span></div></div>`:''}
-  <div class="grid g3">${s.mods.pts?box('pin','Pontos locados',`${loc} de ${s.pts.length}`,'Navegação e coletora',loc/s.pts.length):''}${s.mods.mar?box('tri','Marcos concluídos',`${ok} de ${m.length}`,`${ras} em rastreio`,ok/m.length):''}${s.mods.lev?box('drain',CATS[s.mods.lev],s.items.length,`${s.mods.fotos?s.items.reduce((a,x)=>a+x.fotos,0)+' fotos':'sem fotos'}`,null):''}</div>
-  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Atividade neste serviço</h3>${feedList(state.feed.filter(e=>e.svc===s.id).slice(0,8))}</div>
+  <div class="grid g3">${s.mods.pts?box('pin','Pontos locados',`${loc} de ${s.pts.length}`,'Navegação e coletora',loc/s.pts.length):''}${s.mods.mar?box('tri','Marcos concluídos',`${ok} de ${m.length}`,`${ras} em rastreio`,ok/m.length):''}${s.mods.lev?box('drain',CATS[s.mods.lev],s.items.length,`${s.mods.fotos?(n=>n+(n===1?' foto':' fotos'))(s.items.reduce((a,x)=>a+x.fotos,0)):'sem fotos'}`,null):''}</div>
+  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Atividade neste serviço</h3>${feedList(atividade(s.id).slice(0,8))}</div>
   <div class="card"><h3>Dados do serviço</h3><table><tbody>
     <tr><td class="mu">Início</td><td class="num">${dmy(s.ini)}</td></tr><tr><td class="mu">Prazo</td><td class="num">${dmy(s.prazo)}</td></tr>
     <tr><td class="mu">Equipe</td><td>${s.ops.map(id=>esc(opBy(id)?.nome)).join(', ')||'—'}</td></tr>
@@ -509,41 +587,39 @@ function tEquipe(s){
   <div class="tw"><table><thead><tr><th>Operador</th><th>Situação</th><th>Último sinal</th><th style="text-align:right">Liberado neste serviço</th></tr></thead><tbody>${state.ops.map(o=>{const on=s.ops.includes(o.id),dis=o.st==='off';return `<tr><td><div style="display:flex;gap:10px;align-items:center">${avatar(o)}<div><b>${esc(o.nome)}</b><br><span class="sm mu">${esc(o.tel||'')}</span></div></div></td><td>${sigTxt(o)}</td><td class="sm mu">${o.last?rel(o.last):'—'}</td><td style="text-align:right"><button class="sw" role="switch" aria-checked="${on}" aria-label="Liberar ${esc(o.nome)}" data-a="tog" data-v="${o.id}" ${dis?'disabled title="Operador desativado"':''}></button></td></tr>`}).join('')}</tbody></table></div>
   <button class="b" data-a="newop" style="margin-top:12px">${ic('plus')} Cadastrar operador</button>`;
 }
+const bFoto=(op,f,n,r)=>f.up?`<button class="lk" data-a="photo" data-v="${op}|${esc(f.id)}|${esc(n)}">${r}</button>`:`<span class="mu" title="A foto ainda está no celular">${r} (a enviar)</span>`;
 const marSt={pend:['A implantar',''],ras:['Rastreando','p-wa'],fim:['Tempo concluído','p-er'],ok:['Concluído','p-ok']};
 function tMarcos(s){
   return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1">Importe as coordenadas de projeto: uma linha por marco, <span class="num">nome;E;N</span> (SIRGAS 2000 / UTM, fuso ${s.fuso||21}).</p><label class="b">${ic('up',18)} Importar coordenadas<input type="file" accept=".csv,.txt" data-imp="mar" hidden></label><button class="b" data-a="addmar">${ic('plus',18)} Adicionar marco</button></div>
-  <div class="tw"><table><thead><tr><th>Marco</th><th>Situação</th><th>Operador</th><th>Altura início / fim</th><th>Dif.</th><th>Tipo de medida</th><th>Fotos</th><th>Horário</th></tr></thead><tbody>${s.mar.map(m=>{const o=opBy(m.op);return `<tr><td><b>${esc(m.n)}</b><br><span class="sm mu num">${m.E==null?'sem coordenada':`E ${nf(m.E,3)} · N ${nf(m.N,3)}`}</span></td><td><span class="pill ${marSt[m.st][1]}">${marSt[m.st][0]}</span></td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'<span class="mu">—</span>'}</td><td class="num">${m.h0?`${m.h0} / ${m.h1||'…'} m`:'—'}</td><td class="num">${m.dif!==''?(m.dif>state.cfg.tol?`<span class="pill p-er">${m.dif} mm</span>`:`${m.dif} mm`):'—'}</td><td class="sm">${esc(m.tipo)||'—'}</td><td class="sm num">${m.fa?`<button class="lk" data-a="photo" data-v="${esc(m.n)}_A.jpg">${esc(m.n)}_A</button>`:'—'}${m.fb?` · <button class="lk" data-a="photo" data-v="${esc(m.n)}_B.jpg">${esc(m.n)}_B</button>`:''}</td><td class="sm num">${m.t?`${dmy(m.t)} ${hm(m.t)}`:'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+  <div class="tw"><table><thead><tr><th>Marco</th><th>Situação</th><th>Operador</th><th>Altura início / fim</th><th>Dif.</th><th>Tipo de medida</th><th>Fotos</th><th>Horário</th></tr></thead><tbody>${s.mar.map(m=>{const o=opBy(m.op);return `<tr><td><b>${esc(m.n)}</b><br><span class="sm mu num">${m.E==null?'sem coordenada':`E ${nf(m.E,3)} · N ${nf(m.N,3)}`}</span></td><td><span class="pill ${marSt[m.st][1]}">${marSt[m.st][0]}</span></td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'<span class="mu">—</span>'}</td><td class="num">${m.h0?`${m.h0} / ${m.h1||'…'} m`:'—'}</td><td class="num">${m.dif!==''?(m.dif>state.cfg.tol?`<span class="pill p-er">${m.dif} mm</span>`:`${m.dif} mm`)+(m.mot?`<br><span class="sm mu">${esc(m.mot)}</span>`:''):'—'}</td><td class="sm">${esc(m.tipo)||'—'}${m.eqn?`<br><span class="mu">${esc(m.eqn)}</span>`:''}</td><td class="sm num">${[['A',m.fa],['B',m.fb]].filter(x=>x[1]).map(([k,f])=>bFoto(m.op,f,nomeMar(m,k),`${esc(m.n)}_${k}`)).join(' · ')||'—'}</td><td class="sm num">${m.t?`${dmy(m.t)} ${hm(m.t)}`:'—'}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function tLev(s){
-  if(!s.items.length)return `<div class="card empty">Nenhum item levantado ainda. Os itens vão aparecer aqui quando o app de campo estiver ligado ao servidor.</div>`;
-  return `<div class="tw"><table><thead><tr><th>Item</th><th>Tipo</th><th>Ø</th><th>Estado</th><th>Operador</th><th>E / N</th><th>Cota cel.</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op);return `<tr><td><b class="num">${x.id}</b><br><span class="sm mu">${dmy(x.t)} ${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td class="num">${x.dia?x.dia+' m':'—'}</td><td>${x.est==='Bom'?'<span class="pill p-ok">Bom</span>':`<span class="pill p-wa">${esc(x.est)}</span>`}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${nf(x.E,1)}<br>${nf(x.N,1)}</td><td class="num">${nf(x.z,1)}</td><td class="num">${x.fotos||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}</tbody></table></div>
+  if(!s.items.length)return `<div class="card empty">Nenhum item levantado ainda. Eles aparecem aqui quando a equipe registrar no app.</div>`;
+  return `<div class="tw"><table><thead><tr><th>Item</th><th>Tipo</th><th>Estado</th><th>Operador</th><th>E / N</th><th>Cota cel.</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op);return `<tr><td><b class="num">${esc(x.id)}</b><br><span class="sm mu">${dmy(x.t)} ${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td>${!x.est?'—':x.est==='Bom'?'<span class="pill p-ok">Bom</span>':`<span class="pill p-wa">${esc(x.est)}</span>`}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${x.E==null?'sem coordenada':`${nf(x.E,1)}<br>${nf(x.N,1)}<br><span class="mu">±${esc(x.acc)} m</span>`}</td><td class="num">${x.z==null?'—':nf(x.z,1)}</td><td class="num sm">${x.fs.map((f,i)=>bFoto(x.op,f,nomeIt(x,i),`Foto ${i+1}`)).join('<br>')||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}</tbody></table></div>
   <p class="sm mu" style="margin-top:8px">A cota do celular serve para localizar o item. A cota de projeto vem do ponto medido com o GNSS.</p>`;
 }
 function tPts(s){
   const loc=s.pts.filter(p=>p.loc).length;
   return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1">${s.pts.length} pontos · ${loc} locados. Na aba Arquivos, baixe o CSV para a coletora e o KML para navegar.</p><label class="b">${ic('up',18)} Importar CSV ou TXT<input type="file" accept=".csv,.txt" data-imp="pts" hidden></label></div>
-  <div class="tw"><table><thead><tr><th>Ponto</th><th>E</th><th>N</th><th>Cota</th><th>Situação</th></tr></thead><tbody>${s.pts.slice(0,50).map(p=>`<tr><td><b>${esc(p.n)}</b></td><td class="num">${nf(p.E,3)}</td><td class="num">${nf(p.N,3)}</td><td class="num">${nf(p.z,3)}</td><td>${p.loc?'<span class="pill p-ok">Locado</span>':'<span class="pill">A locar</span>'}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tw"><table><thead><tr><th>Ponto</th><th>E</th><th>N</th><th>Cota</th><th>Situação</th></tr></thead><tbody>${[...s.pts].sort((a,b)=>!!b.loc-!!a.loc).slice(0,200).map(p=>`<tr><td><b>${esc(p.n)}</b></td><td class="num">${nf(p.E,3)}</td><td class="num">${nf(p.N,3)}</td><td class="num">${nf(p.z,3)}</td><td>${p.loc?`<span class="pill p-ok">Locado</span> <span class="sm mu">${esc(opBy(p.loc)?.nome||'')}</span>`:'<span class="pill">A locar</span>'}</td></tr>`).join('')}</tbody></table></div>${s.pts.length>200?'<p class="sm mu" style="margin:8px 0 0">Mostrando 200. A lista completa está nos arquivos.</p>':''}
   <p class="sm mu" style="margin-top:8px">Formato aceito: uma linha por ponto, <span class="num">nome;E;N;cota</span> (SIRGAS 2000 / UTM, fuso ${s.fuso||21}). Também aceita vírgula ou tabulação.</p>`;
 }
 function tArq(s){
-  const ops=[...new Set([...s.ops,...s.mar.map(m=>m.op).filter(Boolean),...s.items.map(x=>x.op).filter(Boolean)])].map(opBy).filter(Boolean).sort((a,b)=>onum(s,a.id)-onum(s,b.id));
-  const mg=state.merged[s.id],sub=SUB(s),env=envFiles(s);
+  const ops=quemFez(s),sub=SUB(s),env=envFiles(s);
   const fold=(t,n,cls='')=>`<div class="tr ${cls}"><span class="ti">${ic('fold',17)}</span><b class="num">${esc(t)}</b>${n!=null?`<span class="sm mu">${n?`${n} ${n===1?'arquivo':'arquivos'}`:'vazia'}</span>`:''}</div>`;
   const file=(t,a,tag)=>`<div class="tr f2"><span class="ti">${ic(/\.(csv|kml|txt|pdf|dwg|xlsx?)$/i.test(t)?'doc':'img',16)}</span><span class="num" style="font-size:13px">${esc(t)}</span>${tag?`<span class="pill p-bl" style="margin-left:6px">${tag}</span>`:''}${a?`<button class="lk" data-a="csv" data-v="${a}" style="margin-left:auto">ver</button>`:''}</div>`;
   const more=(L,n)=>L.slice(0,n).map(f=>file(f)).join('')+(L.length>n?`<div class="tr f2 sm mu">… e mais ${L.length-n}</div>`:'');
-  return `${banConn()}
-  <div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Arquivos para o campo</h3><span class="sm mu">Gerados com os marcos e pontos deste serviço. Toque em “ver” para conferir e baixar.</span></div></div>
+  return `<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Arquivos para o campo</h3><span class="sm mu">Gerados com os marcos e pontos deste serviço. Toque em “ver” para conferir e baixar.</span></div></div>
     <div class="tree">${env.length?env.map(f=>file(f.n,f.a?`${f.a}|`:'',f.apoio?'apoio':'gerado')).join(''):'<p class="sm mu" style="margin:0">Nada ainda. Cadastre marcos ou importe pontos.</p>'}</div></div>
-  <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu num sm" style="margin:0;flex:1">${esc(cpath(s))}</p></div>
+  <div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Tudo o que veio do campo</h3><span class="sm mu num">${esc(s.pasta)}.zip com uma pasta por operador, as fotos e o 00-Consolidado com todos juntos.</span></div><button class="b bp" id="bz" data-a="tudo">${ic('fold',18)}<span> Baixar tudo (ZIP)</span></button></div>
   <div class="grid g2">
-  ${mg?`<div class="card tree" style="border-color:var(--or)"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">${ic('merge',18)}<b class="num">00-Consolidado</b><span class="sm mu" style="margin-left:auto">${hm(mg.t)}</span></div>${mg.files.map(f=>f.endsWith('/')?fold(f.slice(0,-1),mg.nf):file(f)).join('')}<p class="sm mu" style="margin:8px 0 0">Todas as linhas de todos os operadores, com a coluna “operador”. ${mg.ren?`${mg.ren} foto(s) renomeadas com as iniciais para não repetir nome.`:''}</p></div>`:''}
-  ${ops.map(o=>{const mf=s.mar.filter(m=>m.op===o.id).flatMap(m=>[m.fa&&`${m.n}_A.jpg`,m.fb&&`${m.n}_B.jpg`].filter(Boolean)),bi=s.items.filter(x=>x.op===o.id),bf=s.mods.fotos?bi.flatMap(x=>Array.from({length:x.fotos},(_,i)=>`${x.id}_${i+1}_${fts(x.t+i*60000)}.jpg`)):[];
-    const hasImp=s.mar.some(m=>m.op===o.id),hasLev=bi.length>0,hasLoc=s.pts.some(p=>p.loc);
+  ${ops.map(o=>{const mm=marDe(s,o),mf=fotosMar(mm).map(x=>x[0]),bi=s.items.filter(x=>x.op===o.id),bf=bi.flatMap(x=>x.fs.map((f,i)=>nomeIt(x,i)));
+    const hasImp=mm.length>0,hasLev=bi.length>0,hasLoc=s.reg.some(c=>c.t==='loc'&&c.d.loc&&c.op===o.id);
     return `<div class="card tree"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">${avatar(o,'sm')}<b class="num">${esc(oFold(s,o))}</b><span class="sm mu" style="margin-left:auto">${o.last?rel(o.last):''}</span></div>
     ${fold(sub[0],mf.length+(hasImp?1:0))}<div class="tsub">${more(mf,4)}${hasImp?file('implantacao.csv',`imp|${o.id}`):''}</div>
     ${fold(sub[1],bf.length+(hasLev?1:0))}<div class="tsub">${more(bf,3)}${hasLev?file('levantamento.csv',`lev|${o.id}`):''}</div>
     ${fold(sub[2],env.length+(hasLoc?1:0))}<div class="tsub">${env.map(f=>file(f.n,f.a?`${f.a}|`:'','escritório')).join('')}${hasLoc&&s.mods.pts?file('pontos_locados.csv',`loc|${o.id}`):''}</div></div>`}).join('')||`<div class="card empty">Nenhum operador liberado ainda.</div>`}</div>
-  <p class="sm mu" style="margin-top:10px">Padrão fixo: ${esc(ROOT())} › ano › nº-serviço › nº-operador › ${sub.map(esc).join(' · ')}. As três pastas existem sempre, mesmo vazias.</p>`;
+  <p class="sm mu" style="margin-top:10px">Padrão das pastas: ${esc(ROOT())} › ano › nº-serviço › nº-operador › ${sub.map(esc).join(' · ')}. As três pastas existem sempre, mesmo vazias.</p>`;
 }
 
 /* ---------- CSV ---------- */
@@ -551,23 +627,24 @@ const cnum=(v,d)=>v==null||v===''||isNaN(v)?'':(+v).toFixed(d).replace('.',',');
 const cell=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
 const csv=(Hd,rows)=>[Hd,...rows].map(r=>r.map(cell).join(';')).join('\n');
 function kmlOf(s){
-  const pm=(n,E,N,z,d)=>{const g=utmInv(E,N,s.fuso||21);return `    <Placemark><name>${esc(n)}</name>${d?`<description>${esc(d)}</description>`:''}<Point><coordinates>${g.lon.toFixed(7)},${g.lat.toFixed(7)},${(+z||0).toFixed(2)}</coordinates></Point></Placemark>`};
+  const pm=(n,E,N,z,d)=>{if(!(E>1e5&&E<9e5&&N>1e6&&N<1e7))return '';const g=utmInv(E,N,s.fuso||21);return `    <Placemark><name>${esc(n)}</name>${d?`<description>${esc(d)}</description>`:''}<Point><coordinates>${g.lon.toFixed(7)},${g.lat.toFixed(7)},${(+z||0).toFixed(2)}</coordinates></Point></Placemark>`};
   return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document><name>${esc(s.pasta)}</name>\n${s.mar.some(m=>m.E!=null)?`  <Folder><name>Marcos</name>\n${s.mar.filter(m=>m.E!=null).map(m=>pm(m.n,m.E,m.N,0,'Marco a implantar')).join('\n')}\n  </Folder>\n`:''}${s.pts.length?`  <Folder><name>Pontos</name>\n${s.pts.map(p=>pm(p.n,p.E,p.N,p.z)).join('\n')}\n  </Folder>\n`:''}</Document>\n</kml>`;
 }
 function csvFor(k,s,o){
   if(k==='cm')return csv(['marco','e','n','situacao'],s.mar.filter(m=>m.E!=null).map(m=>[m.n,cnum(m.E,3),cnum(m.N,3),marSt[m.st][0]]));
   if(k==='pts')return csv(['ponto','e','n','cota'],s.pts.map(p=>[p.n,cnum(p.E,3),cnum(p.N,3),cnum(p.z,3)]));
   if(k==='kml')return kmlOf(s);
-  if(k==='imp')return csv(['marco','e','n','altura_inicio','altura_fim','diferenca_mm','tipo_medida','inicio','foto_marco','foto_rastreio','operador'],s.mar.filter(m=>m.op===o.id).map(m=>[m.n,cnum(m.E,3),cnum(m.N,3),m.h0,m.h1,m.dif,m.tipo,m.t?`${dmy(m.t)} ${hm(m.t)}`:'',m.fa?`${m.n}_A.jpg`:'',m.fb?`${m.n}_B.jpg`:'',o.nome]));
-  if(k==='lev')return csv(['item','categoria','tipo','diametro','estado','e','n','cota_celular','data_hora','fotos','observacao','operador'],s.items.filter(x=>x.op===o.id).map(x=>[x.id,CATS[x.cat],x.tipo,x.dia,x.est,cnum(x.E,3),cnum(x.N,3),cnum(x.z,2),`${dmy(x.t)} ${hm(x.t)}`,x.fotos,x.obs,o.nome]));
-  return csv(['ponto','e','n','cota','operador'],s.pts.filter(p=>p.loc).map(p=>[p.n,cnum(p.E,3),cnum(p.N,3),cnum(p.z,3),o.nome]));
+  const ops=o?[o]:quemFez(s),dh=x=>x?`${dmy(x)} ${hm(x)}`:'';
+  if(k==='imp')return csv(['marco','e','n','cota_celular','altura_inicio','altura_fim','diferenca_mm','motivo','tipo_medida','equipamento','serie','inicio','fim','foto_marco','foto_rastreio','observacao','operador'],ops.flatMap(o=>marDe(s,o).map(m=>[m.n,cnum(m.E,3),cnum(m.N,3),cnum(m.fa?.z,2),m.h0,m.h1,m.dif,m.mot,m.tipo,m.eqn,m.ser,dh(m.t),dh(m.tf),m.fa?nomeMar(m,'A'):'',m.fb?nomeMar(m,'B'):'',m.obs,o.nome])));
+  if(k==='lev')return csv(['item','categoria','tipo','linhas','diametro','largura','altura','material','estado','detalhes','e','n','cota_celular','precisao_m','ponto_coletora','data_hora','fotos','observacao','operador'],ops.flatMap(o=>s.items.filter(x=>x.op===o.id).map(x=>[x.id,CATS[x.cat]||CATS.ou,x.tip,x.lin,x.dia,x.lar,x.alt,x.mat||x.mour,x.est,x.tipo,cnum(x.E,3),cnum(x.N,3),cnum(x.z,2),x.acc,x.pc,dh(x.t),x.fs.map((f,i)=>nomeIt(x,i)).join(' | '),x.obs,o.nome])));
+  return csv(['ponto','e','n','cota','operador'],ops.flatMap(o=>s.reg.filter(c=>c.t==='loc'&&c.d.loc&&c.op===o.id).map(c=>s.pts.find(p=>p.n===c.c)).filter(Boolean).map(p=>[p.n,cnum(p.E,3),cnum(p.N,3),cnum(p.z,3),o.nome])));
 }
 
 /* ---------- equipe ---------- */
 function vEquipe(){
   const n=state.ops.filter(o=>o.st!=='off').length;
   return `<div class="ph"><div><h1>Equipe</h1><p class="mu" style="margin:0">Cadastre quem vai a campo e escolha os serviços de cada pessoa. ${n} de ${state.lic.max} vagas da licença em uso.</p></div><button class="b bp" data-a="newop">${ic('plus')} Cadastrar operador</button></div>
-  <div class="tw"><table><thead><tr><th>Operador</th><th>Situação</th><th>Celular</th><th>Serviços liberados</th><th>Agora</th><th style="text-align:right">Ações</th></tr></thead><tbody>${state.ops.map(o=>{const sv=state.svcs.filter(s=>s.ops.includes(o.id)&&s.st!=='con');return `<tr><td><div style="display:flex;gap:10px;align-items:center">${avatar(o)}<div><b>${esc(o.nome)}</b><br><span class="sm mu">${esc(o.tel||o.mail||'')}</span></div></div></td><td>${sigTxt(o)}</td><td class="sm">${o.dev?`${ic('phone',14)} ${esc(o.dev)}`:'<span class="mu">—</span>'}</td><td>${sv.map(s=>`<span class="chip">${esc(s.nome)}</span>`).join('')||'<span class="sm mu">Nenhum</span>'}</td><td class="sm mu" style="max-width:220px">${esc(o.act)}</td><td style="text-align:right;white-space:nowrap">${o.st==='off'?`<button class="b bs" data-a="reop" data-v="${o.id}">Reativar</button>`:`<button class="b bs" data-a="code" data-v="${o.id}">${ic('key',15)} ${o.st==='pend'?'Enviar código':'Novo código'}</button> <button class="b bs bd" data-a="offop" data-v="${o.id}">Desativar</button>`}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="tw"><table><thead><tr><th>Operador</th><th>Situação</th><th>Celular</th><th>Serviços liberados</th><th>Agora</th><th style="text-align:right">Ações</th></tr></thead><tbody>${state.ops.map(o=>{const sv=state.svcs.filter(s=>s.ops.includes(o.id)&&s.st!=='con');return `<tr><td><div style="display:flex;gap:10px;align-items:center">${avatar(o)}<div><b>${esc(o.nome)}</b><br><span class="sm mu">${esc(o.tel||o.mail||'')}</span></div></div></td><td>${sigTxt(o)}</td><td class="sm">${o.dev?`${ic('phone',14)} ${esc(o.dev)}`:'<span class="mu">—</span>'}</td><td>${sv.map(s=>`<span class="chip">${esc(s.nome)}</span>`).join('')||'<span class="sm mu">Nenhum</span>'}</td><td class="sm mu" style="max-width:220px">${esc(o.act)}</td><td style="text-align:right;white-space:nowrap">${o.st==='off'?`<button class="b bs" data-a="reop" data-v="${o.id}">Reativar</button>`:`<button class="b bs" data-a="code" data-v="${o.id}">${ic('key',15)} ${o.st==='pend'?'Gerar código':'Novo código'}</button> <button class="b bs bd" data-a="offop" data-v="${o.id}">Desativar</button>`}</td></tr>`}).join('')}</tbody></table></div>
   <div class="grid g3" style="margin-top:14px">${[['key','1. Cadastre','Nome, WhatsApp e serviços. O sistema gera um código de uso único, válido por 48 h.'],['chat','2. Envie o código','Pelo WhatsApp ou e-mail, com o link do app. O operador instala e digita o código.'],['lock','3. Controle','Desative quando quiser: a pessoa sai dos serviços e a vaga do plano fica livre.']].map(([i,t,d])=>`<div class="card"><span style="color:var(--or)">${ic(i,22)}</span><h2 style="margin-top:6px">${t}</h2><p class="mu sm" style="margin:0">${d}</p></div>`).join('')}</div>`;
 }
 function opForm(){
@@ -577,19 +654,18 @@ function opForm(){
   <div class="f">Serviços liberados<div class="chks" style="margin-top:6px">${state.svcs.filter(s=>s.st!=='con').map(s=>`<label class="chk"><input type="checkbox" value="${s.id}" data-osv>${esc(s.nome)}</label>`).join('')}</div></div>
   <div class="mdf"><button class="b" data-a="close">Cancelar</button><button class="b bp" data-a="saveop">${ic('key',18)} Salvar e gerar código</button></div>`);
 }
-function codeModal(o){
-  const msg=`Olá, ${o.nome.split(' ')[0]}! Seu acesso ao 4D Agrimensor foi liberado.\n\n1. Abra ${APP_URL}\n2. Instale na tela inicial\n3. Digite o código: ${o.cod}\n\nO código vale por 48 horas e só funciona em um celular.`;
+function codeModal(o,cod){
+  const msg=msgOf(o,cod);
   const tel=(o.tel||'').replace(/\D/g,'');
-  modal(`${mdh(`Código de ativação · ${esc(o.nome)}`,'Uso único, válido por 48 horas. Ao gerar um novo, o anterior deixa de valer.')}
-  <div class="code num">${esc(o.cod)}</div>
+  modal(`${mdh(`Código de ativação · ${esc(o.nome)}`,'Uso único, válido por 48 horas. Ele só aparece agora: envie antes de fechar.')}
+  <div class="code num" style="font-size:28px">${esc(cod)}</div>
   <h3 style="margin-top:16px">Mensagem</h3><pre class="pre" style="white-space:pre-wrap;max-height:none">${esc(msg)}</pre>
   <div class="mdf" style="justify-content:stretch">
     <a class="b bp" style="flex:1" target="_blank" rel="noopener" href="https://wa.me/${tel?'55'+tel:''}?text=${encodeURIComponent(msg)}">${ic('chat',18)} Enviar pelo WhatsApp</a>
     <a class="b" style="flex:1" href="mailto:${esc(o.mail||'')}?subject=${encodeURIComponent('Acesso ao 4D Agrimensor')}&body=${encodeURIComponent(msg)}">${ic('mail',18)} Enviar por e-mail</a>
-    <button class="b" style="flex:1" data-a="copymsg" data-v="${o.id}">${ic('copy',18)} Copiar</button></div>
-  <p class="sm mu" style="margin:12px 0 0">O app de campo ainda está em teste e não confere este código. Isso entra quando ele for ligado ao servidor.</p>`);
+    <button class="b" style="flex:1" data-a="copymsg" data-v="${esc(msg)}">${ic('copy',18)} Copiar</button></div>`);
 }
-const msgOf=o=>`Olá, ${o.nome.split(' ')[0]}! Seu acesso ao 4D Agrimensor foi liberado.\n\n1. Abra ${APP_URL}\n2. Instale na tela inicial\n3. Digite o código: ${o.cod}\n\nO código vale por 48 horas e só funciona em um celular.`;
+const msgOf=(o,cod)=>`Olá, ${o.nome.split(' ')[0]}! Seu acesso ao 4D Agrimensor foi liberado.\n\n1. Abra ${APP_URL}\n2. Instale na tela inicial\n3. Abra pelo ícone 4D e digite o código: ${cod}\n\nO código vale por 48 horas e só funciona em um celular.`;
 
 /* ---------- novo serviço ---------- */
 function svcForm(s){
@@ -623,8 +699,8 @@ function parsePts(txt){
 
 /* ---------- nuvem ---------- */
 function vNuvem(){
-    const how=`<div class="card"><h3>Como funciona</h3>${[['lock','A senha da empresa fica só aqui','Você conecta uma vez. Os celulares nunca recebem a senha nem veem o resto da conta.'],['up','O celular envia direto para a pasta','O sistema entrega a cada celular um link de envio só para a pasta dele.'],['fold','Pastas numeradas, sempre na mesma ordem',`${esc(ROOT())} › Ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.`],['cloud','Sem custo extra','Usa o espaço que a empresa já tem. Os dados ficam guardados de vez.']].map(([i,t,d])=>`<div class="li"><span class="pill p-or" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>`;
-  return `<div class="ph"><div><h1>Nuvem da empresa</h1><p class="mu" style="margin:0">Em preparação. Aqui a empresa vai escolher onde ficam as fotos e os dados da equipe.</p></div></div>
+    const how=`<div class="card"><h3>Como vai funcionar</h3>${[['lock','A senha da empresa fica só aqui','Você conecta uma vez. Os celulares nunca recebem a senha nem veem o resto da conta.'],['up','O celular envia direto para a pasta','O sistema entrega a cada celular um link de envio só para a pasta dele.'],['fold','Pastas numeradas, sempre na mesma ordem',`${esc(ROOT())} › Ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.`],['cloud','Sem custo extra','Usa o espaço que a empresa já tem. Os dados ficam guardados de vez.']].map(([i,t,d])=>`<div class="li"><span class="pill p-or" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>`;
+  return `<div class="ph"><div><h1>Nuvem da empresa</h1><p class="mu" style="margin:0">Em preparação. Por enquanto, as fotos e os dados ficam no servidor da 4D: em cada serviço, abra Arquivos e baixe o ZIP para guardar na sua nuvem.</p></div></div>
   <div class="grid g2"><div class="grid" style="align-content:start">
     <button class="card" data-a="conn" data-v="g" style="text-align:left;cursor:pointer;display:flex;gap:14px;align-items:center"><span style="width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--s2);font-weight:800;font-size:22px;color:#4285f4">G</span><span style="flex:1"><b style="font-size:17px">Conectar Google Drive</b><br><span class="sm mu">Google Workspace ou Gmail. Pasta “4D Agrimensor” no Drive (ou Drive compartilhado).</span></span>${ic('next')}</button>
     <button class="card" data-a="conn" data-v="m" style="text-align:left;cursor:pointer;display:flex;gap:14px;align-items:center"><span style="width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--s2);font-weight:800;font-size:22px;color:#28a8ea">M</span><span style="flex:1"><b style="font-size:17px">Conectar Microsoft 365</b><br><span class="sm mu">OneDrive ou site do SharePoint da empresa.</span></span>${ic('next')}</button>
@@ -639,7 +715,7 @@ function vConta(){
     <div class="card"><h3>Licença</h3><table><tbody><tr><td class="mu">Empresa</td><td><b>${esc(L.emp)}</b></td></tr><tr><td class="mu">Plano</td><td>${esc(L.plano)} · até ${L.max} operadores</td></tr><tr><td class="mu">Operadores em uso</td><td class="num">${n} de ${L.max}</td></tr><tr><td class="mu">Válida até</td><td class="num">${dmy(L.ate)}</td></tr><tr><td class="mu">Liberada por</td><td>4D Engenharia e Agrimensura</td></tr></tbody></table>
       <div class="bar" style="margin-top:10px"><i style="width:${n/L.max*100}%"></i></div></div>
     <div class="card"><h3>Pasta raiz na nuvem</h3><label class="f">Nome da pasta raiz<input class="in" id="craiz" value="${esc(state.cfg.raiz)}" maxlength="40"></label><span class="sm mu">Dentro dela: ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.</span></div>
-    <div class="card"><h3>Padrões de campo</h3><div class="row2"><label class="f">Tolerância da altura da antena (mm)<input class="in num" id="ctol" inputmode="numeric" value="${state.cfg.tol}"></label><label class="f">Tempo de rastreio sugerido (min)<input class="in num" id="ctmp" inputmode="numeric" value="${state.cfg.tempo}"></label></div><span class="sm mu">Vão valer para a equipe quando o app de campo for ligado ao servidor.</span></div>
+    <div class="card"><h3>Padrões de campo</h3><div class="row2"><label class="f">Tolerância da altura da antena (mm)<input class="in num" id="ctol" inputmode="numeric" value="${state.cfg.tol}"></label><label class="f">Tempo de rastreio sugerido (min)<input class="in num" id="ctmp" inputmode="numeric" value="${state.cfg.tempo}"></label></div><span class="sm mu">Valem para a equipe na próxima vez que cada celular conectar.</span></div>
   </div><div class="grid" style="align-content:start">
     <div class="card"><h3>Seu acesso</h3><div class="li"><span class="av sm" style="background:var(--or)">${inits(state.user.nome)}</span><div class="tx"><b>${esc(state.user.mail)}</b><span>${esc(state.user.nome)}</span></div><span class="pill p-or">Gestor</span></div>
       <p class="sm mu" style="margin:10px 0 0">Para trocar a senha, peça um link novo para a 4D. O acesso separado para outras pessoas do escritório ainda não está pronto.</p></div>
@@ -654,7 +730,7 @@ function R(){
   if(same&&$('#pg'))$('#pg').scrollTop=y;R.last=state.pg+state.svc+state.tab;save();
 }
 /* ---------- ações ---------- */
-const marco=n=>({n,E:null,N:null,st:'pend',op:null,h0:'',h1:'',dif:'',tipo:'',fa:false,fb:false,t:0});
+const marco=n=>({n,E:null,N:null,st:'pend',op:null,h0:'',h1:'',dif:'',tipo:'',fa:null,fb:null,eqn:'',ser:'',mot:'',obs:'',t:0,tf:0});
 function arquivo(v){const [k,id]=v.split('|'),s=cur(),o=opBy(id),n={imp:'implantacao.csv',lev:'levantamento.csv',loc:'pontos_locados.csv',cm:'coordenadas_marcos.csv',pts:'pontos.csv',kml:`${s.pasta}.kml`}[k],sub=SUB(s),dir={imp:sub[0],lev:sub[1]}[k]||sub[2];return{n,o,txt:csvFor(k,s,o),onde:o?`${s.pasta} › ${oFold(s,o)} › ${dir}`:`${s.pasta} › ${dir}`}}
 const A={
   close:()=>closeM(),
@@ -665,13 +741,16 @@ const A={
   svc:v=>{state.pg='servico';state.svc=v;state.tab='resumo';closeM();R();$('#pg').scrollTop=0},
   tab:v=>{state.tab=v;R()},
   fil:v=>{state.fil=v;R()},
-  alert:v=>{const [k,id]=v.split('|');if(k==='code')codeModal(opBy(id));else if(k==='svc')A.svc(id);else A.go(id)},
+  alert:v=>{const [k,id]=v.split('|');if(k==='svc')A.svc(id);else A.go(id)},
   sst:v=>{const s=cur();s.st=v;state.feed.unshift(ev(Date.now(),null,s.id,v==='and'?'Serviço liberado para a equipe':v==='con'?'Serviço concluído pelo escritório':'Serviço reaberto','clip'));R();toast(v==='and'?`${s.nome} liberado para a equipe`:v==='con'?`${s.nome} concluído`:`${s.nome} reaberto`)},
   tog:v=>{const s=cur(),i=s.ops.indexOf(v),o=opBy(v);if(i<0){s.ops.push(v);onum(s,v)}else s.ops.splice(i,1);R();toast(i<0?`${s.nome} liberado para ${o.nome} · pasta ${oFold(s,o)}`:`${s.nome} retirado de ${o.nome}`)},
   addmar:()=>{const s=cur();let n=s.mar.length+1;while(s.mar.some(m=>m.n===`M-${pad(n)}`))n++;s.mar.push(marco(`M-${pad(n)}`));s.mods.mar=s.mar.length;R();toast(`M-${pad(n)} adicionado`)},
-  photo:v=>modal(`${mdh(esc(v),esc(cpath(cur())))}<div class="card empty" style="aspect-ratio:4/3;display:grid;place-items:center">${ic('img',48)}<span>Na versão final, a foto abre aqui direto do ${esc(cloudName()==='Nuvem'?'Drive':cloudName())}.</span></div>`),
+  photo:async v=>{const [op,id,n]=v.split('|'),s=cur();modal(`${mdh(esc(n),esc(cpath(s,opBy(op))))}<div id="fv" class="card empty" style="min-height:240px;display:grid;place-items:center">Abrindo a foto…</div>`,true);
+    try{const u=URLS[id]||(URLS[id]=URL.createObjectURL(await foto(s,op,{id}))),x=$('#fv');if(x)x.outerHTML=`<img src="${u}" alt="${esc(n)}" style="display:block;width:100%;border-radius:14px"><div class="mdf"><a class="b bp" href="${u}" download="${esc(n)}">Baixar foto</a></div>`}
+    catch(e){console.error(e);const x=$('#fv');if(x)x.textContent='Não foi possível abrir a foto. Tente de novo.'}},
+  tudo:()=>baixaTudo(),
   csv:v=>{const a=arquivo(v);modal(`${mdh(`${esc(a.n)}${a.o?` · ${esc(a.o.nome)}`:''}`,esc(a.onde))}<pre class="pre">${esc(a.txt)}</pre><p class="sm mu" style="margin:0">${/kml$/.test(a.n)?'Abre no Google Earth, no Google Maps e na maioria das coletoras. Coordenadas em graus (SIRGAS 2000).':'Separador “;” e vírgula decimal: abre direto no Excel.'}</p><div class="mdf"><button class="b" data-a="close">Fechar</button><button class="b bp" data-a="baixa" data-v="${esc(v)}">Baixar</button></div>`,true)},
-  baixa:v=>{const a=arquivo(v),u=URL.createObjectURL(new Blob([(/csv$/.test(a.n)?'\ufeff':'')+a.txt],{type:/kml$/.test(a.n)?'application/vnd.google-earth.kml+xml':'text/csv;charset=utf-8'})),l=document.createElement('a');l.href=u;l.download=a.n;l.click();setTimeout(()=>URL.revokeObjectURL(u),5000)},
+  baixa:v=>{const a=arquivo(v);baixaArq(new Blob([(/csv$/.test(a.n)?'\ufeff':'')+a.txt],{type:/kml$/.test(a.n)?'application/vnd.google-earth.kml+xml':'text/csv;charset=utf-8'}),a.n)},
   newsvc:()=>{pastaTouched=false;svcForm()},
   editsvc:()=>{pastaTouched=true;svcForm(cur())},
   savesvc:()=>{
@@ -680,27 +759,26 @@ const A={
     const q=$('#mm').checked?Math.max(0,Math.min(200,parseInt($('#mq').value,10)||0)):0,x=$('#mx').value||'M-',ops=[...document.querySelectorAll('[data-sop]:checked')].map(i=>i.value);
     const si=$('#si').value?new Date($('#si').value+'T08:00').getTime():Date.now(),sz=$('#sz').value?new Date($('#sz').value+'T18:00').getTime():Date.now()+15*24*H;
     const id=crypto.randomUUID();
-    const s={id,nome,ano,num,pasta,onum:Object.fromEntries(ops.map((o,i)=>[o,i+1])),apoio:[],cli:$('#sc').value.trim(),mun:$('#sm').value.trim(),tipo:$('#st').value,fuso:+$('#sf').value,st:$('#sl').checked?'and':'pla',mods:{pts:$('#mp').checked&&impPts?impPts.length:0,mar:q,lev:$('#ml').checked?$('#mc').value:null,fotos:$('#mf').checked},ops,ini:si,prazo:sz,criado:Date.now(),items:[],
+    const s={id,nome,ano,num,pasta,onum:Object.fromEntries(ops.map((o,i)=>[o,i+1])),apoio:[],cli:$('#sc').value.trim(),mun:$('#sm').value.trim(),tipo:$('#st').value,fuso:+$('#sf').value,st:$('#sl').checked?'and':'pla',mods:{pts:$('#mp').checked&&impPts?impPts.length:0,mar:q,lev:$('#ml').checked?$('#mc').value:null,fotos:$('#mf').checked},ops,ini:si,prazo:sz,criado:Date.now(),items:[],reg:[],
       pts:$('#mp').checked&&impPts?impPts:[],mar:Array.from({length:q},(_,k)=>marco(`${x}${pad(k+1)}`))};
     state.svcs.unshift(s);state.feed.unshift(ev(Date.now(),null,id,`Serviço criado · pasta ${ano} › ${pasta}`,'fold'));closeM();state.pg='servico';state.svc=id;state.tab='resumo';R();toast(`${pasta} criado${s.st==='and'?' e liberado para a equipe':' como planejado'}`)},
   updsvc:()=>{const s=cur(),nome=$('#sn').value.trim();if(!nome){toast('Digite o nome do serviço');return}
     Object.assign(s,{nome,cli:$('#sc').value.trim(),mun:$('#sm').value.trim(),tipo:$('#st').value,fuso:+$('#sf').value,ops:[...document.querySelectorAll('[data-sop]:checked')].map(i=>i.value)});s.ops.forEach(id=>onum(s,id));
     s.mods.lev=$('#ml').checked?$('#mc').value:null;s.mods.fotos=$('#mf').checked;
     const q=Math.max(s.mar.length,parseInt($('#mq').value,10)||0);while($('#mm').checked&&s.mar.length<q)s.mar.push(marco(`M-${pad(s.mar.length+1)}`));
-    s.mods.mar=$('#mm').checked?s.mar.length:0;if(impPts){s.pts=impPts;s.mods.pts=impPts.length}closeM();R();toast('Serviço atualizado')},
+    s.mods.mar=$('#mm').checked?s.mar.length:0;if(impPts){s.pts=impPts;s.mods.pts=impPts.length}junta();closeM();R();toast('Serviço atualizado')},
   newop:()=>opForm(),
   saveop:()=>{const nome=$('#on').value.replace(/[\/\\:*?"<>|]/g,'').trim();if(!nome){toast('Digite o nome do operador');$('#on').focus();return}
     if(state.ops.filter(o=>o.st!=='off').length>=state.lic.max){toast(`A licença permite ${state.lic.max} operadores. Fale com a 4D para ampliar.`);return}
-    const o={id:crypto.randomUUID(),nome,tel:$('#ot').value.trim(),mail:$('#oe').value.trim(),st:'pend',dev:'',cod:newCode(),exp:Date.now()+48*H,last:0,svc:null,act:'Aguardando ativação do celular',pos:null,cor:state.ops.length%COLORS.length};
+    const o={id:crypto.randomUUID(),nome,tel:$('#ot').value.trim(),mail:$('#oe').value.trim(),st:'pend',dev:'',last:0,svc:null,act:'Aguardando ativação do celular',pos:null,cor:state.ops.length%COLORS.length};
     state.ops.push(o);[...document.querySelectorAll('[data-osv]:checked')].forEach(i=>{const s=svBy(i.value);if(s){s.ops.push(o.id);onum(s,o.id)}});
-    state.feed.unshift(ev(Date.now(),null,null,`Cadastro de ${nome} criado`,'key'));R();codeModal(o)},
+    state.feed.unshift(ev(Date.now(),null,null,`Cadastro de ${nome} criado`,'key'));closeM();R();gera(o)},
   askok:()=>{const f=askFn;askFn=null;closeM();f&&f()},
-  code:v=>{const o=opBy(v),go=()=>{o.cod=newCode();o.exp=Date.now()+48*H;R();codeModal(o)};if(o.st==='pend')return go();
-    ask(`Gerar novo código para ${esc(o.nome)}?`,'O celular usado hoje será desconectado e vai precisar do código novo.','Gerar novo código',()=>{o.st='pend';o.dev='';o.act='Aguardando ativação do novo código';go()})},
-  copymsg:v=>{const o=opBy(v),m=msgOf(o);(navigator.clipboard?.writeText(m)||Promise.reject()).then(()=>toast('Mensagem copiada')).catch(()=>toast('Não foi possível copiar aqui. Selecione o texto e copie.'))},
+  code:v=>{const o=opBy(v);if(o.st==='pend')return gera(o);ask(`Gerar novo código para ${esc(o.nome)}?`,'O celular usado hoje será desconectado e vai precisar do código novo. O que já foi enviado continua aqui.','Gerar novo código',()=>gera(o))},
+  copymsg:m=>{(navigator.clipboard?.writeText(m)||Promise.reject()).then(()=>toast('Mensagem copiada')).catch(()=>toast('Não foi possível copiar aqui. Selecione o texto e copie.'))},
   offop:v=>{const o=opBy(v);ask(`Desativar ${esc(o.nome)}?`,'A pessoa sai dos serviços e a vaga do plano fica livre. Nada é apagado.','Desativar',()=>A.offok(v),true)},
-  offok:v=>{const o=opBy(v);Object.assign(o,{st:'off',cod:'',act:'Desativado pelo gestor'});state.svcs.forEach(s=>{s.ops=s.ops.filter(x=>x!==v)});state.feed.unshift(ev(Date.now(),null,null,`Acesso de ${o.nome} desativado`,'lock'));R();toast(`Acesso de ${o.nome} desativado`)},
-  reop:v=>{const o=opBy(v);if(state.ops.filter(x=>x.st!=='off').length>=state.lic.max){toast('Licença sem vagas.');return}o.st='pend';o.cod=newCode();o.exp=Date.now()+48*H;o.act='Aguardando ativação do celular';R();codeModal(o)},
+  offok:v=>{const o=opBy(v);Object.assign(o,{st:'off',act:'Desativado pelo gestor'});state.svcs.forEach(s=>{s.ops=s.ops.filter(x=>x!==v)});state.feed.unshift(ev(Date.now(),null,null,`Acesso de ${o.nome} desativado`,'lock'));R();toast(`Acesso de ${o.nome} desativado`)},
+  reop:v=>{const o=opBy(v);if(state.ops.filter(x=>x.st!=='off').length>=state.lic.max){toast('Licença sem vagas.');return}o.st='pend';o.act='Aguardando ativação do celular';R();gera(o)},
   conn:v=>modal(`${mdh(v==='g'?'Google Drive':'Microsoft 365','Ainda não está pronto')}<p class="mu">Quando estiver, você vai entrar com a conta da empresa na tela oficial do ${v==='g'?'Google':'Microsoft'}. A senha nunca é digitada aqui, e o sistema só acessa os arquivos que ele mesmo criar.</p><div class="mdf"><button class="b bp" data-a="close">Entendi</button></div>`),
   logout:async()=>{await grava();if(mudou().length&&!confirm('Há mudanças que não foram salvas. Sair mesmo assim?'))return;await db.auth.signOut({scope:'local'});limpa();vai('login')},
 };
@@ -718,8 +796,8 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.imp|
 
   const P=parsePts(await t.files[0].text());t.value='';if(!P.length){toast('Não encontrei coordenadas. Use uma linha por ponto: nome;E;N;cota');return}
   if(t.dataset.imp==='new'){impPts=P;$('#mpn').textContent=`${P.length} pontos lidos (${P[0].n} … ${P[P.length-1].n})`;$('#mp').checked=true}
-  else if(t.dataset.imp==='mar'){const s=cur();let novos=0;P.forEach(p=>{let m=s.mar.find(m=>m.n.toLowerCase()===p.n.toLowerCase());if(!m){m=marco(p.n);s.mar.push(m);novos++}m.E=p.E;m.N=p.N});s.mods.mar=s.mar.length;R();toast(`${P.length} coordenadas importadas${novos?` · ${novos} ${novos>1?'marcos novos':'marco novo'}`:''}`)}
-  else{const s=cur();s.pts=P;s.mods.pts=P.length;R();toast(`${P.length} pontos importados`)}});
+  else if(t.dataset.imp==='mar'){const s=cur();let novos=0;P.forEach(p=>{let m=s.mar.find(m=>m.n.toLowerCase()===p.n.toLowerCase());if(!m){m=marco(p.n);s.mar.push(m);novos++}m.E=p.E;m.N=p.N});s.mods.mar=s.mar.length;junta();R();toast(`${P.length} coordenadas importadas${novos?` · ${novos} ${novos>1?'marcos novos':'marco novo'}`:''}`)}
+  else{const s=cur();s.pts=P;s.mods.pts=P.length;junta();R();toast(`${P.length} pontos importados`)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#md').hidden)closeM()});
 $('#md').addEventListener('click',e=>{if(e.target.id==='md')closeM()});
 
