@@ -374,17 +374,17 @@ async function baixaTudo(){
     baixaArq(await zip(L),`${s.pasta}.zip`);toast(erro?`ZIP baixado, mas ${erro} foto(s) falharam. Tente de novo.`:falta?`ZIP baixado. ${falta} foto(s) ainda não chegaram do celular.`:'ZIP baixado')
   }catch(e){console.error(e);toast('Não foi possível montar o ZIP. Tente de novo.')}finally{zipando=false;if(b.isConnected)b.lastChild.textContent=' Baixar tudo (ZIP)'}}
 async function carrega(){
-  const [l,...r]=await Promise.all([db.rpc('minha_licenca'),...Object.keys(LINHAS).map(tb=>db.from(tb).select('*'))]);
-  const er=[l,...r].find(x=>x.error);if(er)throw er.error;
+  const [l,n,...r]=await Promise.all([db.rpc('minha_licenca'),db.rpc('numeracao'),...Object.keys(LINHAS).map(tb=>db.from(tb).select('*'))]);
+  const er=[l,n,...r].find(x=>x.error);if(er)throw er.error;
   const L=l.data;state.lic=L&&{id:L.id,emp:L.empresa,gestor:L.gestor,plano:L.plano,max:L.ops,ate:Date.parse(L.ate+'T12:00'),dias:L.dias,tol:L.tolerancia,motivo:L.motivo};
   if(!L||L.motivo)return false;
-  state.ops=r[0].data.map(doOp);
+  state.nums=n.data;state.ops=r[0].data.map(doOp);
   state.svcs=r[1].data.map(v=>({...v.doc,id:v.id,ano:v.ano,num:v.num,nome:v.nome,st:v.st,items:[],reg:[]}));
   const p=r[2].data[0];state.cfg={...CFG,...p?.cfg};state.feed=p?.feed||[];
   gravado.clear();for(const tb in LINHAS)if(tb!=='painel'||p)for(const x of LINHAS[tb]())gravado.set(ch(tb,x),JSON.stringify(x));
   regs.clear();visto=null;await Promise.all([leCampo(),leNuvem()]);junta();buscaEm=lidoEm=Date.now();return true}
 /* grava só as linhas que mudaram, uma gravação por vez */
-const mudou=()=>state.r!=='main'?[]:Object.keys(LINHAS).map(tb=>[tb,LINHAS[tb]().filter(l=>gravado.get(ch(tb,l))!==JSON.stringify(l))]).filter(x=>x[1].length);
+const mudou=()=>state.r!=='main'?[]:Object.keys(LINHAS).map(tb=>[tb,LINHAS[tb]().filter(l=>gravado.get(ch(tb,l))!==JSON.stringify(l)).sort((a,b)=>(a.num||0)-(b.num||0))]).filter(x=>x[1].length);
 let fila=Promise.resolve(),estado='ok';const ESTADO={ok:'dados salvos no servidor',indo:'salvando…',erro:'mudança não salva'};
 const mostraEstado=e=>{estado=e;const x=$('#sv');if(x)x.textContent=ESTADO[e];$('#falha').hidden=e!=='erro'};
 function grava(){return fila=fila.then(async()=>{
@@ -445,7 +445,8 @@ function onum(s,id){if(!s.onum)s.onum={};if(!s.onum[id])s.onum[id]=Math.max(0,..
 const oFold=(s,o)=>`${pad(onum(s,o.id))}-${safeN(o.nome)}`;
 const SUB=s=>['01-Fotos Marcos',`02-Fotos ${CATF[s.mods.lev||'bu']}`,'03-Locação e Implantação'];
 const cpath=(s,op)=>`${ROOT()} › ${s.ano} › ${s.pasta}${op?` › ${oFold(s,op)}`:''}`;
-const nextNum=y=>Math.max(0,...state.svcs.filter(s=>s.ano===y).map(s=>s.num))+1;
+/* número de serviço apagado não volta: vale o último já usado no ano */
+const nextNum=y=>Math.max(0,state.nums?.[y]||0,...state.svcs.filter(s=>s.ano===y).map(s=>s.num))+1;
 function envFiles(s){const cm=s.mar.some(m=>m.E!=null);return[cm&&{n:'coordenadas_marcos.csv',a:'cm'},(cm||s.pts.length)&&{n:`${s.pasta}.kml`,a:'kml'},s.pts.length&&{n:'pontos.csv',a:'pts'},...(s.apoio||[]).map(n=>({n,apoio:1}))].filter(Boolean)}
 
 /* ---------- toast e modal ---------- */
@@ -578,7 +579,7 @@ function vServico(){
   return `<button class="lk" data-a="go" data-v="servicos" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:10px">${ic('back',16)} Serviços</button>
   <div class="ph"><div><h1>${esc(s.nome)}</h1><p class="mu" style="margin:0">${[s.tipo,s.mun,s.cli&&`cliente ${s.cli}`].filter(Boolean).map(esc).join(' · ')} · pasta <b class="num">${s.ano} › ${esc(s.pasta)}</b></p></div>
     ${stPill(s)}${s.st==='pla'?`<button class="b bp" data-a="sst" data-v="and">Liberar para a equipe</button>`:s.st==='and'?`<button class="b" data-a="sst" data-v="con">${ic('check',18)} Concluir serviço</button>`:`<button class="b" data-a="sst" data-v="and">Reabrir</button>`}
-    <button class="b" data-a="editsvc">Editar</button></div>
+    <button class="b" data-a="editsvc">Editar</button><button class="b bd" data-a="delsvc">Excluir</button></div>
   <div class="tabs">${T.map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-current="${state.tab===k}">${t}</button>`).join('')}</div>
   <div id="tabc">${({resumo:tResumo,equipe:tEquipe,marcos:tMarcos,lev:tLev,pts:tPts,arq:tArq})[state.tab](s)}</div>`;
 }
@@ -785,6 +786,22 @@ const A={
     s.mods.lev=$('#ml').checked?$('#mc').value:null;s.mods.fotos=$('#mf').checked;
     const q=Math.max(s.mar.length,parseInt($('#mq').value,10)||0);while($('#mm').checked&&s.mar.length<q)s.mar.push(marco(`M-${pad(s.mar.length+1)}`));
     s.mods.mar=$('#mm').checked?s.mar.length:0;if(impPts){s.pts=impPts;s.mods.pts=impPts.length}junta();closeM();R();toast('Serviço atualizado')},
+  delsvc:()=>{const s=cur(),n=s.reg.length,f=s.reg.reduce((a,c)=>a+(c.t==='item'?(c.d.fotos||[]):c.t==='mar'?Object.values(c.d.f||{}):[]).filter(Boolean).length,0),nv=state.nuvem,lig=nv&&nv.estado==='ok',ras=s.mar.filter(m=>m.st==='ras'||m.st==='fim').length;
+    modal(`${mdh(`Excluir ${esc(s.pasta)}?`,'Não dá para desfazer.')}
+    <p class="mu">O serviço sai do Gerenciador e do celular da equipe. O número ${pad(s.num)} não será usado de novo em ${s.ano}. ${n?`Também são apagados do servidor <b>${n} registro${n>1?'s':''} do campo</b> e <b>${f} foto${f===1?'':'s'}</b>.`:'Ainda não há registros do campo neste serviço.'} O que estiver em um celular sem sinal e ainda não chegou aqui será perdido.</p>
+    ${ras?`<p class="erro" role="alert">${ras} marco${ras>1?'s estão':' está'} em rastreio agora. Fale com a equipe antes.</p>`:''}
+    ${n?`<p class="sm mu">Quer guardar uma cópia? Baixe o ZIP na aba Arquivos antes de excluir.</p>`:''}
+    ${lig?`<label class="chk"><input type="checkbox" id="ddr">Apagar também a pasta no Google Drive</label><p class="sm mu" style="margin:6px 0 14px">Marcado: a pasta inteira vai para a lixeira do Drive, até com arquivos que você colocou nela. Desmarcado: a pasta continua lá e só para de ser atualizada.</p>`:nv&&nv.conta?`<p class="sm mu">O Google Drive não está conectado: se houver uma pasta deste serviço lá, ela não será apagada.</p>`:''}
+    ${n?`<label class="f">Digite EXCLUIR para confirmar<input class="in" id="dcf" autocomplete="off" autocapitalize="characters"></label>`:''}
+    <p class="erro" id="der" role="alert"></p><div class="mdf"><button class="b" data-a="close">Cancelar</button><button class="b bd" data-a="delok">Excluir serviço</button></div>`)},
+  delok:async(v,el)=>{const s=cur(),c=$('#dcf'),er=t=>{const x=$('#der');if(x)x.textContent=t;else toast(t)};if(c&&c.value.trim().toUpperCase()!=='EXCLUIR'){er('Digite EXCLUIR para confirmar.');return c.focus()}
+    const drive=!!$('#ddr')?.checked;el.disabled=true;el.textContent='Excluindo…';er('');await grava();
+    try{await nuvem({acao:'apagar',servico:s.id,drive})}
+    catch(e){console.error(e);if(el.isConnected){el.disabled=false;el.textContent='Excluir serviço'}
+      return er(e.erro==='ocupado'?'As fotos deste serviço estão sendo enviadas ao Drive agora. Tente de novo em alguns minutos.':e.erro==='reconectar'?'O Google pediu para autorizar de novo, e nada foi apagado. Conecte em Nuvem da empresa ou desmarque a opção do Drive.':e.erro==='cheio'||e.erro==='google'?'O Google não respondeu, e o serviço não foi excluído. Tente de novo.':'Não foi possível concluir a exclusão. Confira a internet e tente de novo.')}
+    state.nums={...state.nums,[s.ano]:nextNum(s.ano)-1};state.svcs=state.svcs.filter(x=>x.id!==s.id);gravado.delete('servicos:'+s.id);for(const [k,r] of regs)if(r.servico_id===s.id)regs.delete(k);
+    state.feed=state.feed.filter(e=>e.svc!==s.id);state.feed.unshift(ev(Date.now(),null,null,`Serviço ${s.pasta} excluído${drive?' · pasta enviada para a lixeira do Drive':''}`,'fold'));
+    closeM();state.pg='servicos';state.svc=null;R();toast(`${s.pasta} excluído`)},
   newop:()=>opForm(),
   saveop:()=>{const nome=$('#on').value.replace(/[\/\\:*?"<>|]/g,'').trim();if(!nome){toast('Digite o nome do operador');$('#on').focus();return}
     if(state.ops.filter(o=>o.st!=='off').length>=state.lic.max){toast(`A licença permite ${state.lic.max} operadores. Fale com a 4D para ampliar.`);return}
