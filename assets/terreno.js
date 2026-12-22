@@ -494,7 +494,7 @@ gl_FragColor=vec4(vec3(1.0,0.56,0.22)*sh,uGhost*(0.3+0.3*(1.0-n.y)));}`});
  let last=performance.now(),T=0,first=true;
  if(CAPA)controls.enabled=false;
  setStep(0,true);
- const HOOK=CAPA&&window.__capa?window.__capa({THREE,scene,camera,controls,near,RIVER,ROAD,PADS,small:innerWidth<900,reduce,alt:(x,z)=>smp(D,x,z),yS:yD,box:()=>[VW,VH]}):null;
+ const HOOK=CAPA&&window.__capa?window.__capa({THREE,scene,camera,controls,near,RIVER,ROAD,PADS,small:innerWidth<900,reduce,alt:(x,z)=>smp(D,x,z),nat:(x,z)=>smp(H,x,z),yS:yD,box:()=>[VW,VH]}):null;
  function frame(now){requestAnimationFrame(frame);if((!active&&!first)||document.hidden){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   LAYERS.forEach(l=>{vis[l.id]+=((on.has(l.id)?1:0)-vis[l.id])*Math.min(1,dt*(reduce?60:4))});
   const sm=x=>x*x*(3-2*x);U.uContour.value=vis.relevo*(CAPA?.42:1);U.uOrtho.value=vis.drone;U.uProj.value=sm(vis.projeto);U.uLot.value=sm(vis.lotes);U.uVol.value=vis.volumes;
