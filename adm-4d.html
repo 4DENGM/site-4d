@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administração 4D</title>
+<meta name="claude:search" content="Protótipo da administração de um sistema para agrimensores, usada só pela dona do sistema: quadro de pedidos de acesso, cadastro das empresas clientes, plano, validade, limite de operadores, aplicativos liberados e convite por WhatsApp ou e-mail. Visual escuro com laranja, dados de exemplo.">
+<meta name="theme-color" content="#0c0d0f">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/painel.css">
+<style>
+html{scrollbar-gutter:stable}html,body{height:auto}body{min-height:100vh}
+h3{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+.topo{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 24px;background:var(--bg);border-bottom:1px solid var(--ln)}
+.topo .brand{padding:0}
+.topo nav{display:flex;gap:4px;margin:0 auto 0 28px}
+.topo nav button{border:0;background:none;min-height:44px;padding:0 14px;border-radius:12px;font-weight:800;color:var(--mu);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.topo nav button:hover{color:var(--ink)}
+.topo nav button[aria-current=true]{background:color-mix(in srgb,var(--or) 16%,transparent);color:var(--or)}
+.topo nav i{font-style:normal;font-size:12px;background:var(--or);color:var(--on);border-radius:99px;padding:1px 8px}
+main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:26px}
+.nums button,.nums div{border:1px solid var(--ln);background:var(--s1);border-radius:16px;padding:14px 16px;text-align:left}
+.nums button{cursor:pointer}.nums button:hover{border-color:var(--or)}
+.nums b{display:block;font-size:28px;font-weight:800;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.nums span{font-size:13px;font-weight:700;color:var(--mu)}
+.nums .al b{color:var(--wa)}
+.cab{display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.cab h1{margin:0 auto 0 0;font-size:28px}
+.quadro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.col{background:var(--s1);border-radius:16px;padding:14px}
+.col>h2{font-size:16px;display:flex;justify-content:space-between;margin:2px 4px 12px}
+.col>h2 span{color:var(--mu)}
+.ped{background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:10px}
+.ped:last-child{margin-bottom:0}
+.nome{border:0;background:none;padding:0;font-weight:800;font-size:16px;text-align:left;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--ln);text-underline-offset:4px}
+.nome:hover{text-decoration-color:var(--or)}
+.ped .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ped .chips{margin-top:8px}
+td .nome{font-size:15px}
+.lim{display:grid;gap:5px;min-width:110px}
+.busca{max-width:280px}
+#dw{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;justify-content:flex-end}
+#dw[hidden]{display:none}
+.dwp{width:100%;max-width:540px;height:100%;overflow-y:auto;background:var(--bg);border-left:1px solid var(--ln);padding:22px 24px 40px;animation:ent .22s ease-out}
+@keyframes ent{from{transform:translateX(40px);opacity:0}}
+.dwh{display:flex;gap:12px;align-items:flex-start;margin-bottom:16px}.dwh>div{flex:1}.dwh h2{font-size:24px;margin-bottom:6px}
+.bl{border-top:1px solid var(--ln);padding:18px 0 6px}
+.bl h3{margin-bottom:12px}
+.ln{display:flex;gap:16px;justify-content:space-between;padding:7px 0}.ln span:first-child{color:var(--mu)}.ln b{text-align:right;overflow-wrap:anywhere}
+.ap{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--ln)}.ap:last-child{border:0}.ap span{flex:1;font-weight:700}
+.ap.off span{color:var(--mu)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start}
+.erro{color:var(--er);font-weight:700;min-height:1.5em}
+.msg{white-space:pre-wrap;background:var(--s1);border-radius:14px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+.pagar{background:color-mix(in srgb,var(--wa) 14%,var(--s1));border-radius:14px;padding:16px;margin-bottom:18px}.pagar b{font-size:17px}.pagar p{margin:4px 0 12px}
+.entrar{min-height:100vh;display:grid;place-items:center;padding:24px}
+.entrar form{width:100%;max-width:380px}
+.entrar .lg{width:92px;margin-bottom:22px}
+.sw{width:50px;height:30px}.sw::after{width:24px;height:24px}
+@media(max-width:900px){
+ .topo{flex-wrap:wrap;padding:8px 14px;gap:8px}.topo .brand{margin-right:auto}.topo nav{order:9;width:100%;margin:0;overflow-x:auto}
+ main{padding:16px 14px 48px}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.quadro,.duas{grid-template-columns:minmax(0,1fr)}
+ .busca{max-width:none}
+}
+@media(max-width:700px){
+ .tw.emp{border:0;background:none;overflow:visible}.emp thead{display:none}.emp table,.emp tbody{display:block}
+ .emp tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:10px}
+ .emp td{border:0;padding:0}.emp td.x{display:none}
+ .topo nav button{padding:0 10px;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="dw" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="assets/catalogo.js"></script>
+<script>
+{
+/* Protótipo: tudo fica neste navegador. Na versão final, o login e os dados vêm do servidor. */
+const $=s=>document.querySelector(s),C=window.CATALOGO,ST=window.STATUS_APP;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LOGO='M141.2 4.7L183.0 5.1M334.8 4.0L378.9 4.7M278.2 174.7L434.2 174.5M65.3 208.6L221.9 208.4M258.2 207.0L496.5 208.1M4.0 243.1L201.9 242.4M279.2 243.5L475.1 244.6M63.1 274.9L185.5 275.8M122.0 446.5L163.4 447.0M4.0 243.1L141.2 4.7M65.3 208.6L143.6 72.6M104.3 209.1L164.3 105.2M141.3 343.0L201.9 242.4M257.8 141.3L334.8 4.0M162.3 377.4L258.2 207.0M278.2 174.7L336.8 70.2M163.4 447.0L279.2 243.5M318.8 175.4L358.9 105.9M475.1 244.6L496.5 208.1M122.0 446.5L4.0 243.1M163.4 447.0L63.1 274.9M162.3 377.4L104.2 274.3M221.9 208.4L143.6 72.6M279.2 243.5L141.2 4.7M278.2 174.7L183.0 5.1M395.9 175.1L336.8 70.2M434.2 174.5L334.8 4.0M496.5 208.1L378.9 4.7';
+const logo=`<span class="lg"><svg viewBox="0 0 565 529" aria-hidden="true"><path d="${LOGO}" fill="none" stroke="currentColor" style="stroke-width:var(--lw,1.2)" vector-effect="non-scaling-stroke" stroke-linecap="round"/><image href="logo-4d.png" x="241.5" y="296.7" width="319" height="228"/></svg></span>`;
+const DIA=864e5,KEY='adm4d-v1',REC='4d-pedidos';
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const soma=(n,base)=>{const d=base?new Date(base+'T12:00'):new Date();d.setDate(d.getDate()+n);return iso(d)};
+const br=s=>s?s.split('-').reverse().join('/'):'sem data';
+const faltam=s=>Math.round((new Date(s+'T12:00')-new Date(iso(new Date())+'T12:00'))/DIA);
+const rel=t=>{const s=(Date.now()-t)/1000;return s<90?'agora':s<3600?`há ${Math.round(s/60)} min`:s<86400?`há ${Math.round(s/3600)} h`:`há ${Math.round(s/86400)} d`};
+const reais=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const valor=s=>{const t=String(s??'').replace(/[^\d.,]/g,'');const n=parseFloat(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);return isFinite(n)?n:0};
+const app=i=>C.find(a=>a.id===i);
+const wa=(tel,t)=>{let n=String(tel).replace(/\D/g,'');if(n.length<=11)n='55'+n;return 'https://wa.me/'+n+'?text='+encodeURIComponent(t)};
+const chips=l=>l.map(i=>app(i)?`<span class="chip">${esc(app(i).nome)}</span>`:'').join('');
+
+const exemplo=()=>{const h=n=>Date.now()-n*36e5;return{v:1,auth:false,sol:false,tab:'ped',lidos:[],
+ st:Object.fromEntries(C.map(a=>[a.id,a.status])),
+ planos:[{id:'teste',nome:'Teste',ops:3,dias:15,preco:''},{id:'equipe',nome:'Equipe',ops:10,dias:30,preco:''},{id:'empresa',nome:'Empresa',ops:30,dias:30,preco:''}],
+ ped:[
+  {id:'p1',emp:'Topografia Modelo',nome:'Carlos Exemplo',cid:'Dourados – MS',tel:'(67) 9 0000-0001',mail:'carlos@topografiamodelo.com.br',ops:'4 a 10',apps:['agrimensor','gerenciador'],obs:'Fazemos georreferenciamento e queremos padronizar as fotos dos marcos.',st:'novo',t:h(3)},
+  {id:'p2',emp:'Agro Medições Exemplo',nome:'Júlia Exemplo',cid:'Três Lagoas – MS',tel:'(67) 9 0000-0002',mail:'contato@agromedicoes.com.br',ops:'1 a 3',apps:['planilha-marcos','memorial'],obs:'',st:'novo',t:h(26)},
+  {id:'p3',emp:'Estradas e Obras Exemplo',nome:'Renato Exemplo',cid:'Campo Grande – MS',tel:'(67) 9 0000-0003',mail:'renato@estradasobras.com.br',ops:'Mais de 10',apps:['agrimensor','gerenciador','malha-dji'],obs:'Levantamento de bueiros em rodovia.',st:'conversa',t:h(74)}],
+ emp:[
+  {id:'e1',nome:'4D Engenharia e Agrimensura',cnpj:'',cid:'Campo Grande – MS',gestor:'Equipe 4D',mail:'gestor@suaempresa.com.br',tel:'(67) 9 0000-0000',plano:'equipe',ops:10,uso:4,val:soma(340),valor:'',apps:['agrimensor','gerenciador'],ativ:true,susp:false,log:[[h(480),'Empresa cadastrada']]},
+  {id:'e2',nome:'Geo Exemplo Agrimensura',cnpj:'',cid:'Maracaju – MS',gestor:'Paula Exemplo',mail:'paula@geoexemplo.com.br',tel:'(67) 9 0000-0004',plano:'equipe',ops:10,uso:7,val:soma(8),valor:'',apps:['agrimensor','gerenciador'],ativ:true,susp:false,log:[[h(700),'Empresa cadastrada']]},
+  {id:'e3',nome:'Medições Rurais Exemplo',cnpj:'',cid:'Sidrolândia – MS',gestor:'André Exemplo',mail:'andre@medicoesrurais.com.br',tel:'(67) 9 0000-0005',plano:'teste',ops:3,uso:2,val:soma(11),valor:'',apps:['agrimensor','gerenciador'],ativ:true,susp:false,log:[[h(90),'Empresa cadastrada para teste']]},
+  {id:'e4',nome:'Loteadora Exemplo',cnpj:'',cid:'Campo Grande – MS',gestor:'Marina Exemplo',mail:'marina@loteadoraexemplo.com.br',tel:'(67) 9 0000-0006',plano:'equipe',ops:10,uso:0,val:soma(28),valor:'',apps:['agrimensor'],ativ:false,susp:false,log:[[h(20),'Convite gerado']]},
+  {id:'e5',nome:'Perfil Topografia Exemplo',cnpj:'',cid:'Ponta Porã – MS',gestor:'Diego Exemplo',mail:'diego@perfiltopo.com.br',tel:'(67) 9 0000-0007',plano:'equipe',ops:10,uso:5,val:soma(-4),valor:'',apps:['agrimensor','gerenciador'],ativ:true,susp:false,log:[[h(900),'Empresa cadastrada']]}]}};
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!S||S.v!==1)S=exemplo();
+C.forEach(a=>{S.st[a.id]??=a.status});
+let filtro='todas',busca='',aberto=null,volta=null;
+const salva=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const plano=i=>S.planos.find(p=>p.id===i)||S.planos[0];
+
+/* situação sai dos dados: ninguém precisa mudar à mão */
+function sit(e){
+ if(e.susp)return['susp','Suspensa','p-er'];
+ if(!e.ativ)return['conv','Aguarda ativação','p-bl'];
+ const d=faltam(e.val);
+ if(d<0)return['venc','Vencida há '+(-d)+(d===-1?' dia':' dias'),'p-er'];
+ if(d<=15)return['perto',d?`Vence em ${d} dia${d>1?'s':''}`:'Vence hoje','p-wa'];
+ return e.plano==='teste'?['teste','Em teste','p-ok']:['ativa','Ativa','p-ok'];
+}
+const comAcesso=e=>['perto','teste','ativa'].includes(sit(e)[0]);
+const atencao=e=>['perto','venc'].includes(sit(e)[0]);
+const mensal=e=>e.plano==='teste'?0:valor(e.valor||plano(e.plano).preco);
+const pil=e=>{const s=sit(e);return`<span class="pill ${s[2]}">${esc(s[1])}</span>`};
+
+/* pedidos feitos no site (mesmo navegador, só nesta prévia) */
+function recebe(){let l=[];try{l=JSON.parse(localStorage.getItem(REC)||'[]')}catch{}
+ let n=0;for(const p of Array.isArray(l)?l:[])if(p&&p.id&&!S.lidos.includes(p.id)){S.lidos.push(p.id);S.ped.unshift({id:String(p.id),emp:p.emp,nome:p.nome,cid:p.cid,tel:p.tel,mail:p.mail,ops:p.ops,obs:p.obs,apps:(Array.isArray(p.apps)?p.apps:[]).filter(app),st:'novo',t:+p.t||Date.now(),site:true});n++}
+ if(n)salva();return n}
+
+/* ---------- telas ---------- */
+function desenha(){
+ document.documentElement.classList.toggle('sol',S.sol);
+ if(!S.auth){$('#app').innerHTML=`<div class="entrar"><form id="lf" novalidate>${logo}<h1>Administração 4D</h1><p class="mu">Só para a 4D: pedidos, empresas e licenças.</p>
+  <label class="f" for="em">E-mail<input class="in" id="em" type="email" autocomplete="username"></label><label class="f" for="pw">Senha<input class="in" id="pw" type="password" autocomplete="off"></label>
+  <p class="erro" id="le" role="alert"></p><button class="b bp bw" type="submit">Entrar</button>
+  <p class="mu sm" style="margin-top:16px">Prévia: qualquer e-mail e senha entram, e os dados são de exemplo. Não use uma senha sua.</p><a class="lk" href="index.html">Voltar ao site</a></form></div>`;return}
+ const nov=S.ped.filter(p=>p.st==='novo').length;
+ const T=[['ped','Pedidos',nov],['emp','Empresas',0],['cat','Planos e aplicativos',0]];
+ $('#app').innerHTML=`<header class="topo"><div class="brand">${logo}<div><b>Administração 4D</b><small>Prévia com dados de exemplo</small></div></div>
+  <nav aria-label="Seções">${T.map(t=>`<button data-a="tab" data-v="${t[0]}" aria-current="${S.tab===t[0]}">${t[1]}${t[2]?`<i aria-label="${t[2]} novos">${t[2]}</i>`:''}</button>`).join('')}</nav>
+  <button class="b bs" data-a="sol">${S.sol?'Tela escura':'Tela clara'}</button><button class="b bs" data-a="sair">Sair</button></header><main>${S.tab==='ped'?pedidos():S.tab==='emp'?empresas():catalogo()}</main>`;
+}
+function numeros(){
+ const m=S.emp.filter(e=>comAcesso(e)).reduce((s,e)=>s+mensal(e),0),at=S.emp.filter(atencao).length;
+ return`<div class="nums"><button data-a="tab" data-v="ped"><b>${S.ped.filter(p=>p.st==='novo').length}</b><span>Pedidos novos</span></button><button data-a="fil" data-v="acesso"><b>${S.emp.filter(comAcesso).length}</b><span>Empresas com acesso</span></button><button data-a="fil" data-v="atencao"${at?' class="al"':''}><b>${at}</b><span>Vencendo ou vencidas</span></button>${m?`<div><b>${reais(m)}</b><span>Receita por mês</span></div>`:`<button data-a="tab" data-v="cat"><b>—</b><span>Receita por mês: defina os preços</span></button>`}</div>`}
+function pedidos(){
+ const col=(t,st,vazio)=>{const l=S.ped.filter(p=>p.st===st).sort((a,b)=>b.t-a.t);return`<section class="col"><h2>${t}<span>${l.length}</span></h2>${l.map(cartao).join('')||`<p class="empty">${vazio}</p>`}</section>`};
+ const rec=S.ped.filter(p=>p.st==='recusado');
+ return numeros()+`<div class="cab"><h1>Pedidos</h1><button class="b" data-a="novoped">Anotar pedido</button></div><div class="quadro">${col('Novos','novo','Nenhum pedido novo.')}${col('Em conversa','conversa','Ninguém em conversa.')}${col('Liberados','liberado','Os pedidos liberados aparecem aqui.')}</div>${rec.length?`<h2 style="margin:26px 0 8px">Recusados</h2>${rec.map(p=>`<div class="li"><div class="tx"><b>${esc(p.emp)}</b><span>${esc(p.nome)}</span></div><button class="b bs" data-a="reabre" data-v="${p.id}">Reabrir</button></div>`).join('')}`:''}`}
+function cartao(p){
+ const a=p.st==='novo'?`<a class="b bp bs" data-a="chama" data-v="${p.id}" href="${esc(wa(p.tel,ola(p)))}" target="_blank" rel="noopener">Chamar no WhatsApp</a><button class="b bs" data-a="libera" data-v="${p.id}">Liberar</button>`
+  :p.st==='conversa'?`<button class="b bp bs" data-a="libera" data-v="${p.id}">Liberar acesso</button><a class="b bs" href="${esc(wa(p.tel,ola(p)))}" target="_blank" rel="noopener">WhatsApp</a>`
+  :`<button class="b bs" data-a="emp" data-v="${p.eid}">Ver empresa</button>`;
+ return`<article class="ped"><button class="nome" data-a="ped" data-v="${p.id}">${esc(p.emp)}</button><div class="mu sm">${esc([p.cid,p.ops&&p.ops+' em campo',rel(p.t)].filter(Boolean).join(' · '))}</div><div class="chips">${chips(p.apps)}</div><div class="acts">${a}</div></article>`}
+const ola=p=>`Olá, ${p.nome}! Aqui é da 4D. Recebemos o pedido da ${p.emp} para usar os aplicativos. Podemos conversar?`;
+const FIL=[['todas','Todas',()=>true],['acesso','Com acesso',comAcesso],['atencao','Vencendo ou vencidas',atencao],['conv','Aguardam ativação',e=>sit(e)[0]==='conv'],['cob','Aguardam pagamento',e=>!!e.cob],['susp','Suspensas',e=>e.susp]];
+function linhas(){
+ const q=busca.toLowerCase(),l=S.emp.filter(FIL.find(f=>f[0]===filtro)[2]).filter(e=>!q||[e.nome,e.cid,e.gestor,e.mail].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.val.localeCompare(b.val));
+ return l.length?l.map(e=>`<tr class="ck" data-a="emp" data-v="${e.id}"><td><button class="nome" data-a="emp" data-v="${e.id}">${esc(e.nome)}</button><div class="mu sm">${esc(e.cid)}</div></td><td>${pil(e)}${e.cob?'<div class="mu sm" style="margin-top:4px">Cobrança enviada</div>':''}</td><td class="x">${esc(plano(e.plano).nome)}</td><td><div class="lim"><span class="num">${e.uso} de ${e.ops} operadores</span><div class="bar"><i style="width:${Math.min(100,e.uso/e.ops*100)}%"></i></div></div></td><td class="x num">${e.apps.length}</td><td class="num">${br(e.val)}</td></tr>`).join(''):`<tr><td colspan="6"><p class="empty">Nenhuma empresa encontrada.</p></td></tr>`}
+function empresas(){
+ return numeros()+`<div class="cab"><h1>Empresas</h1><input class="in busca" id="busca" type="search" placeholder="Buscar empresa ou gestor" aria-label="Buscar empresa ou gestor" value="${esc(busca)}"><button class="b bp" data-a="nova">Cadastrar empresa</button></div><div class="seg" style="margin-bottom:14px">${FIL.map(f=>`<button data-a="fil" data-v="${f[0]}" aria-pressed="${filtro===f[0]}">${f[1]}</button>`).join('')}</div><div class="tw emp"><table><thead><tr><th>Empresa</th><th>Situação</th><th>Plano</th><th>Uso</th><th>Aplicativos</th><th>Validade</th></tr></thead><tbody id="tb">${linhas()}</tbody></table></div>`}
+function catalogo(){
+ return`<div class="cab"><h1>Planos e aplicativos</h1></div><div class="duas"><section class="card"><h2>Aplicativos</h2><p class="mu sm">Só o que está em teste ou à venda pode ser liberado para uma empresa.</p>${C.map(a=>`<div class="li"><div class="tx"><b>${esc(a.nome)}</b><span>${S.emp.filter(e=>e.apps.includes(a.id)).length} empresas</span></div><select class="in" style="width:148px" id="st-${a.id}" data-c="stapp" data-v="${a.id}" aria-label="Situação de ${esc(a.nome)}">${[['projeto','Em projeto'],['teste','Em teste'],['venda','À venda']].map(o=>`<option value="${o[0]}"${S.st[a.id]===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>`).join('')}</section>
+ <section class="card"><h2>Planos</h2><p class="mu sm">Limites sugeridos. O preço é você quem define.</p>${S.planos.map(p=>`<div class="bl"><h3>${esc(p.nome)}</h3><div class="row3">${campo('Operadores',`pl-${p.id}-ops`,p.ops,'number')}${campo('Dias de acesso',`pl-${p.id}-dias`,p.dias,'number')}${p.id==='teste'?'<div class="f">Preço por mês<div class="in" style="margin-top:5px;border-color:transparent;padding-left:0">Grátis</div></div>':campo('Preço por mês (R$)',`pl-${p.id}-preco`,p.preco,'text','A definir')}</div>${p.id==='teste'?'':campo('Link de pagamento',`pl-${p.id}-link`,p.link,'url','https://')}</div>`).join('')}</section></div><p style="margin-top:24px"><button class="b bs" data-a="zera">Restaurar dados de exemplo</button></p>`}
+const campo=(t,id,v,tipo='text',ph='')=>`<label class="f" for="${id}">${t}<input class="in" id="${id}" type="${tipo}"${tipo==='number'?' min="1" inputmode="numeric"':''} value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
+
+/* ---------- painel lateral ---------- */
+function gaveta(h){const era=!$('#dw').hidden;if(!era)volta=document.activeElement?.id||document.activeElement?.dataset?.v;$('#dw').innerHTML=`<div class="dwp" role="dialog" aria-modal="true" aria-labelledby="dwt"${era?' style="animation:none"':''}>${h}</div>`;$('#dw').hidden=false;document.body.style.overflow='hidden';if(!era)$('#dw [data-a=fecha]').focus()}
+function fecha(){$('#dw').hidden=true;$('#dw').innerHTML='';document.body.style.overflow='';aberto=null;desenha();if(volta)document.querySelector(`#app button[data-v="${CSS.escape(volta)}"]`)?.focus();volta=null}
+const cab=(t,sub='')=>`<div class="dwh"><div><h2 id="dwt">${esc(t)}</h2>${sub}</div><button class="ib" data-a="fecha" aria-label="Fechar">✕</button></div>`;
+const ln=(a,b)=>b?`<div class="ln"><span>${a}</span><b>${esc(b)}</b></div>`:'';
+function vePed(id){const p=S.ped.find(x=>x.id===id);if(!p)return;
+ gaveta(cab(p.emp,`<span class="mu">${p.site?'Pedido feito no site':'Pedido'} ${rel(p.t)}</span>`)+`<div class="bl">${ln('Contato',p.nome)}${ln('Cidade',p.cid)}${ln('WhatsApp',p.tel)}${ln('E-mail',p.mail)}${ln('Pessoas em campo',p.ops)}</div><div class="bl"><h3>Aplicativos de interesse</h3>${chips(p.apps)||'<span class="mu">Não informou</span>'}</div>${p.obs?`<div class="bl"><h3>Observação</h3><p>${esc(p.obs)}</p></div>`:''}<div class="bl acts">${p.st==='liberado'?`<button class="b" data-a="emp" data-v="${p.eid}">Ver empresa</button>`:`<button class="b bp" data-a="libera" data-v="${p.id}">Liberar acesso</button><a class="b" data-a="chama" data-v="${p.id}" href="${esc(wa(p.tel,ola(p)))}" target="_blank" rel="noopener">WhatsApp</a><button class="b bd" data-a="recusa" data-v="${p.id}">Recusar</button>`}</div>`)}
+function novoPed(){gaveta(cab('Anotar pedido','<span class="mu">Para quem ligou ou chamou direto</span>')+`<form id="fp" novalidate>${campo('Empresa','n-emp','')}${campo('Nome do contato','n-nome','')}<div class="row2">${campo('WhatsApp','n-tel','','tel')}${campo('Cidade','n-cid','')}</div>${campo('E-mail','n-mail','','email')}${marca([],false)}<p class="erro" id="fe" role="alert"></p><button class="b bp bw" type="submit">Salvar pedido</button></form>`)}
+const marca=(sel,so)=>`<div class="f">Aplicativos<div class="chks" style="margin-top:6px">${C.filter(a=>!so||S.st[a.id]!=='projeto').map(a=>`<label class="chk"><input type="checkbox" name="ap" value="${a.id}"${sel.includes(a.id)?' checked':''}>${esc(a.nome)}</label>`).join('')}</div></div>`;
+const selPlano=(id,v)=>`<label class="f" for="${id}">Plano<select class="in" id="${id}" data-c="${id}">${S.planos.map(p=>`<option value="${p.id}"${p.id===v?' selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`;
+function nova(p){const pl=plano('teste'),fut=p?p.apps.filter(i=>S.st[i]==='projeto'):[];
+ gaveta(cab(p?'Liberar acesso':'Cadastrar empresa',p?`<span class="mu">${esc(p.emp)}</span>`:'')+`<form id="fe-emp" data-ped="${p?p.id:''}" novalidate>${campo('Empresa','c-nome',p?.emp)}<div class="row2">${campo('CNPJ (opcional)','c-cnpj','')}${campo('Cidade','c-cid',p?.cid)}</div>
+ <div class="bl"><h3>Gestor da empresa</h3>${campo('Nome','c-gestor',p?.nome)}<div class="row2">${campo('E-mail (será o login)','c-mail',p?.mail,'email')}${campo('WhatsApp','c-tel',p?.tel,'tel')}</div></div>
+ <div class="bl"><h3>Licença</h3><div class="row3">${selPlano('c-plano','teste')}${campo('Operadores','c-ops',pl.ops,'number')}${campo('Válida até','c-val',soma(pl.dias),'date')}</div>${marca(p?p.apps:['agrimensor','gerenciador'],true)}${fut.length?`<p class="mu sm">Também pediu, mas ainda está em projeto: ${fut.map(i=>esc(app(i).nome)).join(', ')}.</p>`:''}</div>
+ <p class="erro" id="fe" role="alert"></p><button class="b bp bw" type="submit">Salvar e gerar convite</button></form>`)}
+const texto=e=>`Olá, ${e.gestor}! O acesso da ${e.nome} aos aplicativos da 4D foi liberado.\n\n1. Abra: https://seudominio.com.br/ativar/${e.cod}\n2. Confirme o e-mail ${e.mail}\n3. Crie a sua senha\n\nO link vale por 48 horas e só pode ser usado uma vez.`;
+function convite(id){const e=S.emp.find(x=>x.id===id);aberto=null;gaveta(cab('Convite pronto',`<span class="mu">${esc(e.nome)}</span>`)+`<p>A própria empresa cria a senha. A 4D nunca fica sabendo qual é.</p><div class="msg" id="tx">${esc(texto(e))}</div><div class="acts"><a class="b bp" href="${esc(wa(e.tel,texto(e)))}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><a class="b" href="mailto:${esc(encodeURIComponent(e.mail))}?subject=${encodeURIComponent('Acesso aos aplicativos 4D')}&body=${encodeURIComponent(texto(e))}">E-mail</a><button class="b" data-a="copia">Copiar</button></div><p class="mu sm" style="margin-top:16px">Endereço de exemplo: o link de ativação só funciona quando o servidor estiver no ar.</p><div class="acts"><button class="b" data-a="emp" data-v="${e.id}">Ver ficha da empresa</button><button class="b" data-a="cobra" data-v="${e.id}">Enviar cobrança</button></div>`)}
+
+/* ---------- cobrança: a 4D cola o link criado no banco ou no serviço de pagamento ---------- */
+const linkOk=l=>/^https:\/\/[^\s/]+\.[^\s]+$/.test(l),per=d=>d===365?'1 ano':d+' dias';
+const ate=(e,d)=>soma(d,!e.susp&&e.plano!=='teste'&&faltam(e.val)>0?e.val:null);
+let kid=null;
+function cobra(id){const e=S.emp.find(x=>x.id===id);aberto=null;kid=id;const pl=e.plano==='teste'?plano('equipe'):plano(e.plano);
+ gaveta(cab('Enviar cobrança',`<span class="mu">${esc(e.nome)}</span>`)+`<div class="row2"><label class="f" for="k-plano">Plano<select class="in" id="k-plano">${S.planos.filter(p=>p.id!=='teste').map(p=>`<option value="${p.id}"${p===pl?' selected':''}>${esc(p.nome)}, até ${p.ops} operadores</option>`).join('')}</select></label><label class="f" for="k-dias">Período<select class="in" id="k-dias"><option value="30">30 dias</option><option value="365">1 ano</option></select></label></div>
+ ${campo('Valor da cobrança (R$)','k-valor','','text','0,00')}${campo('Link de pagamento','k-link',pl.link,'url','https://')}<p class="mu sm">Crie o link no seu banco ou serviço de pagamento, com o mesmo valor, e cole aqui.</p>
+ <div class="bl"><h3>Mensagem</h3><div class="msg" id="tx"></div></div><p class="erro" id="fe" role="alert"></p><div class="acts"><a class="b bp" id="k-wa" data-a="cobrou" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><button class="b" data-a="cobcopia">Copiar mensagem</button></div>`);
+ sugere()}
+function sugere(){const e=S.emp.find(x=>x.id===kid),p=plano($('#k-plano').value),m=valor(e.plano===p.id&&e.valor||p.preco)*($('#k-dias').value==='365'?12:1);$('#k-valor').value=m?m.toLocaleString('pt-BR',{minimumFractionDigits:2}):'';$('#k-link').value=p.link||'';msgCob()}
+function dadosCob(){const e=S.emp.find(x=>x.id===kid);return{e,plano:$('#k-plano').value,dias:+$('#k-dias').value,valor:valor($('#k-valor').value),link:$('#k-link').value.trim()}}
+function msgCob(){$('#fe').textContent='';const c=dadosCob(),p=plano(c.plano);const t=`Olá, ${c.e.gestor}! Segue o pagamento da licença dos aplicativos 4D.\n\nEmpresa: ${c.e.nome}\nPlano: ${p.nome}, até ${p.ops} operadores\nPeríodo: ${per(c.dias)}, até ${br(ate(c.e,c.dias))}\nValor: ${c.valor?reais(c.valor):'(digite o valor)'}\n\nPague por aqui: ${c.link||'(cole o link)'}\n\nAssim que o pagamento for confirmado, o acesso é renovado.`;$('#tx').textContent=t;$('#k-wa').href=wa(c.e.tel,t)}
+function registra(){const c=dadosCob();const er=!c.valor?['Digite o valor da cobrança.','k-valor']:!linkOk(c.link)?['Cole o link de pagamento. Ele começa com https://','k-link']:null;if(er){$('#fe').textContent=er[0];$('#'+er[1]).focus();return null}
+ c.e.cob={t:Date.now(),plano:c.plano,dias:c.dias,valor:c.valor,link:c.link};reg(c.e,`Cobrança de ${reais(c.valor)} preparada`);return c.e}
+function veEmp(id){const e=S.emp.find(x=>x.id===id);if(!e)return;const y=aberto===id?$('.dwp')?.scrollTop:0;aberto=id;
+ gaveta(cab(e.nome,`${pil(e)} <span class="mu sm">${esc(e.cid)}</span>`)+`<div class="acts" style="margin-bottom:18px"><button class="b bp" data-a="cobra" data-v="${e.id}">Enviar cobrança</button><button class="b" data-a="renova" data-d="30">Renovar 30 dias</button><button class="b" data-a="renova" data-d="365">Renovar 1 ano</button><button class="b${e.susp?'':' bd'}" data-a="susp">${e.susp?'Reativar acesso':'Suspender'}</button></div>${e.cob?`<div class="pagar"><b>${reais(e.cob.valor)} aguardando pagamento</b><p>Plano ${esc(plano(e.cob.plano).nome)}, ${per(e.cob.dias)}. Enviada ${rel(e.cob.t)}.</p><div class="acts"><button class="b bp" data-a="pago">Pagamento recebido</button><button class="b" data-a="cancob">Cancelar cobrança</button></div></div>`:''}
+ <div class="bl"><h3>Licença</h3><div class="row2">${selPlano('d-plano',e.plano)}${campo('Válida até','d-val',e.val,'date')}${campo('Limite de operadores','d-ops',e.ops,'number')}${campo('Valor por mês (R$)','d-valor',e.valor,'text',e.plano==='teste'?'Grátis no teste':plano(e.plano).preco||'A definir')}</div><p class="mu sm">${e.uso} de ${e.ops} operadores em uso.</p></div>
+ <div class="bl"><h3>Aplicativos liberados</h3>${C.map(a=>{const pr=S.st[a.id]==='projeto';return`<div class="ap${pr?' off':''}"><span>${esc(a.nome)}</span>${pr?'<small class="mu">Em projeto</small>':`<button class="sw" role="switch" id="sw-${a.id}" aria-checked="${e.apps.includes(a.id)}" aria-label="${esc(a.nome)}" data-a="lig" data-v="${a.id}"></button>`}</div>`}).join('')}</div>
+ <div class="bl"><h3>Gestor</h3>${ln('Nome',e.gestor)}${ln('E-mail',e.mail)}${ln('WhatsApp',e.tel)}${ln('CNPJ',e.cnpj)}<div class="acts" style="margin:10px 0"><button class="b" data-a="conv" data-v="${e.id}">${e.ativ?'Enviar nova senha':'Reenviar convite'}</button>${e.ativ?'':'<button class="b" data-a="ativou">Simular ativação</button>'}</div></div>
+ <div class="bl"><h3>Histórico</h3>${[...e.log].reverse().slice(0,8).map(l=>`<div class="ln"><span>${esc(l[1])}</span><b class="sm">${rel(l[0])}</b></div>`).join('')}</div><p class="mu sm">A 4D vê licença e uso. Os serviços, pontos e fotos ficam na nuvem da própria empresa.</p>`);
+ $('.dwp').scrollTop=y||0}
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)};
+const reg=(e,t)=>{e.log.push([Date.now(),t]);salva()};
+const cod=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(10));return[...r].map(x=>a[x%a.length]).join('')};
+const refaz=(foco)=>{veEmp(aberto);if(foco)$('#'+foco)?.focus({preventScroll:true})};
+
+/* ---------- cliques ---------- */
+const A={
+ tab(v){S.tab=v;salva();desenha()},
+ fil(v){filtro=v;S.tab='emp';salva();desenha()},
+ sol(){S.sol=!S.sol;salva();desenha()},
+ sair(){S.auth=false;salva();desenha()},
+ fecha,ped:vePed,novoped:novoPed,nova(){nova()},
+ emp(v){if(aberto!==v)aberto=null;veEmp(v)},
+ chama(v){const p=S.ped.find(x=>x.id===v);if(p.st==='novo'){p.st='conversa';salva();setTimeout(()=>{if($('#dw').hidden)desenha();else vePed(v)},0);toast(p.emp+' passou para Em conversa')}},
+ libera(v){nova(S.ped.find(x=>x.id===v))},
+ recusa(v){S.ped.find(x=>x.id===v).st='recusado';salva();fecha();toast('Pedido recusado. Dá para reabrir no fim da página.')},
+ reabre(v){S.ped.find(x=>x.id===v).st='novo';salva();desenha()},
+ renova(_,b){const e=S.emp.find(x=>x.id===aberto),n=+b.dataset.d;e.val=soma(n,faltam(e.val)>0?e.val:null);reg(e,'Renovada até '+br(e.val));refaz();toast('Válida até '+br(e.val))},
+ susp(){const e=S.emp.find(x=>x.id===aberto);e.susp=!e.susp;reg(e,e.susp?'Acesso suspenso':'Acesso reativado');refaz();toast(e.susp?'Acesso suspenso. Os dados da empresa continuam guardados.':'Acesso reativado')},
+ lig(v){const e=S.emp.find(x=>x.id===aberto),on=!e.apps.includes(v);e.apps=on?[...e.apps,v]:e.apps.filter(x=>x!==v);reg(e,app(v).nome+(on?' liberado':' retirado'));refaz('sw-'+v)},
+ ativou(){const e=S.emp.find(x=>x.id===aberto);e.ativ=true;reg(e,'Empresa criou a senha e entrou');refaz()},
+ conv(v){const e=S.emp.find(x=>x.id===v);e.cod=cod();reg(e,e.ativ?'Link de nova senha gerado':'Convite gerado de novo');convite(v)},
+ copia(){const t=$('#tx').textContent;(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Mensagem copiada'),()=>{const r=document.createRange();r.selectNodeContents($('#tx'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Texto selecionado: copie com Ctrl+C')})},
+ cobra,
+ cobrou(_,b,ev){const e=registra();if(!e)return ev.preventDefault();setTimeout(()=>{veEmp(e.id);toast('Confira o envio no WhatsApp')},0)},
+ cobcopia(){const t=$('#tx').textContent,e=registra();if(!e)return;(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>{veEmp(e.id);toast('Mensagem copiada')},()=>{const r=document.createRange();r.selectNodeContents($('#tx'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Texto selecionado: copie com Ctrl+C')})},
+ pago(){const e=S.emp.find(x=>x.id===aberto),c=e.cob;e.val=ate(e,c.dias);if(e.plano!==c.plano){e.plano=c.plano;e.ops=Math.max(e.uso,plano(c.plano).ops)}e.valor=(c.valor/(c.dias===365?12:1)).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});e.susp=false;e.cob=null;reg(e,`Pagamento de ${reais(c.valor)} recebido. Válida até ${br(e.val)}`);refaz();toast('Acesso renovado até '+br(e.val))},
+ cancob(){const e=S.emp.find(x=>x.id===aberto);e.cob=null;reg(e,'Cobrança cancelada');refaz()},
+ zera(_,b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para apagar as mudanças';return}const l=S.lidos,sol=S.sol;S=exemplo();S.auth=true;S.lidos=l;S.sol=sol;salva();desenha();toast('Dados de exemplo restaurados')}
+};
+document.addEventListener('click',e=>{if(e.target.id==='dw')return fecha();const b=e.target.closest('[data-a]');if(b)A[b.dataset.a]?.(b.dataset.v,b,e)});
+addEventListener('keydown',e=>{if($('#dw').hidden)return;if(e.key==='Escape')return fecha();if(e.key==='Tab'){const f=[...$('.dwp').querySelectorAll('button,a[href],input,select,textarea')],a=f[0],z=f.at(-1);if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;$('#tb').innerHTML=linhas()}if(/^k-(valor|link)$/.test(e.target.id))msgCob()});
+document.addEventListener('change',e=>{const t=e.target,i=t.id;
+ if(t.dataset.c==='stapp'){S.st[t.dataset.v]=t.value;salva();toast('Situação salva')}
+ else if(i==='c-plano'){const p=plano(t.value);$('#c-ops').value=p.ops;$('#c-val').value=soma(p.dias)}
+ else if(i==='k-plano'||i==='k-dias')sugere();
+ else if(i.startsWith('pl-')){const[,p,k]=i.split('-'),x=plano(p);if(k==='link'&&t.value.trim()&&!linkOk(t.value.trim())){toast('O link precisa começar com https://');return}if(k==='preco'||k==='link')x[k]=t.value.trim();else x[k]=Math.max(1,parseInt(t.value)||x[k]);t.value=x[k];salva();toast('Plano salvo')}
+ else if(i.startsWith('d-')){const x=S.emp.find(z=>z.id===aberto),k=i.slice(2);
+  if(k==='plano'){x.plano=t.value;x.ops=Math.max(x.uso,plano(t.value).ops);reg(x,'Plano alterado para '+plano(t.value).nome)}
+  if(k==='val'&&t.value){x.val=t.value;reg(x,'Validade alterada para '+br(t.value))}
+  if(k==='ops'){const n=parseInt(t.value)||0;if(n<x.uso||n<1)toast(`Já há ${x.uso} operadores em uso. Desative alguém antes de reduzir.`);else{x.ops=n;reg(x,'Limite alterado para '+n+' operadores')}}
+  if(k==='valor'){x.valor=t.value.trim();reg(x,'Valor por mês alterado')}
+  refaz(i)}});
+document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id,v=i=>$('#'+i).value.trim();
+ const mailOk=m=>/^\S+@\S+\.\S+$/.test(m),erro=(t,i)=>{$('#fe').textContent=t;if(i)$('#'+i).focus()};
+ if(id==='lf'){if(!mailOk(v('em'))||!$('#pw').value){$('#le').textContent='Digite o e-mail e a senha.';return}S.auth=true;recebe();salva();desenha()}
+ if(id==='fp'){if(!v('n-emp'))return erro('Digite o nome da empresa.','n-emp');if(!v('n-tel'))return erro('Digite o WhatsApp.','n-tel');
+  S.ped.push({id:'p'+Date.now(),emp:v('n-emp'),nome:v('n-nome')||'Contato',cid:v('n-cid'),tel:v('n-tel'),mail:v('n-mail'),ops:'',apps:[...e.target.querySelectorAll('[name=ap]:checked')].map(x=>x.value),obs:'',st:'novo',t:Date.now()});salva();fecha();toast('Pedido salvo')}
+ if(id==='fe-emp'){const m=v('c-mail').toLowerCase(),apps=[...e.target.querySelectorAll('[name=ap]:checked')].map(x=>x.value);
+  if(!v('c-nome'))return erro('Digite o nome da empresa.','c-nome');if(!v('c-gestor'))return erro('Digite o nome do gestor.','c-gestor');if(!mailOk(m))return erro('Confira o e-mail do gestor: ele será o login.','c-mail');
+  if(S.emp.some(x=>x.mail.toLowerCase()===m))return erro('Este e-mail já está em outra empresa.','c-mail');if(!v('c-tel'))return erro('Digite o WhatsApp do gestor.','c-tel');if(!v('c-val'))return erro('Escolha a validade.','c-val');if(!apps.length)return erro('Libere pelo menos um aplicativo.','');
+  const n={id:'e'+Date.now(),nome:v('c-nome'),cnpj:v('c-cnpj'),cid:v('c-cid'),gestor:v('c-gestor'),mail:m,tel:v('c-tel'),plano:v('c-plano'),ops:Math.max(1,parseInt(v('c-ops'))||1),uso:0,val:v('c-val'),valor:'',apps,ativ:false,susp:false,cod:cod(),log:[[Date.now(),'Empresa cadastrada e convite gerado']]};
+  S.emp.push(n);const p=S.ped.find(x=>x.id===e.target.dataset.ped);if(p){p.st='liberado';p.eid=n.id}salva();desenha();convite(n.id)}
+});
+addEventListener('storage',e=>{if(e.key===REC&&S.auth&&recebe()){if($('#dw').hidden)desenha();toast('Chegou um pedido novo do site')}});
+if(S.auth)recebe();
+desenha();
+}
+</script>
+</body>
+</html>

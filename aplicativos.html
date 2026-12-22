@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplicativos 4D</title>
+<meta name="claude:search" content="Catálogo de aplicativos para agrimensores em uma página só: uma lista de sete aplicativos e, ao lado, o que cada um faz, o que a pessoa coloca e o que recebe. Dois já abrem em teste, cinco estão em projeto. No fim há o formulário para a empresa pedir acesso.">
+<meta name="description" content="Catálogo de aplicativos para agrimensores em uma página só: uma lista de sete aplicativos e, ao lado, o que cada um faz, o que a pessoa coloca e o que recebe. Dois já abrem em teste, cinco estão em projeto. No fim há o formulário para a empresa pedir acesso.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c0d0f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header id="topo"></header>
+
+<section class="titulo curto"><svg data-curvas="33"></svg><div class="wrap">
+ <h1>Aplicativos para o agrimensor</h1>
+ <p class="lead">Do campo ao relatório pronto. Escolha um aplicativo para ver o que ele faz.</p>
+</div></section>
+
+<section class="faixa catf"><div class="wrap cat" id="cat">
+ <div id="lista"></div>
+ <article id="painel" aria-live="polite"></article>
+</div></section>
+
+<section class="faixa papel" id="pedir"><div class="wrap fale">
+ <div class="intro">
+  <h2>Quero usar na minha empresa</h2>
+  <p class="lead">Um cadastro só para todos os aplicativos. A 4D libera o acesso e envia o convite para o seu e-mail.</p>
+  <p class="fino">Os aplicativos em teste usam dados de exemplo e guardam as informações só no aparelho. A ligação com a nuvem da empresa ainda está em desenvolvimento.</p>
+ </div>
+ <form id="pedido" novalidate>
+  <div class="par"><label for="p-emp">Empresa<input id="p-emp" autocomplete="organization"></label><label for="p-nome">Seu nome<input id="p-nome" autocomplete="name"></label></div>
+  <div class="par"><label for="p-tel">WhatsApp<input id="p-tel" type="tel" autocomplete="tel" placeholder="(67) 9 0000-0000"></label><label for="p-mail">E-mail<input id="p-mail" type="email" autocomplete="email"></label></div>
+  <div class="par"><label for="p-cid">Cidade<input id="p-cid" autocomplete="address-level2"></label><label for="p-ops">Pessoas em campo<select id="p-ops"><option>1 a 3</option><option>4 a 10</option><option>Mais de 10</option></select></label></div>
+  <fieldset><legend>Aplicativos de interesse</legend><div id="p-apps"></div></fieldset>
+  <label for="p-obs">Observação (opcional)<textarea id="p-obs"></textarea></label>
+  <a class="btn pt" id="p-send" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>
+  <p id="p-aviso" role="status"></p>
+ </form>
+</div></section>
+
+<footer id="rodape"></footer>
+<script src="assets/site.js"></script>
+<script src="assets/catalogo.js"></script>
+<script src="assets/aplicativos.js"></script>
+</body>
+</html>

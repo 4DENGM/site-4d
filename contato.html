@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contato · 4D Engenharia e Agrimensura</title>
+<meta name="claude:search" content="Página de contato de uma empresa de agrimensura: o visitante escolhe o serviço, descreve o que precisa e envia a mensagem pronta pelo WhatsApp.">
+<meta name="description" content="Página de contato de uma empresa de agrimensura: o visitante escolhe o serviço, descreve o que precisa e envia a mensagem pronta pelo WhatsApp.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c0d0f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header id="topo"></header>
+
+<section class="titulo"><svg data-curvas="55"></svg><div class="wrap">
+ <h1>Fale com a 4D</h1>
+ <p class="lead">Preencha o que souber. O botão abre o WhatsApp com a mensagem pronta.</p>
+</div></section>
+
+<section class="faixa papel"><div class="wrap fale">
+ <div>
+  <h2>Contatos</h2>
+  <dl class="dados">
+   <div><dt>WhatsApp</dt><dd><a data-wa="Olá, 4D! Gostaria de um orçamento."><span data-site="telefone"></span></a></dd></div>
+   <div><dt>E-mail</dt><dd data-site="email"></dd></div>
+   <div><dt>Instagram</dt><dd data-site="instagram"></dd></div>
+   <div><dt>Endereço</dt><dd data-site="endereco"></dd></div>
+  </dl>
+  <p class="fino" style="margin-top:16px">Contatos provisórios.</p>
+ </div>
+ <form id="form">
+  <label for="f-nome">Seu nome<input id="f-nome" autocomplete="name"></label>
+  <label for="f-serv">Serviço<select id="f-serv">
+   <option>Levantamento planialtimétrico</option><option>Georreferenciamento SIGEF/INCRA</option><option>Implantação de marcos geodésicos</option><option>Levantamento cadastral</option><option>Desmembramento ou unificação</option><option>Retificação de área ou usucapião</option><option>Levantamento com drone</option><option>Projeto de estrada</option><option>Loteamento</option><option>Locação de obra</option><option>Terraplenagem e volumes</option><option>Aplicativos de campo</option><option>Outro serviço</option>
+  </select></label>
+  <label for="f-cid">Cidade ou região do imóvel<input id="f-cid"></label>
+  <label for="f-msg">Detalhes<textarea id="f-msg" placeholder="Tamanho da área, prazo, para que precisa"></textarea></label>
+  <a class="btn pt" id="f-send" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+ </form>
+</div></section>
+
+<footer id="rodape"></footer>
+<script src="assets/site.js"></script>
+<script>
+{
+const {wa}=window.__4d,$=i=>document.getElementById(i),C=['f-nome','f-serv','f-cid','f-msg'];
+const guarda=v=>{try{if(v)sessionStorage.setItem('contato4d',JSON.stringify(v));else return JSON.parse(sessionStorage.getItem('contato4d')||'[]')}catch{return[]}};
+(guarda()||[]).forEach((v,i)=>{if(v&&$(C[i]))$(C[i]).value=v});
+const monta=()=>{const [n,s,c,m]=C.map(i=>$(i).value.trim());$('f-send').href=wa(`Olá, 4D!${n?' Meu nome é '+n+'.':''} Preciso de: ${s}.${c?' Local: '+c+'.':''}${m?' '+m:''}`)};
+$('form').addEventListener('input',()=>{monta();guarda(C.map(i=>$(i).value))});
+$('form').addEventListener('submit',e=>e.preventDefault());
+monta();
+}
+</script>
+</body>
+</html>
