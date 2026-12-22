@@ -76,7 +76,7 @@ const CEN={
   return curvas(0)+s+marcos()+tx(X(0),Y(0)-4,'Imóvel do exemplo','gr')+tx(X(0),Y(0)+17,nf(HA)+' ha','md')},
  'projetos-obras'(){let s=agua()+divisa('cerca');
   const T=[],a=canto(PL),b=canto(PL,13);for(let i=0;i<4;i++){const j=(i+1)%4,n=i%2?9:16;for(let t=0;t<=n;t++){const f=t/n,e=t%2?.5:1,p=[a[i][0]+(a[j][0]-a[i][0])*f,a[i][1]+(a[j][1]-a[i][1])*f],q=[b[i][0]+(b[j][0]-b[i][0])*f,b[i][1]+(b[j][1]-b[i][1])*f];T.push(lin([p,[p[0]+(q[0]-p[0])*e,p[1]+(q[1]-p[1])*e]]))}}
-  s+=`<path class="talude" d="${T.join('')}"/><path class="plato" d="${lin(a,1)}"/>`+tx(X(PL.x),Y(PL.y)+(w<500?4:-2),'Platô','b')+(w<500?'':tx(X(PL.x),Y(PL.y)+15,'cota '+nf(PL.z),'pt md'));
+  s+=`<path class="talude" d="${T.join('')}"/><path class="plato" d="${lin(a,1)}"/>`+tx(X(PL.x),Y(PL.y)+(w<500?4:-2),'Plataforma','b')+(w<500?'':tx(X(PL.x),Y(PL.y)+15,'cota '+nf(PL.z),'pt md'));
   const bd=o=>{const L=[];for(let t=0;t<=EXT;t+=6)L.push(em(t,o));return L};
   s+=`<path class="rua" d="${lin([...bd(-6),...bd(6).reverse()],1)}"/>`+LOTES.map(l=>`<path class="lt" d="${lin(l,1)}"/>`).join('')+`<path class="eixo" d="${lin(RUA)}"/>`;
   let e='';for(let t=0;t<=EXT;t+=20){const g=t%100===0?11:7;e+=lin([em(t,-g),em(t,g)]);if(g===11&&t){const q=em(t,-22);s+=tx(X(q[0]),Y(q[1])+4,'E '+t/20,'b')}}
@@ -87,10 +87,10 @@ const CEN={
   [[-262,-118],[245,-70],[232,95],[-30,165],[-15,-28]].forEach(([x,y],n)=>{const a=X(x),b=Y(y);s+=`<g transform="translate(${a} ${b})"><circle r="8" fill="#fff"/><path d="M0 0V-8A8 8 0 0 1 8 0ZM0 0V8A8 8 0 0 1 -8 0Z" style="fill:#111"/><circle r="8" fill="none" stroke="#111"/></g>`+tx(a,b-14,'PC-'+(n+1),'b cl')});
   return s}};
 const FICHA={
- levantamentos:['Planta planialtimétrica',()=>[['Área',nf(HA)+' ha'],['Desnível',nf(DESN,1)+' m'],['Curvas de nível','a cada '+(w<500?2:1)+' m']]],
- regularizacao:['Planta de georreferenciamento',()=>[['Área',nf(HA)+' ha'],['Perímetro',nf(plen(P,true))+' m'],['Vértices',P.length+' marcos']]],
- 'projetos-obras':['Projeto de rua, lotes e platô',()=>[['Rua',`${nf(EXT,0)} m · ${LOTES.length} lotes`],['Corte',nf(PL.corte,0)+' m³'],['Aterro',nf(PL.aterro,0)+' m³']]],
- drone:['Ortofoto com drone',()=>[['Área',nf(HA)+' ha'],['Faixas de voo','8'],['Pontos de controle','5']]]};
+ levantamentos:['Levantamento planialtimétrico cadastral',()=>[['Área',nf(HA)+' ha'],['Desnível',nf(DESN,1)+' m'],['Equidistância',(w<500?2:1)+' m']]],
+ regularizacao:['Georreferenciamento de imóvel rural',()=>[['Área',nf(HA)+' ha'],['Perímetro',nf(plen(P,true))+' m'],['Vértices',P.length+' marcos']]],
+ 'projetos-obras':['Projeto geométrico e de terraplenagem',()=>[['Eixo projetado',nf(EXT,0)+' m'],['Corte',nf(PL.corte,0)+' m³'],['Aterro',nf(PL.aterro,0)+' m³']]],
+ drone:['Levantamento aerofotogramétrico',()=>[['Área',nf(HA)+' ha'],['Faixas de voo','8'],['Pontos de controle','5']]]};
 
 function desenha(){
  w=area.clientWidth;if(!w)return;h=Math.round(w*(w<500?.92:.7));k=Math.min((w-(w<500?84:124))/620,(h-70)/405);

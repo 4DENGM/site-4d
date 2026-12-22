@@ -54,15 +54,33 @@ ul,ol{margin:0;padding:0;list-style:none}
 .cena.ready canvas{opacity:1}
 .cena svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity 1.2s}
 .cena.ready svg{opacity:0}
-.cena::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,13,15,.94) 0,rgba(12,13,15,.72) 34%,rgba(12,13,15,0) 62%),linear-gradient(0deg,var(--bg) 0,rgba(12,13,15,0) 18%)}
+.cena::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,13,15,.96) 0,rgba(12,13,15,.8) 32%,rgba(12,13,15,0) 52%),linear-gradient(0deg,var(--bg) 0,rgba(12,13,15,0) 16%)}
 .capa .txt{position:relative;width:100%;max-width:1200px;margin:0 auto;display:grid;gap:24px;justify-items:start}
-.capa h1{max-width:12.5em}.capa .lead{max-width:30em;color:#d2d2cf}
+.capa h1{max-width:12.5em;font-size:clamp(36px,5vw,64px)}.capa .fino{max-width:30em}.capa .lead{max-width:30em;color:#d2d2cf}
 svg[data-curvas] path{fill:none;stroke-width:1;vector-effect:non-scaling-stroke}
 svg[data-curvas] .mi{stroke:rgba(255,255,255,.17)}svg[data-curvas] .ma{stroke:var(--or);opacity:.7}
-@media(max-width:760px){
- .capa{align-items:flex-end;padding-bottom:36px;min-height:560px}
- .cena::after{background:linear-gradient(0deg,var(--bg) 0,rgba(12,13,15,.92) 45%,rgba(12,13,15,.1) 78%)}
- .capa .txt{gap:18px}.capa .acoes,.capa .btn{width:100%}
+/* capa: as quatro dimensões do ponto */
+.dims{display:grid;grid-template-columns:repeat(4,auto);gap:0 26px;font-variant-numeric:tabular-nums}
+.dims li{--c:var(--or2);display:grid;gap:1px;min-width:104px;padding-top:12px;border-top:2px solid var(--c);transition:opacity .5s}
+.dims b{font-size:26px;line-height:1.1;font-weight:800;color:var(--c)}.dims span{font-size:13.5px;color:var(--mute)}.dims output{font-size:15.5px;font-weight:700;white-space:nowrap}
+.dims [data-d=x],.eixos .x{--c:#ff7d71}.dims [data-d=y],.eixos .y{--c:#7fd06a}.dims [data-d=z],.eixos .z{--c:#6dbaff}
+.dims.vivo li:not(.on){opacity:.6}
+.eixos{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s}.cena.ready .eixos{opacity:1}
+.eixos>*{position:absolute;left:0;top:0;white-space:nowrap}
+.eixos b{color:var(--c);font-size:19px;font-weight:800;line-height:1;margin:-10px 0 0 -6px;text-shadow:0 0 6px var(--bg),0 0 2px var(--bg)}
+.eixos span{margin:-34px 0 0 -14px;padding:5px 12px 5px 10px;border-radius:8px;background:rgba(12,13,15,.88);border:1px solid var(--line);font-size:14px;font-weight:700;line-height:1.4}
+.eixos span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:8px}
+@media(max-width:899px){
+ .capa{display:block;height:auto;min-height:0;padding:66px var(--lado) 40px}
+ .capa .cena{inset:66px 0 auto;height:clamp(250px,40svh,430px)}
+ .cena::after{background:linear-gradient(0deg,var(--bg) 0,rgba(12,13,15,0) 26%)}
+ .capa .txt{padding-top:calc(clamp(250px,40svh,430px) - 6px);gap:18px}
+ .dims{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px}
+}
+@media(max-width:620px){
+ .capa .acoes,.capa .btn{width:100%}
+ .dims{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+ .dims li{grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding-top:8px;min-width:0}.dims b{grid-row:span 2;min-width:28px}.dims span{font-size:13px;line-height:1.3}.dims output{font-size:14.5px;line-height:1.3}
 }
 
 /* título das páginas internas */
@@ -71,8 +89,6 @@ svg[data-curvas] .mi{stroke:rgba(255,255,255,.17)}svg[data-curvas] .ma{stroke:va
 .titulo .wrap{position:relative;display:grid;gap:18px;justify-items:start}
 
 /* inicial: prancha com os quatro serviços */
-.provas{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px;font-size:15px;font-weight:600;color:#d2d2cf}
-.provas li{display:flex;align-items:center;gap:10px}.provas li::before{content:"";width:9px;height:9px;border-radius:50%;border:2.5px solid var(--or)}
 .cab{display:grid;gap:16px;margin-bottom:clamp(28px,4vw,52px)}.cab .lead{max-width:40em}
 .srvs{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(28px,4vw,60px);align-items:start}
 #prancha{margin:0;background:#fff;border:1px solid #bdb9af;padding:10px;box-shadow:0 1px 2px rgba(40,34,24,.1),0 22px 50px -18px rgba(40,34,24,.32)}
@@ -113,7 +129,7 @@ svg[data-curvas] .mi{stroke:rgba(255,255,255,.17)}svg[data-curvas] .ma{stroke:va
 .srv .corpo{padding:0 0 16px}.srv .corpo>p:first-child{color:#3c3e42}.srv .recebe{margin-top:12px}.srv .seta{margin-top:6px}
 .js .srv:not(.on) .corpo{display:none}
 @media(max-width:1000px){.srvs{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){#prancha{padding:6px;margin:0 -8px}.area{aspect-ratio:1/.92}#prancha figcaption{grid-template-columns:minmax(0,1fr)}#pr-d{border-left:0;border-top:1px solid #bdb9af}#pr-d div{padding:10px}.ct{padding:12px}.area text{font-size:11px}.area .b{font-size:12px}.area .gr{font-size:14px}.provas{display:none}}
+@media(max-width:640px){#prancha{padding:6px;margin:0 -8px}.area{aspect-ratio:1/.92}#prancha figcaption{grid-template-columns:minmax(0,1fr)}#pr-d{border-left:0;border-top:1px solid #bdb9af}#pr-d div{padding:10px}.ct{padding:12px}.area text{font-size:11px}.area .b{font-size:12px}.area .gr{font-size:14px}}
 
 /* inicial: situações do cliente */
 .lado{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:clamp(32px,6vw,96px);align-items:start}

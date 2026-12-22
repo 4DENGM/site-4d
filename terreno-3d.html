@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terreno em 3D · 4D Engenharia e Agrimensura</title>
-<meta name="claude:search" content="Visita a um terreno 3D em camadas: relevo e curvas de nível, marcos GNSS, lotes, ortofoto de drone, projeto de estrada e platôs, e volumes de corte e aterro. O visitante rola para revelar cada camada ou explora em tela cheia. Dados demonstrativos.">
-<meta name="description" content="Visita a um terreno 3D em camadas: relevo e curvas de nível, marcos GNSS, lotes, ortofoto de drone, projeto de estrada e platôs, e volumes de corte e aterro. O visitante rola para revelar cada camada ou explora em tela cheia. Dados demonstrativos.">
+<meta name="claude:search" content="Visita a um terreno 3D em camadas: relevo e curvas de nível, marcos GNSS, lotes, aerofotogrametria, projeto geométrico e de terraplenagem, e volumes de corte e aterro. O visitante rola para revelar cada camada ou explora em tela cheia. Dados demonstrativos.">
+<meta name="description" content="Visita a um terreno 3D em camadas: relevo e curvas de nível, marcos GNSS, lotes, aerofotogrametria, projeto geométrico e de terraplenagem, e volumes de corte e aterro. O visitante rola para revelar cada camada ou explora em tela cheia. Dados demonstrativos.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0c0d0f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=2">
+<link rel="stylesheet" href="assets/site.css?v=3">
 <link rel="stylesheet" href="assets/terreno.css">
 </head>
 <body>
@@ -61,25 +61,25 @@
    <div class="box">
     <p class="tag"><i style="--c:#d9c7a0"></i>Lotes e divisas</p>
     <h2>Cadastral, desmembramento e unificação</h2>
-    <p>Divisas, áreas e confrontações conferidas em campo e comparadas com a matrícula. Na quadra sobre o platô terraplenado, o lote L03 é desmembrado, L07 e L08 viram um só e L05 tem a área retificada.</p>
-    <p class="fine">Toque em “Quadra 07 · ver platô” para ver a maquete subir, com corte, aterro e locação dos lotes.</p>
+    <p>Divisas, áreas e confrontações conferidas em campo e comparadas com a matrícula. Na quadra sobre a plataforma de terraplenagem, o lote L03 é desmembrado, L07 e L08 viram um só e L05 tem a área retificada.</p>
+    <p class="fine">Toque em “Quadra 07 · ver plataforma” para ver a maquete subir, com corte, aterro e locação dos lotes.</p>
    </div>
   </article>
 
   <article class="step" data-step="4">
    <div class="box">
-    <p class="tag"><i style="--c:#9db36b"></i>Drone e ortofoto</p>
-    <h2>Drone: imagens atualizadas da área</h2>
-    <p>Voo em faixas, com 80% de sobreposição entre fotos e pontos de controle no solo. O resultado é uma ortofoto atual e um modelo 3D do terreno.</p>
+    <p class="tag"><i style="--c:#9db36b"></i>Aerofotogrametria</p>
+    <h2>Levantamento aerofotogramétrico</h2>
+    <p>Voo com drone (RPA) em faixas, com 80% de sobreposição entre fotos e pontos de controle em solo. O resultado é o ortomosaico georreferenciado e o modelo digital do terreno.</p>
    </div>
   </article>
 
   <article class="step" data-step="5">
    <div class="box">
     <p class="tag"><i style="--c:#c9c3b8"></i>Projeto e locação</p>
-    <h2>Projetos de estradas, platôs e locação de obras</h2>
-    <p>Sobre o levantamento entram o eixo da estrada estaqueado a cada 20 m, o greide, os taludes e os platôs. Depois a equipe marca tudo em campo.</p>
-    <p class="fine">Toque em um platô para ver a terraplenagem e a locação passo a passo.</p>
+    <h2>Projeto geométrico, terraplenagem e locação</h2>
+    <p>Sobre o levantamento entram o eixo da estrada estaqueado a cada 20 m, o greide, os taludes e as plataformas de terraplenagem. Depois a equipe faz a locação topográfica em campo.</p>
+    <p class="fine">Toque em uma plataforma para ver a terraplenagem e a locação passo a passo.</p>
    </div>
   </article>
 
@@ -104,21 +104,21 @@
 </section>
 
 <aside class="card" id="card" hidden aria-live="polite"></aside>
-<aside class="det" id="det" hidden aria-label="Maquete do platô">
- <div class="c"><div class="dh"><div><p class="k" id="det-k">Platô do loteamento</p><h3 id="det-t">Quadra 07</h3></div><button class="x" type="button" id="det-x" aria-label="Fechar maquete">×</button></div><p class="cap" id="det-cap"></p></div>
+<aside class="det" id="det" hidden aria-label="Maquete da plataforma de terraplenagem">
+ <div class="c"><div class="dh"><div><p class="k" id="det-k">Plataforma do loteamento</p><h3 id="det-t">Quadra 07</h3></div><button class="x" type="button" id="det-x" aria-label="Fechar maquete">×</button></div><p class="cap" id="det-cap"></p></div>
  <div class="c"><div class="st4" id="det-s"><button type="button" data-s="0"><small>01</small>Terreno</button><button type="button" data-s="1"><small>02</small>Corte</button><button type="button" data-s="2"><small>03</small>Aterro</button><button type="button" data-s="3"><small>04</small>Locação</button></div>
   <div class="pl"><button type="button" class="play" id="det-p">↻ Reproduzir</button><input type="range" id="det-r" min="0" max="400" value="0" aria-label="Linha do tempo da obra"></div></div>
  <div class="c"><p class="ch">Dados da etapa <span id="det-sn">Terreno natural</span></p><div class="stats" id="det-n" aria-live="polite"></div></div>
  <div class="c" id="det-tbc" hidden><p class="ch">Nota de serviço · locação <span>sistema local fictício</span></p><div class="tb"><table id="det-tb"><thead><tr><th>Vértice</th><th>E (m)</th><th>N (m)</th><th>Cota (m)</th></tr></thead><tbody></tbody></table></div><p class="k">Toque num vértice para destacá-lo na maquete.</p></div>
  <div class="c"><p class="ch">Seção A–A</p><svg class="prof" id="det-prof" viewBox="0 0 320 140" role="img" aria-label="Seção transversal A–A: terreno natural, projeto, corte e aterro"></svg>
   <div class="plg"><span><i class="n"></i>Natural</span><span><i class="p"></i>Projeto</span><span><i class="c"></i>Corte</span><span><i class="f"></i>Aterro</span></div></div>
- <div class="c leg"><div><i class="pq"></i>Piquete: ponto exato do vértice, com prego</div><div><i class="es"></i>Estaca testemunha: identifica o vértice ao lado</div><div><i class="lz"></i>Estação total: mede ângulo e distância a partir do marco</div><a class="btn or" id="det-wa" target="_blank" rel="noopener" href="contato.html">Pedir orçamento de terraplenagem e locação</a></div>
+ <div class="c leg"><div><i class="pq"></i>Piquete: ponto exato do vértice, com prego</div><div><i class="es"></i>Estaca testemunha: identifica o vértice ao lado</div><div><i class="lz"></i>Estação total: mede ângulo e distância a partir do marco</div><a class="btn or" id="det-wa" target="_blank" rel="noopener" href="contato.html">Solicitar orçamento de terraplenagem e locação</a></div>
 </aside>
 
 <footer id="rodape"></footer>
-<script src="assets/site.js?v=2"></script>
+<script src="assets/site.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="assets/terreno.js"></script>
+<script src="assets/terreno.js?v=3"></script>
 </body>
 </html>

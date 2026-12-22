@@ -21,14 +21,14 @@ function init(){
  let G=ROAD.map(p=>eH(p[0],p[1]));
  for(let k=0;k<4;k++)G=G.map((_,i)=>{let s=0,c=0;for(let j=i-8;j<=i+8;j++)if(j>=0&&j<G.length){s+=G[j];c++}return s/c});
  const gAt=s=>{let i=0;while(i<RS.length-2&&RS[i+1]<s)i++;const t=Math.max(0,Math.min(1,(s-RS[i])/((RS[i+1]-RS[i])||1)));return G[i]+(G[i+1]-G[i])*t};
- const PADS=[{n:'Platô A',x:50,z:42,w:26,d:16},{n:'Platô B',x:16,z:56,w:18,d:13}];
+ const PADS=[{n:'Plataforma A',x:50,z:42,w:26,d:16},{n:'Plataforma B',x:16,z:56,w:18,d:13}];
  PADS.forEach(p=>{let s=0,c=0;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){s+=eH(p.x+i*p.w/6,p.z+j*p.d/6);c++}p.e=Math.round(s/c*2)/2});
  const RW=1.4,slope=(e,g,d)=>e>g?Math.min(e,g+d/1.5):Math.max(e,g-d/2);
  const MARC=[[-66,-58],[-8,-70],[48,-64],[70,-12],[68,48],[28,68],[-40,64],[-70,12]];
  const QX0=-58,QZ0=-33,QZ1=-13,ZM=-23;
  const lotPoly=(r,c)=>{const x0=QX0+c*6,x1=x0+6,z0=r?ZM:QZ0,z1=r?QZ1:ZM;return[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]};
  const L05=[[QX0+24,-33],[QX0+29.2,-32.3],[QX0+29.6,-23.3],[QX0+24,-23]];
- const LPAD={n:'Platô do loteamento',x:QX0+15,z:(QZ0+QZ1)/2,w:34,d:24};
+ const LPAD={n:'Plataforma do loteamento',x:QX0+15,z:(QZ0+QZ1)/2,w:34,d:24};
  {let s=0,c=0;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){s+=eH(LPAD.x+i*LPAD.w/6,LPAD.z+j*LPAD.d/6);c++}LPAD.e=Math.round(s/c*2)/2}
  const geo=new THREE.PlaneGeometry(S,S,N,N);geo.rotateX(-Math.PI/2);
  const pa=geo.attributes.position,cnt=pa.count;
@@ -167,7 +167,7 @@ col=mix(col,uBg,smoothstep(72.0,99.0,max(abs(vXZ.x),abs(vXZ.y))));gl_FragColor=v
   pk.forEach(([x,z])=>{const y=yL(x,z);Gp.lotes.add(line([V3(x,y,z),V3(x,y+.9,z)],0xf07a2a,.9))});
   let lc=0,lf=0;for(let k=0;k<cnt;k++){const df=H[k]-DL[k];if(df>0)lc+=df;else lf-=df}lc*=(st*M)**2;lf*=(st*M)**2;
   const a=6*10*M*M,a5=shoe(L05)*M*M;
-  hs('lotes','Quadra 07 · ver platô',QX0+15,QZ1+1.5,{fn:()=>openPad(LPAD,true),n:'Quadra 07 sobre platô',d:[['Lotes','10'],['Área da quadra',nf(30*20*M*M)+' m²'],['Lote padrão','30 × 50 m'],['Cota do platô',nf(LPAD.e)+' m'],['Terraplenagem','corte '+nf(Math.round(lc/10)*10,0)+' m³ · aterro '+nf(Math.round(lf/10)*10,0)+' m³']]},1);
+  hs('lotes','Quadra 07 · ver plataforma',QX0+15,QZ1+1.5,{fn:()=>openPad(LPAD,true),n:'Quadra 07 sobre plataforma',d:[['Lotes','10'],['Área da quadra',nf(30*20*M*M)+' m²'],['Lote padrão','30 × 50 m'],['Cota da plataforma',nf(LPAD.e)+' m'],['Terraplenagem','corte '+nf(Math.round(lc/10)*10,0)+' m³ · aterro '+nf(Math.round(lf/10)*10,0)+' m³']]},1);
   hs('lotes','L03',QX0+15,QZ0+5,{n:'L03 · desmembramento',d:[['Área original',nf(a)+' m²'],['L03-A',nf(a/2)+' m²'],['L03-B',nf(a/2)+' m²'],['Testada de cada parte','15,00 m']]},1);
   hs('lotes','L05',QX0+26.8,-28,{n:'L05 · retificação de área',d:[['Área na matrícula',nf(a)+' m²'],['Área medida',nf(a5)+' m²'],['Diferença',nf(a5-a)+' m²'],['Situação','Divisa existente em campo']]},1);
   hs('lotes','L07 + L08',QX0+12,ZM+5,{n:'L07 + L08 · unificação',d:[['L07',nf(a)+' m²'],['L08',nf(a)+' m²'],['Lote unificado',nf(2*a)+' m²'],['Testada','60,00 m']]},1)}
@@ -242,7 +242,7 @@ col=mix(col,uBg,smoothstep(72.0,99.0,max(abs(vXZ.x),abs(vXZ.y))));gl_FragColor=v
 
  /* card */
  function openCard(layer,c){const sv=SERV[layer];
-  card.innerHTML=`<button class="x" type="button" aria-label="Fechar">×</button><p class="tag"><i style="--c:${LC[layer]}"></i>${esc(LN[layer])}</p><h3>${esc(c.n)}</h3><dl>${c.d.map(r=>`<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl><h4>${esc(sv.t)}</h4><p>${esc(sv.o)}</p><p><b>Para que serve:</b> ${esc(sv.s)}</p><p class="fine" style="margin-bottom:6px">O que você recebe</p><ul class="ent">${sv.e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><a class="btn or" target="_blank" rel="noopener" href="${esc(wa('Olá, 4D! Gostaria de um orçamento de '+sv.t.toLowerCase()+'.'))}">Pedir orçamento no WhatsApp</a><p class="fine">Dados demonstrativos · coordenadas em sistema local fictício.</p>`;
+  card.innerHTML=`<button class="x" type="button" aria-label="Fechar">×</button><p class="tag"><i style="--c:${LC[layer]}"></i>${esc(LN[layer])}</p><h3>${esc(c.n)}</h3><dl>${c.d.map(r=>`<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl><h4>${esc(sv.t)}</h4><p>${esc(sv.o)}</p><p><b>Para que serve:</b> ${esc(sv.s)}</p><p class="fine" style="margin-bottom:6px">Produtos</p><ul class="ent">${sv.e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><a class="btn or" target="_blank" rel="noopener" href="${esc(wa('Olá, 4D! Gostaria de um orçamento de '+sv.t.toLowerCase()+'.'))}">Solicitar orçamento no WhatsApp</a><p class="fine">Dados demonstrativos · coordenadas em sistema local fictício.</p>`;
   card.hidden=false;card.querySelector('.x').addEventListener('click',()=>card.hidden=true);card.querySelector('.x').focus({preventScroll:true})}
 
  /* camadas */
@@ -262,7 +262,7 @@ col=mix(col,uBg,smoothstep(72.0,99.0,max(abs(vXZ.x),abs(vXZ.y))));gl_FragColor=v
  let VW=1,VH=1;
  function resize(){const w=stage.clientWidth,h=stage.clientHeight;VW=w;VH=h;renderer.setSize(w,h,false);camera.aspect=w/h;
   if(document.body.classList.contains('detail')){if(w>=900)camera.setViewOffset(w,h,w*.17,0,w,h);else camera.setViewOffset(w,h,0,h*.25,w,h)}
-  else if(document.body.classList.contains('free'))camera.clearViewOffset();else if(w>=900)camera.setViewOffset(w,h,-w*.17,0,w,h);else camera.setViewOffset(w,h,0,h*.17,w,h);camera.updateProjectionMatrix()}
+  else if(document.body.classList.contains('free'))camera.clearViewOffset();else if(w>=900)camera.setViewOffset(w,h,-w*(CAPA?.22:.17),0,w,h);else if(CAPA)camera.clearViewOffset();else camera.setViewOffset(w,h,0,h*.17,w,h);camera.updateProjectionMatrix()}
  new ResizeObserver(resize).observe(stage);resize();
 
  /* modo explorar */
@@ -283,7 +283,7 @@ col=mix(col,uBg,smoothstep(72.0,99.0,max(abs(vXZ.x),abs(vXZ.y))));gl_FragColor=v
   canvas.addEventListener('pointermove',e=>{const t=performance.now();if(t<due)return;due=t+70;const r=canvas.getBoundingClientRect();nd.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc.setFromCamera(nd,camera);const h=rc.intersectObject(terrain)[0];
    if(h&&Math.abs(h.point.x)<90&&Math.abs(h.point.z)<90)ro.innerHTML=`E <b>${fmtE(h.point.x)}</b> · N <b>${fmtN(h.point.z)}</b> · Cota <b>${nf(smp(H,h.point.x,h.point.z))} m</b><br>Dados demonstrativos · sistema local fictício`})}
 
- /* ---------- maquete do platô: sobe, mostra corte/aterro, terraplena e loca ---------- */
+ /* ---------- maquete da plataforma: sobe, mostra corte/aterro, terraplena e loca ---------- */
  vis.det=0;
  const LIFT=14,DT={open:false,closing:false,lift:0,liftT:0,t:0,tt:0,spd:.45,auto:false,grp:null,lbl:[]};
  const det=$('#det'),dS=$('#det-s'),dR=$('#det-r');
@@ -415,19 +415,19 @@ gl_FragColor=vec4(vec3(1.0,0.56,0.22)*sh,uGhost*(0.3+0.3*(1.0-n.y)));}`});
   buildBlock(p,lots);Object.assign(DT,{open:true,closing:false,p,lots,lift:0,liftT:1,t:0,tt:0,auto:true,userCam:false,sel:-1,stg:-1,stgInit:false,vc:-1,vf:-1,vn:-1,lpr:-1});
   U.uHole.value.set(...DT.rect);on.clear();sync();
   document.body.classList.add('free','detail');controls.enableZoom=controls.enablePan=true;$('#freeBtn').textContent='Sair';resize();
-  $('#det-k').textContent=lots?'Platô do loteamento · exemplo':'Platô de projeto · exemplo';$('#det-t').textContent=lots?'Quadra 07':p.n;
+  $('#det-k').textContent=lots?'Plataforma do loteamento · exemplo':'Plataforma de projeto · exemplo';$('#det-t').textContent=lots?'Quadra 07':p.n;
   const I=DT.info,bal=Math.round(DT.cut/10)*10-Math.round(DT.fil/10)*10,trips=Math.ceil(Math.abs(bal)/12);
   DT.stats=[
    [['Área do modelo',nf(I.area/1e4,2)+' ha'],['Desnível',nf(I.maxH-I.minH,1)+' m'],['Declividade média',nf(I.slope,1)+' %'],['Camadas do modelo',DT.Ls===1?'1,0 m':'0,5 m']],
    [['Volume de corte','0 m³','dn-c'],['Altura máx. de corte',nf(I.mxC,2)+' m'],['Área de corte',nf(Math.round(I.aC/10)*10,0)+' m²'],['Talude de corte','1 : 1,5']],
    [['Volume de aterro','0 m³','dn-f'],['Altura máx. de aterro',nf(I.mxF,2)+' m'],['Camadas compactadas',Math.max(1,Math.ceil(I.mxF/.5))+' × 0,5 m'],['Balanço',(bal>=0?'Sobra ':'Falta ')+nf(Math.abs(bal),0)+' m³','',`≈ ${trips} viagens de caminhão de 12 m³`]],
-   [[lots?'Lotes':'Área do platô',lots?DT.LOTS.length+' × '+nf(DT.LOTS[0].a,0)+' m²':nf(p.w*p.d*M*M,0)+' m²'],['Vértices locados','0 de '+DT.nV,'dn-v'],[lots?'Divisas':'Perímetro',nf(DT.per,0)+' m'],['Cota do platô',nf(p.e,2)+' m']]];
+   [[lots?'Lotes':'Área da plataforma',lots?DT.LOTS.length+' × '+nf(DT.LOTS[0].a,0)+' m²':nf(p.w*p.d*M*M,0)+' m²'],['Vértices locados','0 de '+DT.nV,'dn-v'],[lots?'Divisas':'Perímetro',nf(DT.per,0)+' m'],['Cota da plataforma',nf(p.e,2)+' m']]];
   $('#det-tb tbody').innerHTML=DT.VX.map(([x,z],i)=>`<tr data-v="${i}" tabindex="0"><td>V${String(i+1).padStart(2,'0')}</td><td>${fmtE(x)}</td><td>${fmtN(z)}</td><td>${nf(p.e,2)}</td></tr>`).join('');
-  $('#det-wa').href=wa('Olá, 4D! Gostaria de um orçamento de terraplenagem e locação de '+(lots?'lotes':'platô')+'.');
+  $('#det-wa').href=wa('Olá, 4D! Gostaria de um orçamento de terraplenagem e locação de '+(lots?'lotes':'plataforma')+'.');
   DT.caps=[`Terreno natural do levantamento, montado em camadas de ${DT.Ls===1?'1 m':'0,5 m'}. As bordas laranja são as curvas mestras, a cada 5 m. O plano tracejado marca a seção A–A do gráfico.`,
    `Corte: tudo o que está acima do projeto sai em camadas, de cima para baixo. O volume retirado fica em laranja translúcido; o talude de corte fica 1:1,5.`,
    `Aterro: o material volta em camadas de 0,5 m, compactadas uma a uma (azul), até a cota ${nf(p.e)} m. Talude de aterro 1:2.`,
-   lots?`Locação: a estação total, sobre um marco, aponta cada vértice. A equipe crava o piquete no ponto exato e a estaca testemunha ao lado; depois estica as divisas dos ${DT.LOTS.length} lotes.`:`Locação: a estação total, sobre um marco, aponta os 4 cantos do platô. Em cada um, piquete no ponto exato e estaca testemunha ao lado.`];
+   lots?`Locação: a estação total, sobre um marco, aponta cada vértice. A equipe crava o piquete no ponto exato e a estaca testemunha ao lado; depois estica as divisas dos ${DT.LOTS.length} lotes.`:`Locação: a estação total, sobre um marco, aponta os 4 cantos da plataforma. Em cada um, piquete no ponto exato e estaca testemunha ao lado.`];
   profInit();det.hidden=false;det.scrollTop=0;flyTo(stageView(0))}
  function stageView(i){const p=DT.p,cy=Y(p.e)+LIFT-2.5,s=Math.max(DT.W,DT.Dd)*(camera.aspect<.9?1.7:camera.aspect<1.2?1.3:1.04),V=[[32,33,1.45],[62,24,1.22],[-32,28,1.25],[-8,44,1.1]][i],th=V[0]*Math.PI/180,ph=V[1]*Math.PI/180,d=s*V[2],oz=i===3?p.d*.15:0;
   return {t:V3(p.x,cy,p.z+oz),p:V3(p.x+d*Math.sin(th)*Math.cos(ph),cy+d*Math.sin(ph),p.z+oz+d*Math.cos(th)*Math.cos(ph))}}
@@ -494,9 +494,10 @@ gl_FragColor=vec4(vec3(1.0,0.56,0.22)*sh,uGhost*(0.3+0.3*(1.0-n.y)));}`});
  let last=performance.now(),T=0,first=true;
  if(CAPA)controls.enabled=false;
  setStep(0,true);
+ const HOOK=CAPA&&window.__capa?window.__capa({THREE,scene,camera,controls,near,RIVER,ROAD,PADS,small:innerWidth<900,reduce,alt:(x,z)=>smp(D,x,z),yS:yD,box:()=>[VW,VH]}):null;
  function frame(now){requestAnimationFrame(frame);if((!active&&!first)||document.hidden){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   LAYERS.forEach(l=>{vis[l.id]+=((on.has(l.id)?1:0)-vis[l.id])*Math.min(1,dt*(reduce?60:4))});
-  const sm=x=>x*x*(3-2*x);U.uContour.value=vis.relevo;U.uOrtho.value=vis.drone;U.uProj.value=sm(vis.projeto);U.uLot.value=sm(vis.lotes);U.uVol.value=vis.volumes;
+  const sm=x=>x*x*(3-2*x);U.uContour.value=vis.relevo*(CAPA?.42:1);U.uOrtho.value=vis.drone;U.uProj.value=sm(vis.projeto);U.uLot.value=sm(vis.lotes);U.uVol.value=vis.volumes;
   ['gnss','lotes','drone','projeto'].forEach(k=>setOp(Gp[k],vis[k]));
   if(vis.gnss>.01){const k=(T*.55)%1;pulse.scale.setScalar(1+k*7);pulse.material.opacity=(1-k)*vis.gnss;
    along(per,perL,T*(reduce?0:4),rover.position);rover.position.y+=0;const ra=radio.geometry.attributes.position;ra.setXYZ(1,rover.position.x,rover.position.y+2.6,rover.position.z);ra.needsUpdate=true;radio.computeLineDistances()}
@@ -506,7 +507,7 @@ gl_FragColor=vec4(vec3(1.0,0.56,0.22)*sh,uGhost*(0.3+0.3*(1.0-n.y)));}`});
   updPad(dt);
   if(fl){let k=Math.min(1,(now-fl.t0)/fl.d);const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;camera.position.lerpVectors(fl.fp,fl.v.p,e);controls.target.lerpVectors(fl.ft,fl.v.t,e);if(k>=1)fl=null}
   controls.autoRotate=DT.open?(!DT.userCam&&!fl&&!reduce&&DT.lift>.9):(cur===0&&!moved&&!fl&&!reduce&&!document.body.classList.contains('free'));controls.autoRotateSpeed=DT.open?.2:.35;
-  controls.update();renderer.render(scene,camera);if(!CAPA)place();
+  if(HOOK)HOOK(dt);else controls.update();renderer.render(scene,camera);if(!CAPA)place();
   if(first){first=false;stage.classList.add('ready')}}
  requestAnimationFrame(frame);
 }

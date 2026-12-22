@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>4D Engenharia e Agrimensura</title>
-<meta name="claude:search" content="Site de uma empresa de topografia e agrimensura em Campo Grande, MS. A página inicial abre com um terreno 3D e mostra uma prancha técnica do mesmo terreno em quatro serviços: levantamento, regularização, projeto e drone. Leva a serviços, projetos, aplicativos e contato. Visual escuro com laranja e papel de planta.">
-<meta name="description" content="Topografia, georreferenciamento SIGEF/INCRA, regularização de imóveis, projetos de estradas e loteamentos, terraplenagem e drone em Campo Grande – MS.">
+<title>4D Engenharia e Agrimensura · Agrimensura na 4ª Dimensão</title>
+<meta name="claude:search" content="Site de uma empresa de topografia e agrimensura em Campo Grande, MS. A página inicial, "Agrimensura na 4ª Dimensão", abre com um terreno 3D em que X, Y e Z posicionam um ponto e a IA classifica o entorno. Mostra também uma prancha técnica do mesmo imóvel em quatro serviços. Leva a serviços, projetos, aplicativos e contato. Visual escuro com laranja e papel de planta.">
+<meta name="description" content="Topografia, georreferenciamento SIGEF/INCRA, regularização de imóveis, projeto geométrico, terraplenagem, locação e aerofotogrametria em Campo Grande – MS.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="4D Engenharia e Agrimensura">
-<meta property="og:description" content="Topografia, georreferenciamento SIGEF/INCRA, regularização de imóveis, projetos de estradas e loteamentos, terraplenagem e drone em Campo Grande – MS.">
+<meta property="og:description" content="Topografia, georreferenciamento SIGEF/INCRA, regularização de imóveis, projeto geométrico, terraplenagem, locação e aerofotogrametria em Campo Grande – MS.">
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0c0d0f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=2">
+<link rel="stylesheet" href="assets/site.css?v=3">
 </head>
 <body data-terreno="capa">
 <header id="topo"></header>
@@ -24,43 +24,49 @@
 <section class="capa">
  <div class="cena" id="stage"><svg data-curvas="5"></svg><canvas id="c" aria-hidden="true"></canvas></div>
  <div class="txt">
-  <h1>Topografia e georreferenciamento em Campo Grande – MS</h1>
-  <p class="lead">Medimos o terreno, regularizamos o imóvel, projetamos e marcamos a obra no lugar certo.</p>
+  <h1>Agrimensura na 4ª&nbsp;Dimensão</h1>
+  <p class="lead">X, Y e Z definem a posição de cada ponto. A inteligência artificial ajuda a interpretar o que existe nele.</p>
+  <ul class="dims" aria-label="As quatro dimensões de um ponto, com valores demonstrativos">
+   <li data-d="x"><b>X</b><span>Leste</span><output aria-live="off">750.040,00 m</output></li>
+   <li data-d="y"><b>Y</b><span>Norte</span><output aria-live="off">7.729.810,00 m</output></li>
+   <li data-d="z"><b>Z</b><span>Altitude</span><output aria-live="off">524,36 m</output></li>
+   <li data-d="ia"><b>IA</b><span>Interpretação</span><output aria-live="off">Vegetação</output></li>
+  </ul>
   <div class="acoes">
-   <a class="btn or" data-wa="Olá, 4D! Gostaria de um orçamento.">Pedir orçamento</a>
+   <a class="btn or" data-wa="Olá, 4D! Gostaria de um orçamento.">Solicitar orçamento</a>
    <a class="btn" href="terreno-3d.html">Ver o terreno em 3D</a>
   </div>
-  <ul class="provas"><li>Áreas urbanas e rurais</li><li>GNSS, estação total e drone</li><li>Plantas e memoriais com ART</li></ul>
+  <p class="fino">Topografia, georreferenciamento e projetos em Campo Grande – MS. Coordenadas demonstrativas.</p>
  </div>
 </section>
 
 <section class="faixa papel" id="servicos">
  <div class="wrap">
-  <div class="cab"><h2>O mesmo terreno, quatro trabalhos</h2><p class="lead">Escolha um serviço e veja o que a 4D entrega, do levantamento em campo à aprovação no cartório, no INCRA ou na prefeitura.</p></div>
+  <div class="cab"><h2>Serviços técnicos</h2><p class="lead">O mesmo imóvel em quatro especialidades. Escolha uma e veja a peça técnica que a 4D entrega.</p></div>
   <div class="srvs">
    <figure id="prancha">
     <div class="area"><canvas aria-hidden="true"></canvas><svg role="img" aria-label="Planta de um terreno fictício"></svg></div>
     <figcaption>
-     <div class="ct"><span class="logo" data-simbolo></span><p><b id="pr-t">Planta planialtimétrica</b><span>SIRGAS 2000 / UTM 21S · exemplo com dados fictícios</span></p></div>
+     <div class="ct"><span class="logo" data-simbolo></span><p><b id="pr-t">Levantamento planialtimétrico cadastral</b><span>SIRGAS 2000 / UTM 21S · exemplo com dados fictícios</span></p></div>
      <dl id="pr-d"></dl>
     </figcaption>
    </figure>
    <div class="itens">
    <div class="srv on" data-id="levantamentos">
-    <h3><button type="button" aria-expanded="true" aria-controls="s-levantamentos">Levantamentos</button></h3>
-    <div class="corpo" id="s-levantamentos"><p>O terreno medido em planta e em altitude, com divisas, construções, cercas, córregos e curvas de nível. É a base de qualquer projeto.</p><p class="recebe"><b>Você recebe:</b> planta em DWG e PDF, modelo digital do terreno, perfis e seções.</p><a class="seta" href="servicos.html#levantamentos">Ver detalhes</a></div>
+    <h3><button type="button" aria-expanded="true" aria-controls="s-levantamentos">Levantamentos topográficos e cadastrais</button></h3>
+    <div class="corpo" id="s-levantamentos"><p>Levantamento planialtimétrico cadastral de divisas, edificações, cursos d’água, vegetação e curvas de nível, base para estudos e projetos.</p><p class="recebe"><b>Produtos:</b> planta topográfica em DWG e PDF, modelo digital do terreno (MDT), perfis e seções transversais.</p><a class="seta" href="servicos.html#levantamentos">Ver detalhes</a></div>
    </div>
    <div class="srv" data-id="regularizacao">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-regularizacao">Regularização de imóveis</button></h3>
-    <div class="corpo" id="s-regularizacao"><p>Georreferenciamento SIGEF/INCRA, desmembramento, unificação, retificação de área e usucapião, com as divisas conferidas em campo.</p><p class="recebe"><b>Você recebe:</b> planta, memorial descritivo, planilha ODS e documentos para o cartório.</p><a class="seta" href="servicos.html#regularizacao">Ver detalhes</a></div>
+    <h3><button type="button" aria-expanded="false" aria-controls="s-regularizacao">Georreferenciamento e regularização de imóveis</button></h3>
+    <div class="corpo" id="s-regularizacao"><p>Georreferenciamento e certificação no SIGEF/INCRA, desmembramento, unificação, retificação de área e peças técnicas para usucapião.</p><p class="recebe"><b>Produtos:</b> planta, memorial descritivo, planilha ODS e documentação para o registro de imóveis.</p><a class="seta" href="servicos.html#regularizacao">Ver detalhes</a></div>
    </div>
    <div class="srv" data-id="projetos-obras">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-projetos-obras">Projetos e obras</button></h3>
-    <div class="corpo" id="s-projetos-obras"><p>Estradas, loteamentos, platôs e locação, com o volume de terra calculado antes de a máquina entrar.</p><p class="recebe"><b>Você recebe:</b> planta, perfil, seções, notas de serviço e relatório de volumes.</p><a class="seta" href="servicos.html#projetos-obras">Ver detalhes</a></div>
+    <h3><button type="button" aria-expanded="false" aria-controls="s-projetos-obras">Projetos de infraestrutura e locação de obras</button></h3>
+    <div class="corpo" id="s-projetos-obras"><p>Projeto geométrico, projeto de terraplenagem, parcelamento do solo e locação topográfica, com cálculo dos volumes de corte e aterro.</p><p class="recebe"><b>Produtos:</b> planta, perfil longitudinal, seções transversais, notas de serviço e memória de cálculo de volumes.</p><a class="seta" href="servicos.html#projetos-obras">Ver detalhes</a></div>
    </div>
    <div class="srv" data-id="drone">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-drone">Drone e geotecnologia</button></h3>
-    <div class="corpo" id="s-drone"><p>Imagens atualizadas e medidas de grandes áreas, com pontos de controle no solo.</p><p class="recebe"><b>Você recebe:</b> ortofoto, modelos digitais, nuvem de pontos e mapas em KMZ.</p><a class="seta" href="servicos.html#drone">Ver detalhes</a></div>
+    <h3><button type="button" aria-expanded="false" aria-controls="s-drone">Aerofotogrametria e geoprocessamento</button></h3>
+    <div class="corpo" id="s-drone"><p>Levantamento aerofotogramétrico com drone (RPA) e pontos de controle em solo, para mapeamento de grandes áreas.</p><p class="recebe"><b>Produtos:</b> ortomosaico georreferenciado, MDT, MDS, nuvem de pontos e arquivos SHP e KMZ.</p><a class="seta" href="servicos.html#drone">Ver detalhes</a></div>
    </div>
    </div>
   </div>
@@ -70,29 +76,29 @@
 <section class="faixa">
  <div class="wrap lado">
   <div>
-   <h2>Qual é o seu caso?</h2>
-   <p class="lead">Não precisa saber o nome técnico. Toque na situação mais parecida e o WhatsApp abre com o assunto pronto.</p>
-   <a class="seta" href="contato.html">Meu caso é outro</a>
+   <h2>Serviço por finalidade</h2>
+   <p class="lead">Escolha pela sua necessidade. O WhatsApp abre com o assunto preenchido.</p>
+   <a class="seta" href="contato.html">Outra finalidade</a>
   </div>
   <ul class="casos">
-   <li><a data-wa="Olá, 4D! Vou vender, financiar ou registrar uma área rural. Podem me ajudar?"><b>Vou vender, financiar ou registrar uma área rural</b><span>Georreferenciamento e certificação no SIGEF/INCRA</span></a></li>
-   <li><a data-wa="Olá, 4D! Quero dividir ou juntar terrenos. Podem me ajudar?"><b>Quero dividir ou juntar terrenos</b><span>Desmembramento ou unificação</span></a></li>
-   <li><a data-wa="Olá, 4D! A área da matrícula não bate com o terreno. Podem me ajudar?"><b>A área da matrícula não bate com o terreno</b><span>Retificação de área</span></a></li>
-   <li><a data-wa="Olá, 4D! Vou construir ou lotear. Podem me ajudar?"><b>Vou construir ou lotear</b><span>Levantamento planialtimétrico e projeto</span></a></li>
-   <li><a data-wa="Olá, 4D! Vou abrir ou melhorar uma estrada. Podem me ajudar?"><b>Vou abrir ou melhorar uma estrada</b><span>Projeto geométrico e locação</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso saber quanto cortar ou aterrar. Podem me ajudar?"><b>Preciso saber quanto cortar ou aterrar</b><span>Cálculo de volumes de terraplenagem</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de georreferenciamento de imóvel rural. Podem me ajudar?"><b>Georreferenciamento de imóvel rural</b><span>Para vender, financiar ou registrar uma área rural</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de desmembramento ou unificação de imóvel. Podem me ajudar?"><b>Desmembramento ou unificação</b><span>Para dividir um imóvel ou juntar matrículas</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de retificação de área. Podem me ajudar?"><b>Retificação de área</b><span>Quando a área da matrícula não confere com o terreno</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de levantamento planialtimétrico cadastral. Podem me ajudar?"><b>Levantamento planialtimétrico cadastral</b><span>Para construir, lotear ou aprovar um projeto</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de projeto geométrico de estrada. Podem me ajudar?"><b>Projeto geométrico de estradas e vias</b><span>Para implantar ou melhorar uma estrada</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de projeto de terraplenagem. Podem me ajudar?"><b>Projeto de terraplenagem</b><span>Para definir cotas e volumes de corte e aterro</span></a></li>
   </ul>
  </div>
 </section>
 
 <section class="faixa papel">
  <div class="wrap">
-  <h2>Como o trabalho acontece</h2>
+  <h2>Etapas de execução</h2>
   <ol class="passos">
-   <li><h3>Conversa e orçamento</h3><p>Você conta o que precisa. Indicamos o serviço, o prazo e os documentos.</p></li>
-   <li><h3>Campo</h3><p>Medição com GNSS, estação total e drone.</p></li>
-   <li><h3>Escritório</h3><p>Processamento, desenho, cálculo e conferência dos dados.</p></li>
-   <li><h3>Entrega</h3><p>Plantas, memoriais e arquivos digitais com ART, e acompanhamento no cartório ou no INCRA.</p></li>
+   <li><h3>Proposta técnica</h3><p>Definição do escopo, do prazo, do orçamento e dos documentos necessários.</p></li>
+   <li><h3>Levantamento de campo</h3><p>Coleta de dados com receptor GNSS, estação total e drone (RPA).</p></li>
+   <li><h3>Processamento e projeto</h3><p>Ajustamento, cálculo, desenho técnico e controle de qualidade dos dados.</p></li>
+   <li><h3>Entrega técnica</h3><p>Peças técnicas e arquivos digitais com ART, e acompanhamento no cartório ou no INCRA.</p></li>
   </ol>
  </div>
 </section>
@@ -113,16 +119,17 @@
 
 <section class="faixa chama">
  <div class="wrap">
-  <div><h2>Conte o que você precisa medir ou regularizar</h2><p>A resposta vem pelo WhatsApp, com o serviço certo, o prazo e os documentos necessários.</p></div>
+  <div><h2>Solicite uma proposta técnica</h2><p>Informe a localização, a área e a finalidade do serviço. A resposta vem pelo WhatsApp, com escopo, prazo e documentos necessários.</p></div>
   <a class="btn pt" data-wa="Olá, 4D! Gostaria de um orçamento.">Falar no WhatsApp</a>
  </div>
 </section>
 
 <footer id="rodape"></footer>
-<script src="assets/site.js?v=2"></script>
-<script src="assets/inicio.js?v=2"></script>
+<script src="assets/site.js?v=3"></script>
+<script src="assets/inicio.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="assets/terreno.js"></script>
+<script src="assets/capa.js?v=3"></script>
+<script src="assets/terreno.js?v=3"></script>
 </body>
 </html>
