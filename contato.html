@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=4">
+<link rel="stylesheet" href="assets/site.css?v=5">
 </head>
 <body>
 <header id="topo"></header>
@@ -25,17 +25,17 @@
  <div>
   <h2>Contatos</h2>
   <dl class="dados">
-   <div><dt>WhatsApp</dt><dd><a data-wa="Olá, 4D! Gostaria de um orçamento."><span data-site="telefone"></span></a></dd></div>
-   <div><dt>E-mail</dt><dd data-site="email"></dd></div>
-   <div><dt>Instagram</dt><dd data-site="instagram"></dd></div>
-   <div><dt>Endereço</dt><dd data-site="endereco"></dd></div>
+   <div><dt>WhatsApp</dt><dd><a data-wa="Olá, 4D! Gostaria de um orçamento.">Abrir conversa</a></dd></div>
+   <div><dt>E-mail</dt><dd><a data-mail></a></dd></div>
+   <div><dt>Instagram</dt><dd><a data-insta></a></dd></div>
+   <div><dt>Atendimento</dt><dd>Todo o Brasil</dd></div>
+   <div><dt>Base</dt><dd>Campo Grande – MS</dd></div>
   </dl>
-  <p class="fino" style="margin-top:16px">Contatos provisórios.</p>
  </div>
  <form id="form">
   <label for="f-nome">Seu nome<input id="f-nome" autocomplete="name"></label>
   <label for="f-serv">Serviço<select id="f-serv">
-   <option>Levantamento planialtimétrico cadastral</option><option>Georreferenciamento de imóvel rural (SIGEF/INCRA)</option><option>Implantação de marcos geodésicos</option><option>Levantamento cadastral</option><option>Desmembramento ou unificação</option><option>Retificação de área ou usucapião</option><option>Levantamento aerofotogramétrico (drone)</option><option>Projeto geométrico de estrada ou via</option><option>Projeto de parcelamento do solo (loteamento)</option><option>Locação topográfica de obra</option><option>Projeto de terraplenagem e volumes</option><option>Aplicativos de campo</option><option>Outro serviço</option>
+   <option>Georreferenciamento de imóvel rural (SIGEF/INCRA)</option><option>Levantamento planialtimétrico cadastral</option><option>Desmembramento ou unificação</option><option>Retificação de área ou usucapião</option><option>Implantação de marcos geodésicos</option><option>Levantamento para estrada, bueiros ou galerias</option><option>Locação topográfica de obra</option><option>Levantamento com drone (RPA)</option><option>Cálculo de volumes</option><option>Aplicativos de campo</option><option>Treinamento para equipe</option><option>Software sob medida</option><option>Outro serviço</option>
   </select></label>
   <label for="f-cid">Cidade ou região do imóvel<input id="f-cid"></label>
   <label for="f-msg">Detalhes<textarea id="f-msg" placeholder="Tamanho da área, prazo, para que precisa"></textarea></label>
@@ -44,7 +44,7 @@
 </div></section>
 
 <footer id="rodape"></footer>
-<script src="assets/site.js?v=4"></script>
+<script src="assets/site.js?v=5"></script>
 <script>
 {
 const {wa}=window.__4d,$=i=>document.getElementById(i),C=['f-nome','f-serv','f-cid','f-msg'];

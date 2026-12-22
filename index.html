@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>4D Engenharia e Agrimensura · Agrimensura na 4ª Dimensão</title>
-<meta name="claude:search" content="Site de uma empresa de topografia e agrimensura em Campo Grande, MS. A página inicial, "Agrimensura na 4ª Dimensão", abre com um terreno 3D em que X, Y e Z posicionam um ponto e a análise técnica (4D) classifica a nuvem de pontos. Mostra também uma prancha técnica do mesmo imóvel em quatro serviços. Leva a serviços, projetos, aplicativos e contato. Visual escuro com laranja e papel de planta.">
-<meta name="description" content="Topografia, georreferenciamento SIGEF/INCRA, regularização de imóveis, projeto geométrico, terraplenagem, locação e aerofotogrametria em Campo Grande – MS.">
+<meta name="claude:search" content="Site de uma empresa de topografia e agrimensura de Campo Grande, MS, que atende todo o Brasil. A página inicial abre com um terreno 3D em que X, Y, Z e a análise técnica (4D) descrevem um ponto, e mostra pranchas técnicas de exemplo, como a planta de uma fazenda georreferenciada. Leva a serviços, projetos, aplicativos, treinamento e contato.">
+<meta name="description" content="Topografia, georreferenciamento de imóveis rurais, levantamento planialtimétrico, locação de obras, cálculo de volumes e aerofotogrametria com drone em todo o Brasil.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="4D Engenharia e Agrimensura">
-<meta property="og:description" content="Topografia, georreferenciamento SIGEF/INCRA, regularização de imóveis, projeto geométrico, terraplenagem, locação e aerofotogrametria em Campo Grande – MS.">
+<meta property="og:description" content="Topografia, georreferenciamento de imóveis rurais, levantamento planialtimétrico, locação de obras, cálculo de volumes e aerofotogrametria com drone em todo o Brasil.">
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0c0d0f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=4">
+<link rel="stylesheet" href="assets/site.css?v=5">
 </head>
 <body data-terreno="capa">
 <header id="topo"></header>
@@ -36,37 +36,35 @@
    <a class="btn or" data-wa="Olá, 4D! Gostaria de um orçamento.">Solicitar orçamento</a>
    <a class="btn" href="terreno-3d.html">Ver o terreno em 3D</a>
   </div>
-  <p class="fino">Topografia, georreferenciamento e projetos em Campo Grande – MS. Coordenadas demonstrativas.</p>
+  <p class="fino">Topografia, georreferenciamento e aerofotogrametria em todo o Brasil. Coordenadas demonstrativas.</p>
  </div>
 </section>
 
 <section class="faixa papel" id="servicos">
  <div class="wrap">
-  <div class="cab"><h2>Serviços técnicos</h2><p class="lead">O mesmo imóvel em quatro especialidades. Escolha uma e veja a peça técnica que a 4D entrega.</p></div>
+  <div class="cab"><h2>Topografia e agrimensura</h2><p class="lead">Do levantamento em campo à planta pronta para o cartório, o INCRA ou a obra. Escolha um serviço e veja um exemplo do que você recebe.</p></div>
   <div class="srvs">
-   <figure id="prancha">
-    <div class="area"><canvas aria-hidden="true"></canvas><svg role="img" aria-label="Planta de um terreno fictício"></svg></div>
-    <figcaption>
-     <div class="ct"><span class="logo" data-simbolo></span><p><b id="pr-t">Levantamento planialtimétrico cadastral</b><span>SIRGAS 2000 / UTM 21S · exemplo com dados fictícios</span></p></div>
-     <dl id="pr-d"></dl>
-    </figcaption>
-   </figure>
+   <figure id="prancha"></figure>
    <div class="itens">
-   <div class="srv on" data-id="levantamentos">
-    <h3><button type="button" aria-expanded="true" aria-controls="s-levantamentos">Levantamentos topográficos e cadastrais</button></h3>
-    <div class="corpo" id="s-levantamentos"><p>Levantamento planialtimétrico cadastral de divisas, edificações, cursos d’água, vegetação e curvas de nível, base para estudos e projetos.</p><p class="recebe"><b>Produtos:</b> planta topográfica em DWG e PDF, modelo digital do terreno (MDT), perfis e seções transversais.</p><a class="seta" href="servicos.html#levantamentos">Ver detalhes</a></div>
+   <div class="srv on" data-id="regularizacao">
+    <h3><button type="button" aria-expanded="true" aria-controls="s-regularizacao">Georreferenciamento e regularização de imóveis</button></h3>
+    <div class="corpo" id="s-regularizacao"><p>Medição dos limites do imóvel com receptor GNSS e implantação de marcos, para certificação no SIGEF/INCRA, desmembramento, unificação ou retificação de área.</p><p class="recebe"><b>Entrega:</b> planta, memorial descritivo, planilha para o SIGEF e relatório de processamento GNSS.</p><a class="seta" href="servicos.html#regularizacao">Ver detalhes</a></div>
    </div>
-   <div class="srv" data-id="regularizacao">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-regularizacao">Georreferenciamento e regularização de imóveis</button></h3>
-    <div class="corpo" id="s-regularizacao"><p>Georreferenciamento e certificação no SIGEF/INCRA, desmembramento, unificação, retificação de área e peças técnicas para usucapião.</p><p class="recebe"><b>Produtos:</b> planta, memorial descritivo, planilha ODS e documentação para o registro de imóveis.</p><a class="seta" href="servicos.html#regularizacao">Ver detalhes</a></div>
+   <div class="srv" data-id="levantamentos">
+    <h3><button type="button" aria-expanded="false" aria-controls="s-levantamentos">Levantamento planialtimétrico cadastral</button></h3>
+    <div class="corpo" id="s-levantamentos"><p>Limites, edificações, árvores, redes e relevo medidos em campo, como base para quem vai projetar ou licenciar.</p><p class="recebe"><b>Entrega:</b> planta em DWG e PDF, curvas de nível, pontos cotados e modelo digital do terreno.</p><a class="seta" href="servicos.html#levantamentos">Ver detalhes</a></div>
    </div>
-   <div class="srv" data-id="projetos-obras">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-projetos-obras">Projetos de infraestrutura e locação de obras</button></h3>
-    <div class="corpo" id="s-projetos-obras"><p>Projeto geométrico, projeto de terraplenagem, parcelamento do solo e locação topográfica, com cálculo dos volumes de corte e aterro.</p><p class="recebe"><b>Produtos:</b> planta, perfil longitudinal, seções transversais, notas de serviço e memória de cálculo de volumes.</p><a class="seta" href="servicos.html#projetos-obras">Ver detalhes</a></div>
+   <div class="srv" data-id="estradas">
+    <h3><button type="button" aria-expanded="false" aria-controls="s-estradas">Levantamentos para estradas e drenagem</button></h3>
+    <div class="corpo" id="s-estradas"><p>Levantamento da faixa, estaqueamento do eixo e cadastro de bueiros e galerias, com foto e coordenada de cada um.</p><p class="recebe"><b>Entrega:</b> planta da faixa, perfil longitudinal, seções transversais e cadastro da drenagem.</p><a class="seta" href="servicos.html#estradas">Ver detalhes</a></div>
+   </div>
+   <div class="srv" data-id="obras">
+    <h3><button type="button" aria-expanded="false" aria-controls="s-obras">Locação e controle topográfico de obras</button></h3>
+    <div class="corpo" id="s-obras"><p>Marcação em campo dos eixos, pilares, cotas e limites do projeto fornecido pelo cliente, com conferência durante a obra.</p><p class="recebe"><b>Entrega:</b> pontos locados, quadro de coordenadas e cotas e levantamento como construído (as built).</p><a class="seta" href="servicos.html#obras">Ver detalhes</a></div>
    </div>
    <div class="srv" data-id="drone">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-drone">Aerofotogrametria e geoprocessamento</button></h3>
-    <div class="corpo" id="s-drone"><p>Levantamento aerofotogramétrico com drone (RPA) e pontos de controle em solo, para mapeamento de grandes áreas.</p><p class="recebe"><b>Produtos:</b> ortomosaico georreferenciado, MDT, MDS, nuvem de pontos e arquivos SHP e KMZ.</p><a class="seta" href="servicos.html#drone">Ver detalhes</a></div>
+    <h3><button type="button" aria-expanded="false" aria-controls="s-drone">Aerofotogrametria e cálculo de volumes</button></h3>
+    <div class="corpo" id="s-drone"><p>Mapeamento com drone (RPA) e pontos de controle em solo, para grandes áreas, jazidas, pilhas e movimentação de terra.</p><p class="recebe"><b>Entrega:</b> ortomosaico, MDT, MDS, nuvem de pontos e relatório de volumes.</p><a class="seta" href="servicos.html#drone">Ver detalhes</a></div>
    </div>
    </div>
   </div>
@@ -84,9 +82,9 @@
    <li><a data-wa="Olá, 4D! Preciso de georreferenciamento de imóvel rural. Podem me ajudar?"><b>Georreferenciamento de imóvel rural</b><span>Para vender, financiar ou registrar uma área rural</span></a></li>
    <li><a data-wa="Olá, 4D! Preciso de desmembramento ou unificação de imóvel. Podem me ajudar?"><b>Desmembramento ou unificação</b><span>Para dividir um imóvel ou juntar matrículas</span></a></li>
    <li><a data-wa="Olá, 4D! Preciso de retificação de área. Podem me ajudar?"><b>Retificação de área</b><span>Quando a área da matrícula não confere com o terreno</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso de levantamento planialtimétrico cadastral. Podem me ajudar?"><b>Levantamento planialtimétrico cadastral</b><span>Para construir, lotear ou aprovar um projeto</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso de projeto geométrico de estrada. Podem me ajudar?"><b>Projeto geométrico de estradas e vias</b><span>Para implantar ou melhorar uma estrada</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso de projeto de terraplenagem. Podem me ajudar?"><b>Projeto de terraplenagem</b><span>Para definir cotas e volumes de corte e aterro</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de levantamento planialtimétrico cadastral. Podem me ajudar?"><b>Levantamento planialtimétrico cadastral</b><span>Para construir, licenciar ou começar um projeto</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de levantamento para estrada, bueiros ou galerias. Podem me ajudar?"><b>Levantamento de estradas e bueiros</b><span>Para projetar, recuperar ou cadastrar a drenagem</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de locação topográfica de obra. Podem me ajudar?"><b>Locação topográfica de obra</b><span>Para marcar em campo um projeto já pronto</span></a></li>
   </ul>
  </div>
 </section>
@@ -97,8 +95,8 @@
   <ol class="passos">
    <li><h3>Proposta técnica</h3><p>Definição do escopo, do prazo, do orçamento e dos documentos necessários.</p></li>
    <li><h3>Levantamento de campo</h3><p>Coleta de dados com receptor GNSS, estação total e drone (RPA).</p></li>
-   <li><h3>Processamento e projeto</h3><p>Ajustamento, cálculo, desenho técnico e controle de qualidade dos dados.</p></li>
-   <li><h3>Entrega técnica</h3><p>Peças técnicas e arquivos digitais com ART, e acompanhamento no cartório ou no INCRA.</p></li>
+   <li><h3>Processamento e desenho técnico</h3><p>Ajustamento, cálculo, desenho técnico e controle de qualidade dos dados.</p></li>
+   <li><h3>Entrega técnica</h3><p>Planta, memorial e arquivos digitais conferidos, prontos para o projetista, o cartório ou o INCRA.</p></li>
   </ol>
  </div>
 </section>
@@ -107,8 +105,9 @@
  <div class="wrap appband">
   <div>
    <h2>Aplicativos feitos para o agrimensor</h2>
-   <p class="lead">A equipe registra marcos, bueiros e fotos no celular, mesmo sem sinal, e o escritório acompanha pelo computador. Dois aplicativos já estão em teste e outros cinco estão em projeto.</p>
+   <p class="lead">A equipe registra marcos, bueiros e fotos no celular, mesmo sem sinal, e o escritório acompanha pelo computador. Dois aplicativos já estão em teste e outros estão em projeto.</p>
    <a class="btn" href="aplicativos.html">Conhecer os aplicativos</a>
+   <a class="seta" href="treinamento.html">Treinamento e software sob medida</a>
   </div>
   <div class="telas">
    <div class="note"><img src="assets/gerenciador-painel.jpg" width="1280" height="805" loading="lazy" alt="Tela do Gerenciador de Campo com a equipe, o mapa dos serviços e a atividade do dia"></div>
@@ -125,11 +124,11 @@
 </section>
 
 <footer id="rodape"></footer>
-<script src="assets/site.js?v=4"></script>
-<script src="assets/inicio.js?v=4"></script>
+<script src="assets/site.js?v=5"></script>
+<script src="assets/pranchas.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="assets/capa.js?v=4"></script>
-<script src="assets/terreno.js?v=4"></script>
+<script src="assets/capa.js?v=5"></script>
+<script src="assets/terreno.js?v=5"></script>
 </body>
 </html>

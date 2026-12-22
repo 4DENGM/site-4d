@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aplicativos 4D</title>
-<meta name="claude:search" content="Catálogo de aplicativos para agrimensores em uma página só: uma lista de sete aplicativos e, ao lado, o que cada um faz, o que a pessoa coloca e o que recebe. Dois já abrem em teste, cinco estão em projeto. No fim há o formulário para a empresa pedir acesso.">
-<meta name="description" content="Catálogo de aplicativos para agrimensores em uma página só: uma lista de sete aplicativos e, ao lado, o que cada um faz, o que a pessoa coloca e o que recebe. Dois já abrem em teste, cinco estão em projeto. No fim há o formulário para a empresa pedir acesso.">
+<meta name="claude:search" content="Catálogo de aplicativos para agrimensores, cada um com o seu logo: o que faz, o que a pessoa coloca e o que recebe. Dois já abrem em teste e os outros estão em projeto. Traz links rápidos para o IBGE e o SIGEF e o formulário para a empresa pedir acesso.">
+<meta name="description" content="Catálogo de aplicativos para agrimensores, cada um com o seu logo: o que faz, o que a pessoa coloca e o que recebe. Dois já abrem em teste e os outros estão em projeto. Traz links rápidos para o IBGE e o SIGEF e o formulário para a empresa pedir acesso.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0c0d0f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=4">
+<link rel="stylesheet" href="assets/site.css?v=5">
 </head>
 <body>
 <header id="topo"></header>
@@ -19,11 +19,25 @@
 <section class="titulo curto"><svg data-curvas="33"></svg><div class="wrap">
  <h1>Aplicativos para o agrimensor</h1>
  <p class="lead">Do campo ao relatório pronto. Escolha um aplicativo para ver o que ele faz.</p>
+ <a class="seta" href="#links">Links rápidos do IBGE e do INCRA</a>
 </div></section>
 
 <section class="faixa catf"><div class="wrap cat" id="cat">
  <div id="lista"></div>
  <article id="painel" aria-live="polite"></article>
+</div></section>
+
+<section class="faixa" id="links" style="padding-top:0"><div class="wrap">
+ <h2>Links rápidos</h2>
+ <p class="lead" style="margin-top:14px">Os serviços oficiais que o agrimensor mais usa, em um lugar só. Abrem no site de cada órgão.</p>
+ <ul class="links">
+  <li><a href="https://www.ibge.gov.br/geociencias/informacoes-sobre-posicionamento-geodesico/servicos-para-posicionamento-geodesico/16334-servico-online-para-pos-processamento-de-dados-gnss-ibge-ppp.html" target="_blank" rel="noopener"><b>IBGE-PPP</b><span>Processar o rastreio pela internet</span></a></li>
+  <li><a href="https://www.ibge.gov.br/geociencias/todos-os-produtos-geociencias/16332-rbmc-ip-rede-brasileira-de-monitoramento-continuo-dos-sistemas-gnss-em-tempo-real.html" target="_blank" rel="noopener"><b>RBMC-IP (NTRIP)</b><span>Correção em tempo real das estações do IBGE</span></a></li>
+  <li><a href="https://www.ibge.gov.br/cadastro-dgc" target="_blank" rel="noopener"><b>Cadastro no RBMC-IP</b><span>Criar o usuário e a senha do NTRIP</span></a></li>
+  <li><a href="https://www.ibge.gov.br/geociencias/informacoes-sobre-posicionamento-geodesico/servicos-para-posicionamento-geodesico/31283-hgeohnor2020-modeloconversaoaltitudesgeometricasgnss-datumverticalsgb.html" target="_blank" rel="noopener"><b>Conversão de altitudes (hgeoHNOR)</b><span>Da altitude do GNSS para a altitude do IBGE</span></a></li>
+  <li><a href="https://www.ibge.gov.br/geociencias/informacoes-sobre-posicionamento-geodesico/rede-geodesica/16327-banco-de-dados-geodesicos.html" target="_blank" rel="noopener"><b>Banco de Dados Geodésicos</b><span>Marcos e estações oficiais, com coordenadas</span></a></li>
+  <li><a href="https://sigef.incra.gov.br/" target="_blank" rel="noopener"><b>SIGEF</b><span>Consulta e certificação de imóveis rurais no INCRA</span></a></li>
+ </ul>
 </div></section>
 
 <section class="faixa papel" id="pedir"><div class="wrap fale">
@@ -34,7 +48,7 @@
  </div>
  <form id="pedido" novalidate>
   <div class="par"><label for="p-emp">Empresa<input id="p-emp" autocomplete="organization"></label><label for="p-nome">Seu nome<input id="p-nome" autocomplete="name"></label></div>
-  <div class="par"><label for="p-tel">WhatsApp<input id="p-tel" type="tel" autocomplete="tel" placeholder="(67) 9 0000-0000"></label><label for="p-mail">E-mail<input id="p-mail" type="email" autocomplete="email"></label></div>
+  <div class="par"><label for="p-tel">WhatsApp<input id="p-tel" type="tel" autocomplete="tel" placeholder="(DDD) 9 0000-0000"></label><label for="p-mail">E-mail<input id="p-mail" type="email" autocomplete="email"></label></div>
   <div class="par"><label for="p-cid">Cidade<input id="p-cid" autocomplete="address-level2"></label><label for="p-ops">Pessoas em campo<select id="p-ops"><option>1 a 3</option><option>4 a 10</option><option>Mais de 10</option></select></label></div>
   <fieldset><legend>Aplicativos de interesse</legend><div id="p-apps"></div></fieldset>
   <label for="p-obs">Observação (opcional)<textarea id="p-obs"></textarea></label>
@@ -44,8 +58,8 @@
 </div></section>
 
 <footer id="rodape"></footer>
-<script src="assets/site.js?v=4"></script>
-<script src="assets/catalogo.js"></script>
-<script src="assets/aplicativos.js"></script>
+<script src="assets/site.js?v=5"></script>
+<script src="assets/catalogo.js?v=5"></script>
+<script src="assets/aplicativos.js?v=5"></script>
 </body>
 </html>

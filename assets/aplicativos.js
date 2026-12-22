@@ -1,16 +1,16 @@
 /* Página Aplicativos: lista à esquerda, explicação ao lado (no celular, abre embaixo do item tocado) */
 {
-const {esc,wa,APPS}=window.__4d,C=window.CATALOGO,ST=window.STATUS_APP;
+const {esc,wa,APPS}=window.__4d,C=window.CATALOGO,ST=window.STATUS_APP,logo=window.logoApp;
 const $=s=>document.querySelector(s),mq=matchMedia('(max-width:900px)');
 const lista=$('#lista'),painel=$('#painel');let atual=null;
 
-const li=a=>`<li><button type="button" data-id="${a.id}" aria-expanded="false" aria-controls="painel"><b>${esc(a.nome)}</b><span>${esc(a.resumo)}</span></button></li>`;
+const li=a=>`<li><button type="button" data-id="${a.id}" aria-expanded="false" aria-controls="painel">${logo(a.id)}<span><b>${esc(a.nome)}</b><span>${esc(a.resumo)}</span></span></button></li>`;
 const prontos=C.filter(a=>a.status!=='projeto'),proj=C.filter(a=>a.status==='projeto');
 lista.innerHTML=`<h2>Já dá para testar</h2><ul>${prontos.map(li).join('')}</ul><h2>Em projeto</h2><ul>${proj.map(li).join('')}</ul>`;
 
 const ul=l=>`<ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 function html(a){
- const topo=`<div class="ptit"><h3>${esc(a.nome)}</h3><span class="st ${a.status}">${esc(ST[a.status])}</span></div><p class="lead">${esc(a.frase)}</p>`;
+ const topo=`<div class="ptit">${logo(a.id)}<div><h3>${esc(a.nome)}</h3><p class="tags"><span class="st ${a.status}">${esc(ST[a.status])}</span><span class="st">${esc(a.tipo)}</span></p></div></div><p class="lead">${esc(a.frase)}</p>`;
  const pedir=`<button class="btn${a.abrir?'':' or'}" type="button" data-pedir="${a.id}">${a.abrir?'Pedir acesso':'Quero saber quando ficar pronto'}</button>`;
  if(!a.abrir)return topo+`<div class="fluxo"><div><h4>Você coloca</h4>${ul(a.entra)}</div><i aria-hidden="true"></i><div><h4>Você recebe</h4>${ul(a.sai)}</div></div><div class="acoes">${pedir}</div>`;
  const u=APPS[a.abrir];
@@ -40,7 +40,7 @@ addEventListener('hashchange',()=>{const h=doEndereco();if(h&&h!==atual)mostra(h
 
 /* ---------- pedido de acesso ---------- */
 const F=$('#pedido'),aviso=$('#p-aviso');
-$('#p-apps').innerHTML=C.map(a=>`<label class="op"><input type="checkbox" id="p-app-${a.id}" value="${a.id}"><span>${esc(a.nome)}</span></label>`).join('');
+$('#p-apps').innerHTML=C.map(a=>`<label class="op"><input type="checkbox" id="p-app-${a.id}" value="${a.id}">${logo(a.id)}<span>${esc(a.nome)}</span></label>`).join('');
 const v=i=>$('#p-'+i).value.trim();
 const CAMPOS=['emp','nome','cid','tel','mail','ops','obs'];
 const lidos=()=>[...F.querySelectorAll('#p-apps input:checked')].map(x=>x.value);

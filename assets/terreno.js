@@ -423,7 +423,7 @@ gl_FragColor=vec4(vec3(1.0,0.56,0.22)*sh,uGhost*(0.3+0.3*(1.0-n.y)));}`});
    [['Volume de aterro','0 m³','dn-f'],['Altura máx. de aterro',nf(I.mxF,2)+' m'],['Camadas compactadas',Math.max(1,Math.ceil(I.mxF/.5))+' × 0,5 m'],['Balanço',(bal>=0?'Sobra ':'Falta ')+nf(Math.abs(bal),0)+' m³','',`≈ ${trips} viagens de caminhão de 12 m³`]],
    [[lots?'Lotes':'Área da plataforma',lots?DT.LOTS.length+' × '+nf(DT.LOTS[0].a,0)+' m²':nf(p.w*p.d*M*M,0)+' m²'],['Vértices locados','0 de '+DT.nV,'dn-v'],[lots?'Divisas':'Perímetro',nf(DT.per,0)+' m'],['Cota da plataforma',nf(p.e,2)+' m']]];
   $('#det-tb tbody').innerHTML=DT.VX.map(([x,z],i)=>`<tr data-v="${i}" tabindex="0"><td>V${String(i+1).padStart(2,'0')}</td><td>${fmtE(x)}</td><td>${fmtN(z)}</td><td>${nf(p.e,2)}</td></tr>`).join('');
-  $('#det-wa').href=wa('Olá, 4D! Gostaria de um orçamento de terraplenagem e locação de '+(lots?'lotes':'plataforma')+'.');
+  $('#det-wa').href=wa('Olá, 4D! Gostaria de um orçamento de locação e cálculo de volumes de '+(lots?'lotes':'plataforma')+'.');
   DT.caps=[`Terreno natural do levantamento, montado em camadas de ${DT.Ls===1?'1 m':'0,5 m'}. As bordas laranja são as curvas mestras, a cada 5 m. O plano tracejado marca a seção A–A do gráfico.`,
    `Corte: tudo o que está acima do projeto sai em camadas, de cima para baixo. O volume retirado fica em laranja translúcido; o talude de corte fica 1:1,5.`,
    `Aterro: o material volta em camadas de 0,5 m, compactadas uma a uma (azul), até a cota ${nf(p.e)} m. Talude de aterro 1:2.`,
