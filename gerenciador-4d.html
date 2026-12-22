@@ -273,7 +273,7 @@ const SB='https://beafoncnslytvliffygk.supabase.co',PUB='sb_publishable_hLlE8cq9
 const CFG={tol:3,tempo:60,raiz:'4D Agrimensura'};
 let ui={};try{ui=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const state={r:'abrindo',pg:'painel',svc:null,tab:'resumo',fil:'all',q:'',sol:!!ui.sol,user:null,conn:null,ops:[],svcs:[],feed:[],lic:null,cfg:{...CFG},merged:{}};
-const convite=new URLSearchParams(location.hash.slice(1)).get('convite');let infoConv=null,aviso='',lidoEm=0;
+const HX=new URLSearchParams(location.hash.slice(1)),convite=HX.get('convite');let volta=HX.has('nuvem')?{pedido:HX.get('nuvem'),codigo:HX.get('cod')}:null,infoConv=null,aviso='',lidoEm=0;
 const db=window.supabase?.createClient(SB,PUB,{auth:{storageKey:'ger4d-login'}});
 const LINHAS={
   operadores:()=>state.ops.map(({id,nome,st,tel,mail,cor})=>({id,nome,st,doc:{tel,mail,cor}})),
@@ -314,7 +314,7 @@ const mexendo=()=>!$('#md').hidden||/INPUT|SELECT|TEXTAREA/.test(document.active
 /* a cada 20 s, com a página à vista, busca o que mudou no campo */
 async function busca(){
   if(document.hidden||state.r!=='main'||buscando)return;buscando=true;const lic=state.lic;
-  try{const {data,error}=await db.from('operadores').select('*');if(error)throw error;let mud=await leCampo();
+  try{const {data,error}=await db.from('operadores').select('*');if(error)throw error;let mud=await leCampo();if(state.pg==='nuvem'||state.pg==='painel')mud=await leNuvem()||mud;
     if(state.lic!==lic||state.r!=='main')return;
     for(const o of data){const n=doOp(o),i=state.ops.findIndex(x=>x.id===o.id),k='operadores:'+o.id;
       if(i>=0){if(gravado.get(k)!==JSON.stringify(LINHAS.operadores()[i])||JSON.stringify(state.ops[i])===JSON.stringify(n))continue;state.ops[i]=n}else state.ops.push(n);
@@ -329,6 +329,18 @@ async function gera(o){
   if(!state.ops.includes(o))return; // o servidor recusou o cadastro (limite do plano)
   const {data,error}=await db.rpc('gerar_codigo',{p_operador:o.id});if(error){console.error(error);return toast('Não foi possível gerar o código. Confira a internet e tente de novo.')}
   Object.assign(o,{st:'pend',dev:'',act:'Aguardando ativação do celular'});gravado.set('operadores:'+o.id,JSON.stringify(LINHAS.operadores()[state.ops.indexOf(o)]));R();codeModal(o,data)}
+
+/* ---------- nuvem: a autorização do Google fica só no servidor; aqui chega a situação ---------- */
+const NERR={reconectar:'O Google pediu para autorizar de novo.',cheio:'O Google Drive da empresa está cheio. Libere espaço, e o envio continua sozinho.',google:'O Google não respondeu. O sistema tenta de novo sozinho.',servidor:'Houve uma falha no envio. O sistema tenta de novo sozinho.',
+  pedido:'A autorização demorou demais ou foi aberta em outro acesso. Conecte de novo.',permissao:'O Google não liberou a permissão. Conecte de novo e aceite o acesso aos arquivos do 4D Agrimensor.'};
+async function leNuvem(){const lic=state.lic,{data,error}=await db.rpc('nuvem_situacao');if(error||state.lic!==lic){if(error)console.warn('nuvem',error.message);return false}const m=JSON.stringify(data)!==JSON.stringify(state.nuvem);state.nuvem=data;return m}
+async function nuvem(corpo){const {data:{session}}=await db.auth.getSession(),r=await fetch(SB+'/functions/v1/nuvem',{method:'POST',headers:{apikey:PUB,Authorization:`Bearer ${session?.access_token||PUB}`,'Content-Type':'application/json'},body:JSON.stringify(corpo)}),d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.erro||r.status),{erro:d.erro});return d}
+async function concluiNuvem(){
+  const v=volta;volta=null;state.pg='nuvem';if(!v.codigo){R();return toast('Conexão cancelada. Nada mudou.')}
+  state.ligando=true;R();
+  try{await nuvem({acao:'concluir',...v});toast('Google Drive conectado')}
+  catch(e){console.error(e);modal(`${mdh('Não foi possível conectar')}<p class="mu">${NERR[e.erro]||'Confira a internet e tente de novo.'}</p><div class="mdf"><button class="b" data-a="close">Fechar</button><button class="b bp" data-a="conn">Conectar de novo</button></div>`)}
+  state.ligando=false;await leNuvem();R()}
 
 /* ---------- fotos ---------- */
 const URLS={};
@@ -370,7 +382,7 @@ async function carrega(){
   state.svcs=r[1].data.map(v=>({...v.doc,id:v.id,ano:v.ano,num:v.num,nome:v.nome,st:v.st,items:[],reg:[]}));
   const p=r[2].data[0];state.cfg={...CFG,...p?.cfg};state.feed=p?.feed||[];
   gravado.clear();for(const tb in LINHAS)if(tb!=='painel'||p)for(const x of LINHAS[tb]())gravado.set(ch(tb,x),JSON.stringify(x));
-  regs.clear();visto=null;await leCampo();junta();buscaEm=lidoEm=Date.now();return true}
+  regs.clear();visto=null;await Promise.all([leCampo(),leNuvem()]);junta();buscaEm=lidoEm=Date.now();return true}
 /* grava só as linhas que mudaram, uma gravação por vez */
 const mudou=()=>state.r!=='main'?[]:Object.keys(LINHAS).map(tb=>[tb,LINHAS[tb]().filter(l=>gravado.get(ch(tb,l))!==JSON.stringify(l))]).filter(x=>x[1].length);
 let fila=Promise.resolve(),estado='ok';const ESTADO={ok:'dados salvos no servidor',indo:'salvando…',erro:'mudança não salva'};
@@ -387,13 +399,13 @@ let td;const saveDepois=()=>{clearTimeout(td);td=setTimeout(save,800)};
 addEventListener('beforeunload',e=>{if(mudou().length)e.preventDefault()});
 addEventListener('online',()=>{if(estado==='erro')grava()});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||state.r!=='main'||Date.now()-lidoEm<6e4||!$('#md').hidden||/INPUT|SELECT/.test(document.activeElement?.tagName)||mudou().length)return;abre(true)});
-const limpa=()=>{state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;regs.clear();visto=null;Object.keys(URLS).forEach(k=>{URL.revokeObjectURL(URLS[k]);delete URLS[k]});state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
+const limpa=()=>{state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;state.nuvem=undefined;regs.clear();visto=null;Object.keys(URLS).forEach(k=>{URL.revokeObjectURL(URLS[k]);delete URLS[k]});state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
 const vai=(r,av='')=>{state.r=r;aviso=av;R()};
 async function abre(quieto){
   if(!db)return vai('login','Não foi possível abrir o login. Confira a internet e recarregue a página.');
   try{const {data:{session}}=await db.auth.getSession();if(!session)return vai('login',aviso);
     const ok=await carrega();state.user={mail:session.user.email,nome:state.lic?.gestor||session.user.email};
-    vai(ok?'main':'bloqueado')}
+    vai(ok?'main':'bloqueado');if(ok&&volta)await concluiNuvem()}
   catch(e){console.error(e);if(!quieto)vai('login','Não foi possível abrir os dados. Confira a internet e entre de novo.')}}
 async function ativar(corpo){const r=await fetch(SB+'/functions/v1/ativar',{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({codigo:convite,...corpo})});const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.erro),{erro:d.erro});return d}
 async function abreConvite(){
@@ -526,6 +538,7 @@ function alerts(){
     if(s.st==='pla'&&s.ini-Date.now()<7*24*H)A.push(['clip','p-bl',`${s.nome} começa ${dmy(s.ini)}`,s.ops.length?'Equipe definida.':'Nenhum operador liberado ainda.',`svc|${s.id}`]);
     if(s.st==='and'&&s.prazo-Date.now()<10*24*H)A.push(['timer','p-or',`${s.nome}: prazo em ${dmy(s.prazo)}`,`${Math.round(prog(s)*100)}% concluído.`,`svc|${s.id}`])});
 
+  const nv=state.nuvem;if(nv&&nv.estado!=='desligada'&&(nv.estado==='reconectar'||nv.erro==='cheio'))A.unshift(['cloud','p-er','O envio ao Google Drive parou',NERR[nv.estado==='reconectar'?'reconectar':'cheio'],'nv|nuvem']);
   return A.length?A.map(([i,c,t,s,act])=>`<div class="li"><span class="pill ${c}" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${esc(t)}</b><span>${esc(s)}</span></div>${act?`<button class="b bs" data-a="alert" data-v="${act}">Ver</button>`:''}</div>`).join(''):`<p class="mu sm" style="margin:0">Nada pendente.</p>`;
 }
 function feedList(L,fresh){
@@ -699,12 +712,17 @@ function parsePts(txt){
 
 /* ---------- nuvem ---------- */
 function vNuvem(){
-    const how=`<div class="card"><h3>Como vai funcionar</h3>${[['lock','A senha da empresa fica só aqui','Você conecta uma vez. Os celulares nunca recebem a senha nem veem o resto da conta.'],['up','O celular envia direto para a pasta','O sistema entrega a cada celular um link de envio só para a pasta dele.'],['fold','Pastas numeradas, sempre na mesma ordem',`${esc(ROOT())} › Ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.`],['cloud','Sem custo extra','Usa o espaço que a empresa já tem. Os dados ficam guardados de vez.']].map(([i,t,d])=>`<div class="li"><span class="pill p-or" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>`;
-  return `<div class="ph"><div><h1>Nuvem da empresa</h1><p class="mu" style="margin:0">Em preparação. Por enquanto, as fotos e os dados ficam no servidor da 4D: em cada serviço, abra Arquivos e baixe o ZIP para guardar na sua nuvem.</p></div></div>
-  <div class="grid g2"><div class="grid" style="align-content:start">
-    <button class="card" data-a="conn" data-v="g" style="text-align:left;cursor:pointer;display:flex;gap:14px;align-items:center"><span style="width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--s2);font-weight:800;font-size:22px;color:#4285f4">G</span><span style="flex:1"><b style="font-size:17px">Conectar Google Drive</b><br><span class="sm mu">Google Workspace ou Gmail. Pasta “4D Agrimensor” no Drive (ou Drive compartilhado).</span></span>${ic('next')}</button>
-    <button class="card" data-a="conn" data-v="m" style="text-align:left;cursor:pointer;display:flex;gap:14px;align-items:center"><span style="width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--s2);font-weight:800;font-size:22px;color:#28a8ea">M</span><span style="flex:1"><b style="font-size:17px">Conectar Microsoft 365</b><br><span class="sm mu">OneDrive ou site do SharePoint da empresa.</span></span>${ic('next')}</button>
-  </div>${how}</div>`;
+  const N=state.nuvem,liga=N&&N.estado!=='desligada',ruim=liga&&N.estado==='reconectar';
+  const G='<span style="flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--s2);font-weight:800;font-size:22px;color:#4285f4">G</span>';
+  const how=`<div class="card"><h3>Como funciona</h3>${[['lock','A senha fica só com você','A autorização é feita na tela oficial do Google. O sistema só acessa os arquivos que ele mesmo criar, e os celulares da equipe não veem a conta.'],['up','O envio é automático','Fotos e dados saem do celular, passam pelo servidor da 4D e vão para o Drive em poucos minutos.'],['fold','Pastas sempre na mesma ordem',`${esc(ROOT())} › Ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.`],['doc','Os arquivos se atualizam','As planilhas são reescritas quando chegam dados novos. Faça suas anotações em uma cópia.']].map(([i,t,d])=>`<div class="li"><span class="pill p-or" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>`;
+  const card=state.ligando?`<div class="card" style="display:flex;gap:14px;align-items:center">${G}<div><b style="font-size:17px">Conectando…</b><br><span class="sm mu">Leva alguns segundos.</span></div></div>`
+    :!liga?`<div class="card"><div style="display:flex;gap:14px;align-items:center">${G}<div><b style="font-size:17px">Google Drive</b><br><span class="sm mu">${N===undefined?'Não foi possível conferir a conexão agora.':'Ainda não conectado. Use a conta Google da empresa, que pode ser diferente do seu login.'}</span></div></div><button class="b bp bw" style="margin-top:14px" data-a="conn">${ic('cloud',18)} Conectar Google Drive</button></div>`
+    :`<div class="card"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${G}<div style="flex:1;min-width:180px"><b style="font-size:17px">Google Drive</b><br><span class="sm mu" style="overflow-wrap:anywhere">${esc(N.conta)}</span></div><span class="pill ${ruim?'p-er':'p-ok'}">${ruim?'Parado':'Conectado'}</span></div>
+      <table style="margin-top:10px"><tbody><tr><td class="mu">Último envio</td><td class="num">${N.ultimo?`${dmy(N.ultimo)} às ${hm(N.ultimo)}`:'Ainda não houve'}</td></tr><tr><td class="mu">Situação</td><td>${N.faltam?`${N.faltam} serviço${N.faltam>1?'s':''} com novidades para enviar`:'Tudo enviado'}</td></tr></tbody></table>
+      ${ruim||N.erro?`<p class="erro" role="alert" style="margin:10px 0 0">${NERR[ruim?'reconectar':N.erro]||NERR.servidor}</p>`:''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${ruim?`<button class="b bp" data-a="conn">Conectar de novo</button>`:`<a class="b bp" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener">${ic('ext',18)} Abrir o Drive</a>`}<button class="b" data-a="desliga">Desconectar</button></div></div>`;
+  return `<div class="ph"><div><h1>Nuvem da empresa</h1><p class="mu" style="margin:0">As fotos e os dados de cada serviço liberado vão sozinhos para o Google Drive da empresa.</p></div></div>
+  <div class="grid g2"><div class="grid" style="align-content:start">${card}<div class="card"><b>Microsoft 365 (OneDrive)</b><br><span class="sm mu">Ainda não está pronto. Enquanto isso, baixe o ZIP em cada serviço, na aba Arquivos.</span></div></div>${how}</div>`;
 }
 
 /* ---------- conta ---------- */
@@ -779,7 +797,8 @@ const A={
   offop:v=>{const o=opBy(v);ask(`Desativar ${esc(o.nome)}?`,'A pessoa sai dos serviços e a vaga do plano fica livre. Nada é apagado.','Desativar',()=>A.offok(v),true)},
   offok:v=>{const o=opBy(v);Object.assign(o,{st:'off',act:'Desativado pelo gestor'});state.svcs.forEach(s=>{s.ops=s.ops.filter(x=>x!==v)});state.feed.unshift(ev(Date.now(),null,null,`Acesso de ${o.nome} desativado`,'lock'));R();toast(`Acesso de ${o.nome} desativado`)},
   reop:v=>{const o=opBy(v);if(state.ops.filter(x=>x.st!=='off').length>=state.lic.max){toast('Licença sem vagas.');return}o.st='pend';o.act='Aguardando ativação do celular';R();gera(o)},
-  conn:v=>modal(`${mdh(v==='g'?'Google Drive':'Microsoft 365','Ainda não está pronto')}<p class="mu">Quando estiver, você vai entrar com a conta da empresa na tela oficial do ${v==='g'?'Google':'Microsoft'}. A senha nunca é digitada aqui, e o sistema só acessa os arquivos que ele mesmo criar.</p><div class="mdf"><button class="b bp" data-a="close">Entendi</button></div>`),
+  conn:async(v,el)=>{el.disabled=true;await grava();try{location.href=(await nuvem({acao:'conectar'})).link}catch(e){console.error(e);el.disabled=false;toast('Não foi possível abrir o Google. Confira a internet e tente de novo.')}},
+  desliga:()=>ask('Desconectar o Google Drive?','O envio para, mas nada é apagado do Drive nem daqui. Dá para conectar de novo quando quiser.','Desconectar',async()=>{try{await nuvem({acao:'desconectar'});toast('Google Drive desconectado')}catch(e){console.error(e);toast('Não foi possível desconectar. Tente de novo.')}await leNuvem();R()},true),
   logout:async()=>{await grava();if(mudou().length&&!confirm('Há mudanças que não foram salvas. Sair mesmo assim?'))return;await db.auth.signOut({scope:'local'});limpa();vai('login')},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;if(el.tagName==='A')return;const f=A[el.dataset.a];if(!f)return;e.preventDefault();f(el.dataset.v,el)});
@@ -804,7 +823,7 @@ $('#md').addEventListener('click',e=>{if(e.target.id==='md')closeM()});
 R();
 db?.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&state.r==='main'){limpa();vai('login')}});
 addEventListener('hashchange',()=>location.reload());
-if(convite)abreConvite();else abre();
+if(volta)tiraConvite();if(convite)abreConvite();else abre();
 }
 </script>
 </body>
