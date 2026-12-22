@@ -78,7 +78,7 @@ $('#topo').innerHTML=`${marca}<nav id="nav" aria-label="Principal">${links()}</n
 $('#rodape').innerHTML=`<div class="wrap"><div>${marca}<p>Topografia, georreferenciamento e projetos em Campo Grande – MS.</p></div>
  <nav aria-label="Rodapé">${links()}<a href="terreno-3d.html">Terreno em 3D</a><a href="adm-4d.html">Área da 4D</a></nav>
  <address><a data-wa="${ORC}">WhatsApp ${esc(SITE.telefone)}</a><span>${esc(SITE.email)}</span><span>${esc(SITE.instagram)}</span></address>
- <p class="fino">4D Engenharia e Agrimensura · CNPJ ${esc(SITE.cnpj)} · Terrenos, coordenadas e projetos mostrados no site são demonstrativos.</p></div>`;
+ <p class="fino">4D Engenharia e Agrimensura${/\d/.test(SITE.cnpj)?` · CNPJ ${esc(SITE.cnpj)}`:''} · Terrenos, coordenadas e projetos mostrados no site são demonstrativos.</p></div>`;
 
 const menu=$('#menu'),nav=$('#nav');
 const abre=o=>{document.body.classList.toggle('menu-on',o);menu.setAttribute('aria-expanded',o);menu.setAttribute('aria-label',o?'Fechar menu':'Abrir menu')};
@@ -91,6 +91,7 @@ if(location.hash==='#adm')location.replace('adm-4d.html');
 
 /* ---------- preenchimentos ---------- */
 $$('[data-logo]').forEach(e=>e.innerHTML=LOGO.full);
+$$('[data-simbolo]').forEach(e=>e.innerHTML=LOGO.sym);
 $$('[data-site]').forEach(e=>e.textContent=SITE[e.dataset.site]||'');
 $$('[data-wa]').forEach(a=>{a.href=wa(a.dataset.wa);a.target='_blank';a.rel='noopener'});
 $$('[data-app]').forEach(a=>{const u=APPS[a.dataset.app];a.href=u});
