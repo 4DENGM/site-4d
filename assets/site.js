@@ -7,6 +7,7 @@ const SITE={
  whatsapp:'5566984424543',            // só números, com 55 e DDD
  email:'4d.agrimensura@gmail.com',
  instagram:'4d_agrimensura',
+ incra:'',                            // código de credenciado: preencha 'MRCX' só quando o INCRA aprovar; os textos do SIGEF mudam sozinhos
  cnpj:''};                            // quando tiver o CNPJ, coloque aqui: ele aparece no rodapé
 
 /* ---------- 2. MENU: para criar uma página nova, copie um .html e some uma linha aqui ---------- */
@@ -45,7 +46,7 @@ const LAYERS=[
 const LC={},LN={};LAYERS.forEach(l=>{LC[l.id]=l.c;LN[l.id]=l.n});
 const SERV={
  relevo:{t:'Levantamento planialtimétrico cadastral',o:'Medição do terreno em planta e em altitude: divisas, construções, cercas, árvores e o relevo, representado por curvas de nível e pontos cotados.',s:'base para os projetos de arquitetura e engenharia e para licenciamento.',e:['Planta planialtimétrica (DWG e PDF)','Curvas de nível e pontos cotados','Modelo digital do terreno','Perfis e seções']},
- gnss:{t:'Georreferenciamento e marcos geodésicos',o:'Coordenadas dos vértices do imóvel medidas com receptores GNSS (base e rover) e implantação de marcos de concreto identificados.',s:'certificação do imóvel rural no SIGEF/INCRA, exigida para venda, desmembramento, financiamento e registro; rede de apoio para obras.',e:['Planta e memorial descritivo','Planilha ODS do SIGEF','Certificação no SIGEF/INCRA','Relatório de processamento GNSS','Marcos implantados']},
+ gnss:{t:'Georreferenciamento e marcos geodésicos',o:'Coordenadas dos vértices do imóvel medidas com receptores GNSS (base e rover) e implantação de marcos de concreto identificados.',s:(SITE.incra?'certificação do imóvel rural no SIGEF/INCRA, ':'')+'desmembramento, unificação, retificação de área e registro; rede de apoio para obras.',e:['Planta e memorial descritivo',...(SITE.incra?['Planilha ODS do SIGEF','Certificação no SIGEF/INCRA']:[]),'Relatório de processamento GNSS','Marcos implantados']},
  lotes:{t:'Levantamento cadastral e regularização',o:'Levantamento das divisas, áreas e confrontações de lotes urbanos e imóveis rurais, comparando o que existe em campo com a matrícula.',s:'desmembramento, unificação, retificação de área, usucapião, inventário, compra e venda e cadastro na prefeitura.',e:['Planta cadastral','Memorial descritivo','Quadro de áreas e confrontantes','Arquivos digitais para o cartório']},
  drone:{t:'Levantamento aerofotogramétrico com drone (RPA)',o:'Voo planejado com sobreposição de fotos e pontos de controle no solo, processado em ortomosaico e modelo digital do terreno.',s:'imagens atualizadas da área, grandes levantamentos em pouco tempo, acompanhamento de obras e cubagem de estoques.',e:['Ortomosaico georreferenciado','Modelos digitais de superfície e terreno','Curvas de nível','Nuvem de pontos e KMZ']},
  projeto:{t:'Locação topográfica e controle de obras',o:'Marcação em campo do projeto fornecido pelo cliente: eixos, estacas, cotas, pilares e limites, com conferência durante a obra.',s:'executar a obra no lugar e na cota do projeto: estradas, loteamentos, galpões, edificações e redes.',e:['Locação de eixos, estacas e gabaritos','Quadro de coordenadas e cotas','Conferência topográfica','Levantamento como construído (as built)']},
@@ -76,7 +77,7 @@ const marca=`<a class="marca" href="index.html" aria-label="4D ${SITE.nome}, in�
 const ORC='Olá, 4D! Gostaria de um orçamento.';
 $('#topo').innerHTML=`${marca}<nav id="nav" aria-label="Principal">${links()}</nav><a class="btn or" data-wa="${ORC}">Solicitar orçamento</a><button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir menu"><i></i><i></i></button>`;
 $('#rodape').innerHTML=`<div class="wrap"><div>${marca}<p>Topografia, georreferenciamento e aerofotogrametria. Base em Campo Grande – MS, atendimento em todo o Brasil.</p></div>
- <nav aria-label="Rodapé">${links()}<a href="terreno-3d.html">Terreno em 3D</a><a href="adm-4d.html">Área da 4D</a></nav>
+ <nav aria-label="Rodapé">${links()}<a href="terreno-3d.html">Terreno em 3D</a><a href="privacidade.html">Privacidade</a><a href="adm-4d.html">Área da 4D</a></nav>
  <address><a data-wa="${ORC}">Falar no WhatsApp</a><a data-mail></a><a data-insta></a></address>
  <p class="fino">4D ${SITE.nome}${/\d/.test(SITE.cnpj)?` · CNPJ ${esc(SITE.cnpj)}`:''} · Terrenos, coordenadas e projetos mostrados no site são demonstrativos.</p></div>`;
 
@@ -93,6 +94,7 @@ if(location.hash==='#adm')location.replace('adm-4d.html');
 $$('[data-logo]').forEach(e=>e.innerHTML=LOGO.full);
 $$('[data-simbolo]').forEach(e=>e.innerHTML=LOGO.sym);
 $$('[data-site]').forEach(e=>e.textContent=SITE[e.dataset.site]||'');
+if(SITE.incra)$$('[data-incra]').forEach(e=>{e.textContent=e.dataset.incra.replace('{cod}',SITE.incra)});
 $$('[data-mail]').forEach(a=>{a.href='mailto:'+SITE.email;a.textContent=SITE.email});
 $$('[data-insta]').forEach(a=>{a.href='https://www.instagram.com/'+SITE.instagram+'/';a.textContent='@'+SITE.instagram;a.target='_blank';a.rel='noopener'});
 $$('[data-wa]').forEach(a=>{a.href=wa(a.dataset.wa);a.target='_blank';a.rel='noopener'});

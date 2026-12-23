@@ -7,16 +7,18 @@
 <meta name="claude:search" content="Site de uma empresa de topografia e agrimensura de Campo Grande, MS, que atende todo o Brasil. A página inicial abre com um terreno 3D em que X, Y, Z e a análise técnica (4D) descrevem um ponto, e mostra pranchas técnicas de exemplo, como a planta de uma fazenda georreferenciada. Leva a serviços, projetos, aplicativos, treinamento e contato.">
 <meta name="description" content="Topografia, georreferenciamento de imóveis rurais, levantamento planialtimétrico, locação de obras, cálculo de volumes e aerofotogrametria com drone em todo o Brasil.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://4dengm.github.io/site-4d/">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="4D Agrimensura">
 <meta property="og:description" content="Topografia, georreferenciamento de imóveis rurais, levantamento planialtimétrico, locação de obras, cálculo de volumes e aerofotogrametria com drone em todo o Brasil.">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="robots" content="noindex">
+<link rel="canonical" href="https://4dengm.github.io/site-4d/">
 <meta name="theme-color" content="#0c0d0f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=6">
+<link rel="stylesheet" href="assets/site.css?v=7">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"4D Agrimensura","url":"https://4dengm.github.io/site-4d/","image":"https://4dengm.github.io/site-4d/icon-192.png","email":"4d.agrimensura@gmail.com","description":"Topografia, georreferenciamento de imóveis rurais, levantamento planialtimétrico, locação de obras e aerofotogrametria.","address":{"@type":"PostalAddress","addressLocality":"Campo Grande","addressRegion":"MS","addressCountry":"BR"},"areaServed":{"@type":"Country","name":"Brasil"},"sameAs":["https://www.instagram.com/4d_agrimensura/"]}</script>
 </head>
 <body data-terreno="capa">
 <header id="topo"></header>
@@ -42,13 +44,13 @@
 
 <section class="faixa papel" id="servicos">
  <div class="wrap">
-  <div class="cab"><h2>Topografia e agrimensura</h2><p class="lead">Do levantamento em campo à planta pronta para o cartório, o INCRA ou a obra. Escolha um serviço e veja um exemplo do que você recebe.</p></div>
+  <div class="cab"><h2>Topografia e agrimensura</h2><p class="lead">Do levantamento em campo à planta pronta para <span data-incra="o cartório, o INCRA ou a obra">o cartório ou a obra</span>. Escolha um serviço e veja um exemplo do que você recebe.</p></div>
   <div class="srvs">
    <figure id="prancha"></figure>
    <div class="itens">
    <div class="srv on" data-id="regularizacao">
     <h3><button type="button" aria-expanded="true" aria-controls="s-regularizacao">Georreferenciamento e regularização de imóveis</button></h3>
-    <div class="corpo" id="s-regularizacao"><p>Medição dos limites do imóvel com receptor GNSS e implantação de marcos, para certificação no SIGEF/INCRA, desmembramento, unificação ou retificação de área.</p><p class="recebe"><b>Entrega:</b> planta, memorial descritivo, planilha para o SIGEF e relatório de processamento GNSS.</p><a class="seta" href="servicos.html#regularizacao">Ver detalhes</a></div>
+    <div class="corpo" id="s-regularizacao"><p>Levantamento georreferenciado dos limites do imóvel com receptor GNSS e implantação de marcos, para <span data-incra="certificação no SIGEF/INCRA, desmembramento">desmembramento</span>, unificação ou retificação de área.</p><p class="recebe"><b>Entrega:</b> <span data-incra="planta, memorial descritivo, planilha para o SIGEF, relatório de processamento GNSS e TRT.">planta, memorial descritivo, quadro de vértices com coordenadas, relatório de processamento GNSS e TRT.</span></p><a class="seta" href="servicos.html#regularizacao">Ver detalhes</a></div>
    </div>
    <div class="srv" data-id="levantamentos">
     <h3><button type="button" aria-expanded="false" aria-controls="s-levantamentos">Levantamento planialtimétrico cadastral</button></h3>
@@ -79,12 +81,13 @@
    <a class="seta" href="contato.html">Outra finalidade</a>
   </div>
   <ul class="casos">
-   <li><a data-wa="Olá, 4D! Preciso de georreferenciamento de imóvel rural. Podem me ajudar?"><b>Georreferenciamento de imóvel rural</b><span>Para vender, financiar ou registrar uma área rural</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de georreferenciamento de imóvel rural. Podem me ajudar?"><b>Georreferenciamento de imóvel rural</b><span>Para definir os limites e regularizar uma área rural</span></a></li>
    <li><a data-wa="Olá, 4D! Preciso de desmembramento ou unificação de imóvel. Podem me ajudar?"><b>Desmembramento ou unificação</b><span>Para dividir um imóvel ou juntar matrículas</span></a></li>
    <li><a data-wa="Olá, 4D! Preciso de retificação de área. Podem me ajudar?"><b>Retificação de área</b><span>Quando a área da matrícula não confere com o terreno</span></a></li>
    <li><a data-wa="Olá, 4D! Preciso de levantamento planialtimétrico cadastral. Podem me ajudar?"><b>Levantamento planialtimétrico cadastral</b><span>Para construir, licenciar ou começar um projeto</span></a></li>
    <li><a data-wa="Olá, 4D! Preciso de levantamento para estrada, bueiros ou galerias. Podem me ajudar?"><b>Levantamento de estradas e bueiros</b><span>Para projetar, recuperar ou cadastrar a drenagem</span></a></li>
    <li><a data-wa="Olá, 4D! Preciso de locação topográfica de obra. Podem me ajudar?"><b>Locação topográfica de obra</b><span>Para marcar em campo um projeto já pronto</span></a></li>
+   <li><a data-wa="Olá, 4D! Preciso de perícia ou assistência técnica em agrimensura. Podem me ajudar?"><b>Perícia e assistência técnica</b><span>Quando há dúvida ou disputa sobre divisa, área ou medição</span></a></li>
   </ul>
  </div>
 </section>
@@ -96,7 +99,7 @@
    <li><h3>Proposta técnica</h3><p>Definição do escopo, do prazo, do orçamento e dos documentos necessários.</p></li>
    <li><h3>Levantamento de campo</h3><p>Coleta de dados com receptor GNSS, estação total e drone (RPA).</p></li>
    <li><h3>Processamento e desenho técnico</h3><p>Ajustamento, cálculo, desenho técnico e controle de qualidade dos dados.</p></li>
-   <li><h3>Entrega técnica</h3><p>Planta, memorial e arquivos digitais conferidos, prontos para o projetista, o cartório ou o INCRA.</p></li>
+   <li><h3>Entrega técnica</h3><p>Planta, memorial e arquivos digitais conferidos, prontos para <span data-incra="o projetista, o cartório ou o INCRA">o projetista ou o cartório</span>.</p></li>
   </ol>
  </div>
 </section>
@@ -124,11 +127,11 @@
 </section>
 
 <footer id="rodape"></footer>
-<script src="assets/site.js?v=6"></script>
-<script src="assets/pranchas.js?v=6"></script>
+<script src="assets/site.js?v=7"></script>
+<script src="assets/pranchas.js?v=7"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="assets/capa.js?v=6"></script>
-<script src="assets/terreno.js?v=6"></script>
+<script src="assets/capa.js?v=7"></script>
+<script src="assets/terreno.js?v=7"></script>
 </body>
 </html>

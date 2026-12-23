@@ -287,3 +287,13 @@ textarea{min-height:120px;resize:vertical}
 #rodape .fino{grid-column:1/-1;padding-top:22px;border-top:1px solid var(--line);font-size:13.5px}
 @media(max-width:860px){#rodape .wrap{grid-template-columns:minmax(0,1fr)}#rodape nav a,#rodape address a,#rodape address span{min-height:44px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* atribuições profissionais e página de privacidade */
+.atrib{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin-top:32px;padding:0;list-style:none}
+.atrib li{padding:14px 0;border-bottom:1px solid var(--line);font-weight:600}
+.atrib+.fino{margin-top:24px;max-width:62em}
+.texto{max-width:46em;display:grid;gap:14px}
+.texto h2{font-size:clamp(22px,2.2vw,28px);margin-top:28px}
+.texto h2:first-child{margin-top:0}
+.texto ul{display:grid;gap:8px;padding-left:20px;list-style:disc}
+@media(max-width:760px){.atrib{grid-template-columns:minmax(0,1fr)}}

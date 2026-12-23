@@ -149,7 +149,7 @@ col=mix(col,uBg,smoothstep(72.0,99.0,max(abs(vXZ.x),abs(vXZ.y))));gl_FragColor=v
  let maxBL=0;MARC.forEach(([x,z])=>maxBL=Math.max(maxBL,Math.hypot(x-B[0],z-B[1])*M));
  hs('gnss','Base GNSS',B[0],B[1],{n:'Base GNSS',d:[...pt(...B),['Altitude',nf(smp(H,...B),3)+' m'],['Rastreio','4 h, estático'],['Maior linha de base',nf(maxBL,0)+' m']]},6);
  const pmid=[(MARC[4][0]+MARC[5][0])/2,(MARC[4][1]+MARC[5][1])/2];
- hs('gnss','Imóvel · '+nf(ha)+' ha',pmid[0],pmid[1],{n:'Perímetro do imóvel',d:[['Área',nf(ha,4)+' ha'],['Perímetro',nf(pm)+' m'],['Vértices','8 marcos'],['Situação','Pronto para o SIGEF']]},1.6);
+ hs('gnss','Imóvel · '+nf(ha)+' ha',pmid[0],pmid[1],{n:'Perímetro do imóvel',d:[['Área',nf(ha,4)+' ha'],['Perímetro',nf(pm)+' m'],['Vértices','8 marcos'],['Situação','Vértices codificados']]},1.6);
  const rover=new THREE.Group();rover.add(line([V3(0,0,0),V3(0,2.4,0)],0xffffff,1));const rb=mesh(new THREE.SphereGeometry(.45,12,8),0xf07a2a);rb.position.y=2.6;rover.add(rb);Gp.gnss.add(rover);
  const perL=cum(per.map(v=>[v.x,v.z]));const radio=line([btop.clone(),btop.clone()],0xf07a2a,.7,[.8,.6]);Gp.gnss.add(radio);
  const along=(pts,L,s,out)=>{s=((s%L.at(-1))+L.at(-1))%L.at(-1);let i=0;while(i<L.length-2&&L[i+1]<s)i++;const t=(s-L[i])/((L[i+1]-L[i])||1);out.lerpVectors(pts[i],pts[i+1],t);return i};
