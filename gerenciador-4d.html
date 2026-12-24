@@ -164,6 +164,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .svb .tx{flex:1;min-width:0}.svb .tx b{display:block;font-size:14px}.svb .tx span{display:block;font-size:13px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .svb .pg{flex:none;width:64px;text-align:right;font-size:12px;font-weight:700;color:var(--mu)}
 .svd{padding:0 10px 10px 34px}
+.mgi{position:absolute;left:10px;top:10px;width:min(270px,calc(100% - 110px))}.mgi .in{min-height:42px;height:42px;margin:0;box-shadow:0 2px 8px #0004;background:var(--bg)}.mg.vm .mgf{top:60px}
 .mgd{position:absolute;left:10px;bottom:30px;display:flex;gap:8px}.mgd[hidden]{display:none}.mgd .b{box-shadow:0 2px 8px #0004}
 .bx3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
 .gbat{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.gbat .mg.vm{height:540px}@media(max-width:1000px){.gbat{grid-template-columns:minmax(0,1fr)}.gbat .mg.vm{height:400px}}
@@ -360,8 +361,8 @@ function fts(t){const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth(
 /* ---------- estado ---------- */
 /* Login e dados no Supabase. A chave abaixo é a pública: quem separa as empresas são as regras do banco. */
 /* chave da conta gratuita da Esri, presa ao endereço do site; vazia, o botão Satélite não aparece */
-const ESRI='';
-if(ESRI&&window.MAPA)MAPA.sat=`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false&token=${ESRI}`;
+const ESRI='AAPTal29dU_AkhJ7mGE6AQWEIOw..4ij5A2uQdqivyB0r_qjl6mnH1YKejuOFE2fpEULBnYiB_6XxqGa9OpzKMGmVBtUgKIJNpLcxlunqE6hPtpm0UXERtysEuPuoScUQ34BLXp8ys9LquEWejAUddZeR28sYw3TLwPu20WWejoan07bPSTcUF24IGzUer0jW9XL3aSWA6Hq37LDbRsAt57VZdvUUPqbQlWpY-5Cc2Y1i7X0qK1RNsrxir0Kotox42c2k_B9IxQ0T1FYorVS35ovnsw..AT1_Fxyvp8Cd',ESRI_ATE=Date.UTC(2027,11,23); // a Esri dá no máximo um ano: trocar antes de 23/12/2027
+if(ESRI&&Date.now()<ESRI_ATE&&window.MAPA)MAPA.sat=`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false&token=${ESRI}`;
 const SB='https://beafoncnslytvliffygk.supabase.co',PUB='sb_publishable_hLlE8cq9K_PFo8XNUZAgUA_k2Uf0qRV',KEY='ger4d-tela';
 const CFG={tol:3,tempo:60,raiz:'4D Agrimensura'};
 let ui={};try{ui=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
@@ -883,15 +884,18 @@ async function sobePrj(s,F){
 
 /* ---------- batimetria: a ponte vira um ponto e a seção vira uma linha ---------- */
 const sitB=(s,b)=>VOO.sit({},s.bts.filter(x=>x.id===b.i).map(x=>({...x,quem:opBy(x.op)?.nome||''})));
+const EIXO0={d:20,e:50,r:50};
 let DZ=null; // o que o clique no mapa faz: {t:'p' ponte | 'g' seção | 'e' eixo, L: vértices já clicados, m: onde está o cursor}
 function tBat(s){
-  const L=VOO.bats(s.mods),X=VOO.eixoS(s.mods),bt=(t,i,x)=>`<button class="b bs ${DZ?.t===t?'bp':''}" data-a="bdes" data-v="${t}" aria-pressed="${DZ?.t===t}">${ic(i,16)} ${x}</button>`;
-  return `<div class="grid gbat"><div class="card"><div class="vb">${bt('e','road',X?'Refazer eixo':'Desenhar eixo')}${bt('g','agua','Desenhar seção')}${bt('p','pin','Marcar ponte')}<label class="b bs">${ic('up',16)} Importar KML<input type="file" accept=".kml,.kmz" data-imp="bat" hidden></label></div><div id="bmap"></div></div>
-  <div class="grid" style="align-content:start">${X?`<div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><h3 style="margin:0;flex:1">Eixo de ${nf(VOO.medida(X.g),0)} m</h3><button class="lk" data-a="bextira">Tirar eixo</button></div>
-    <div class="bx3">${[['d','Seção a cada (m)'],['e','Para a esquerda (m)'],['r','Para a direita (m)']].map(([k,t])=>`<label class="f" style="margin:0">${t}<input class="in num" data-bx="${k}" inputmode="decimal" value="${esc(String(X[k]??'').replace('.',','))}"></label>`).join('')}</div>
-    <p class="sm" id="bxp" style="margin:10px 0 0;font-weight:700"></p><button class="b bp" id="bxb" data-a="bcria" style="margin-top:10px"></button><p class="sm mu" style="margin:10px 0 0">Esquerda e direita de quem segue o eixo a partir do início. Para corrigir o eixo, arraste os pontos dele no mapa.</p></div>`:''}
+  const L=VOO.bats(s.mods),X=VOO.eixoS(s.mods),LX=X?null:L.filter(b=>b.g&&!b.x&&sitB(s,b).st!=='ok').sort((a,b)=>VOO.batM(b)-VOO.batM(a))[0],bt=(t,i,x)=>`<button class="b bs ${DZ?.t===t?'bp':''}" data-a="bdes" data-v="${t}" aria-pressed="${DZ?.t===t}">${ic(i,16)} ${x}</button>`;
+  return `<div class="grid gbat"><div class="card"><div class="vb">${bt('e','road',X?'Refazer eixo do rio':'Eixo do rio')}${bt('g','agua','Seção avulsa')}${bt('p','pin','Marcar ponte')}<label class="b bs">${ic('up',16)} Importar KML<input type="file" accept=".kml,.kmz" data-imp="bat" hidden></label></div><div id="bmap"></div></div>
+  <div class="grid" style="align-content:start"><div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><h3 style="margin:0;flex:1">${X?`Seções no eixo de ${nf(VOO.medida(X.g),0)} m`:'Criar seções ao longo do rio'}</h3>${X?'<button class="lk" data-a="bextira">Tirar eixo</button>':''}</div>
+    <div class="bx3">${[['d','Seção a cada (m)'],['e','Para a esquerda (m)'],['r','Para a direita (m)']].map(([k,t])=>`<label class="f" style="margin:0">${t}<input class="in num" data-bx="${k}" inputmode="decimal" value="${esc(String(s.mods.bex&&k in s.mods.bex?s.mods.bex[k]??'':EIXO0[k]).replace('.',','))}"></label>`).join('')}</div>
+    ${X?`<p class="sm" id="bxp" style="margin:10px 0 0;font-weight:700"></p><button class="b bp" id="bxb" data-a="bcria" style="margin-top:10px"></button><p class="sm mu" style="margin:10px 0 0">Esquerda e direita de quem segue o eixo a partir do início. Para corrigir o eixo, arraste os pontos dele no mapa.</p>`
+    :DZ?.t==='e'?'<p class="sm" style="margin:12px 0 0;font-weight:700">Agora clique no mapa seguindo o rio. Dois cliques terminam, e as seções aparecem.</p>'
+    :`<div class="vb" style="margin:12px 0 0">${LX?`<button class="b bp" data-a="beixo" data-v="${esc(LX.i)}">Usar a linha ${esc(LX.n)} como eixo</button>`:''}<button class="b ${LX?'':'bp'}" data-a="bdes" data-v="e">Desenhar o eixo do rio</button></div>`}</div>
   <div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h3 style="margin:0;flex:1">${L.length?`${L.length} ${L.length===1?'batimetria':'batimetrias'} para a equipe`:'Batimetrias'}</h3>${L.length>1?'<button class="lk" data-a="btudo">Tirar todas</button>':''}</div>${L.length?`<div style="max-height:${X?300:430}px;overflow-y:auto">${L.map(b=>{const x=sitB(s,b);return `<div class="bl"><span style="color:var(--${x.st==='ok'?'ok':'mu'});display:flex" ${x.st==='ok'?`title="Concluída por ${esc(x.quem)}, ${dmy(x.fim)} ${hm(x.fim)}"`:''}>${ic(x.st==='ok'?'check':b.g?'agua':'pin',17)}</span><input class="in" data-bn="${esc(b.i)}" value="${esc(b.n)}" maxlength="40" aria-label="Nome"><span class="sm num">${x.st==='ok'?'Concluída':b.g?`${nf(VOO.batM(b),0)} m`:'Ponte'}</span><button class="lk" data-a="bver" data-v="${esc(b.i)}">Ver</button><button class="lk" data-a="btira" data-v="${esc(b.i)}" aria-label="Tirar ${esc(b.n)}" style="padding:6px">✕</button></div>`}).join('')}</div>
-    ${L.some(b=>b.g)?`<label class="f" style="margin:14px 0 0">Pontos para a coletora a cada (m), opcional<input class="in num" id="bpt" inputmode="decimal" value="${esc(String(s.mods.bpt??'').replace('.',','))}" placeholder="Vazio: só os pontos do desenho" style="max-width:290px"></label>`:''}`:`<p class="mu sm" style="margin:0"><b>Desenhar eixo:</b> siga o rio com cliques. Depois é só dizer as distâncias e criar as seções.<br><b>Desenhar seção:</b> uma por vez, clicando por onde ela deve passar.<br><b>Marcar ponte:</b> um clique em cada ponte. A equipe faz a seção no local.<br><b>KML:</b> cada ponto vira uma ponte, e cada linha vira uma seção.</p>`}</div></div></div>`}
+    ${L.some(b=>b.g)?`<label class="f" style="margin:14px 0 0">Dentro de cada seção, um ponto da coletora a cada (m)<input class="in num" id="bpt" inputmode="decimal" value="${esc(String(s.mods.bpt??'').replace('.',','))}" placeholder="Opcional" style="max-width:290px"></label>`:''}`:`<p class="mu sm" style="margin:0"><b>Seção avulsa:</b> uma por vez, de uma margem à outra.<br><b>Marcar ponte:</b> um clique em cada ponte. A equipe faz a seção no local.<br><b>KML:</b> cada ponto vira uma ponte, e cada linha vira uma seção.</p>`}</div></div></div>`}
 /* ---------- desenho no mapa, ponto a ponto ---------- */
 const lugarDe=e=>[+e.lngLat.lng.toFixed(8),+e.lngLat.lat.toFixed(8)];
 function ligaDes(m){
@@ -909,7 +913,7 @@ function cliqueBat(e){const s=cur();if(!DZ||!s||state.tab!=='bat')return;const p
   const u=DZ.L[DZ.L.length-1];if(u&&VOO.medida([u,p])<.3)return;if(DZ.L.length>=500)return toast('Cabem até 500 pontos em um desenho.');DZ.L.push(p);DZ.m=null;poeDes()}
 function fimDes(){const s=cur();if(!DZ||!s||!DZ.L)return;const g=DZ.L;if(g.length<2||VOO.medida(g)<1)return toast('Clique em pelo menos dois lugares no mapa.');
   if(DZ.t==='g'){poeBat(s,{g});DZ.L=[];DZ.m=null}
-  else{const x=s.mods.bex||{};s.mods.bex={d:x.d??20,e:x.e??50,r:x.r??50,g};if(s.mods.tb&&!s.mods.tb.includes('bat'))s.mods.tb.push('bat');DZ=null}
+  else{const x=s.mods.bex||{};s.mods.bex={...EIXO0,...x,g};if(s.mods.tb&&!s.mods.tb.includes('bat'))s.mods.tb.push('bat');DZ=null}
   R()}
 const kEixo=X=>JSON.stringify([X.g,X.d,X.e,X.r]);
 /* o que as distâncias de agora dariam, e quantas seções do eixo já existem */
@@ -917,7 +921,7 @@ function planoEixo(s){const X=VOO.eixoS(s.mods);if(!X)return null;const ok=X.d>=
 function prevEixo(){const s=cur(),p=s&&planoEixo(s),e=$('#bxp'),b=$('#bxb');if(!p||!e)return;const n=p.L.length,c=p.igual||!p.cabe?0:VOO.cruzadas(p.L);
   e.style.color=!p.ok||!p.cabe||c?'var(--er)':'';e.textContent=!p.ok?'Confira as distâncias: a partir de 1 m entre as seções e até 2.000 m para cada lado.':!p.cabe?`Dariam ${n>600?'mais de 600':n} seções. Cabem até 300 por serviço: aumente a distância entre elas.`:p.igual&&p.ja.length?`${p.ja.length} ${p.ja.length===1?'seção criada':'seções criadas'} com essas distâncias.`:c?`${c} seções se cruzam na curva. Diminua a largura ou aumente a distância entre elas.`:`${nf(p.X.e+p.X.r,p.X.e+p.X.r===Math.round(p.X.e+p.X.r)?0:1)} m cada uma, tracejadas no mapa.`;
   b.hidden=!p.ok||!p.cabe||p.igual&&!!p.ja.length;b.style.display=b.hidden?'none':'';b.textContent=`${p.ja.length?'Refazer com':'Criar'} ${n} ${n===1?'seção':'seções'}`}
-function mudaEixo(t){const s=cur(),X=VOO.eixoS(s?.mods);if(!X)return;const v=numero(t.value);X[t.dataset.bx]=isFinite(v)?v:null;prevEixo();poeDes();saveDepois()}
+function mudaEixo(t){const s=cur();if(!s)return;const X=s.mods.bex||(s.mods.bex={...EIXO0}),v=numero(t.value);X[t.dataset.bx]=isFinite(v)?v:null;prevEixo();poeDes();saveDepois()}
 function criaSec(){const s=cur(),p=planoEixo(s);if(!p||!p.L.length||!p.cabe)return;const ok=p.ja.filter(b=>sitB(s,b).st==='ok').length,faz=()=>{
     const F=VOO.bats(s.mods).filter(b=>!b.x),N=new Set(F.map(b=>b.n));let i=1;s.mods.bat=[...F,...p.L.map(x=>{while(N.has('S-'+pad(i)))i++;return{i:VOO.novoId(),n:'S-'+pad(i++),g:x.g,x:1}})];s.mods.bat.sort(porNome);p.X.k=kEixo(p.X);R();toast(`${p.L.length} ${p.L.length===1?'seção criada':'seções criadas'}`)};
   if(ok)ask('Refazer as seções?',`${ok===1?'1 seção já concluída pela equipe sai':`${ok} seções já concluídas pela equipe saem`} da lista.`,'Refazer',faz,true);else faz()}
@@ -926,7 +930,7 @@ function poeDes(){
   if(!VM?.api)return;const s=cur(),bat=VM.aba==='bat'&&s,X=bat&&VOO.eixoS(s.mods),D=[],f=VM.el.querySelector('.mgf'),q=VM.el.querySelector('.mgd');let tx='';
   if(bat&&X&&!DZ){const p=planoEixo(s);if(!p.igual&&p.cabe)p.L.forEach(x=>D.push({t:'v',g:x.g}));D.push({t:p.igual&&p.ja.length?'e':'l',g:X.g});X.g.forEach((g,i)=>D.push({t:'p',g,i,n:i?'':'Início'}))}
   if(bat&&DZ){const L=DZ.L||[],T=DZ.m&&L.length?[...L,DZ.m]:L;if(L.length>1)D.push({t:'l',g:L});if(T!==L)D.push({t:'e',g:T.slice(-2)});L.forEach((g,i)=>D.push({t:'p',g,i}));
-    tx=DZ.t==='p'?'Clique em cada ponte':!L.length?(DZ.t==='e'?'Clique no início do eixo':'Clique em uma margem'):`${nf(VOO.medida(T),1)} m · dois cliques para terminar`}
+    tx=DZ.t==='p'?'Clique em cada ponte':!L.length?(DZ.t==='e'?'Clique no início do rio e siga por ele':'Clique em uma margem e depois na outra'):`${nf(VOO.medida(T),1)} m · dois cliques para terminar`}
   f.hidden=!tx;f.textContent=tx;q.hidden=!(bat&&DZ?.L?.length);VM.el.classList.toggle('des',!!DZ);VM.api.des(D)}
 const nomeB=(s,t)=>{const N=new Set(VOO.bats(s.mods).map(b=>b.n)),f=i=>t==='g'?'S-'+pad(i):`Ponte ${i}`;let i=1;while(N.has(f(i)))i++;return f(i)};
 /* nome repetido confunde a equipe e a coletora: ganha um número */
@@ -1002,9 +1006,9 @@ let VM=null;
 function fimVM(){if(!VM)return;const x=VM;VM=null;x.api?.fim();x.el.remove()}
 function mapaVoo(){
   const aba=state.tab,lugar=state.r==='main'&&state.pg==='servico'&&(aba==='voo'?$('#vmap'):aba==='bat'&&$('#bmap')),s=cur();if(aba!=='bat')DZ=null;if(!lugar||!s)return fimVM();if(VM&&(VM.svc!==s.id||VM.aba!==aba))fimVM();
-  if(!VM){const el=document.createElement('div');el.className='mg vm';el.innerHTML=`<div class="cv"></div><div class="mgb"><button class="g" data-a="vz" data-v="1" aria-label="Aproximar">+</button><button class="g" data-a="vz" data-v="-1" aria-label="Afastar">−</button><button data-a="vz" data-v="0">Tudo</button>${bSat()}</div><div class="mgf" hidden></div><div class="mgd" hidden><button class="b bs" data-a="dvolta">Desfazer ponto</button><button class="b bs bp" data-a="dfim">Terminar</button></div><div class="mga"></div>`;
+  if(!VM){const el=document.createElement('div');el.className='mg vm';el.innerHTML=`<div class="cv"></div><div class="mgb"><button class="g" data-a="vz" data-v="1" aria-label="Aproximar">+</button><button class="g" data-a="vz" data-v="-1" aria-label="Afastar">−</button><button data-a="vz" data-v="0">Tudo</button>${bSat()}</div><div class="mgi"><input class="in" id="ir" type="search" autocomplete="off" placeholder="Ir para cidade ou coordenada" aria-label="Ir para cidade ou coordenada"><div class="sug" id="irs" hidden></div></div><div class="mgf" hidden></div><div class="mgd" hidden><button class="b bs" data-a="dvolta">Desfazer ponto</button><button class="b bs bp" data-a="dfim">Terminar</button></div><div class="mga"></div>`;
     lugar.append(el);const x=VM={el,svc:s.id,aba,sol:state.sol,sat:!!state.sat};poeSat(x);el.addEventListener('pointerdown',()=>{x.mao=true});
-    MAPA.cria(el.querySelector('.cv'),{sol:x.sol,sat:x.sat,dados:{pontos:[],trecho:[]},toque(){}}).then(api=>{if(VM!==x)return api.fim();x.api=api;ligaDes(api.m);poeVM();vaiVM(true)})
+    MAPA.cria(el.querySelector('.cv'),{sol:x.sol,sat:x.sat,dados:{pontos:[],trecho:[]},toque(){}}).then(api=>{if(VM!==x)return api.fim();x.api=api;ligaDes(api.m);api.m.on('movestart',e=>{if(e.originalEvent)x.mexeu=true});api.m.on('moveend',()=>{if(api.m.getZoom()>6)CAMV[x.svc]={center:api.m.getCenter().toArray(),zoom:api.m.getZoom()}});poeVM();vaiVM(true)})
       .catch(e=>{console.warn('mapa',e.message);if(VM===x)el.querySelector('.cv').innerHTML='<p class="mu sm" style="padding:16px;margin:0">O mapa não abriu. Confira a internet e atualize a página.</p>'});return}
   if(VM.el.parentNode!==lugar)lugar.append(VM.el);if(VM.api){VM.api.m.resize();if(VM.sol!==state.sol){VM.sol=state.sol;VM.api.tema(VM.sol)}poeSat(VM);poeVM()}
 }
@@ -1015,7 +1019,22 @@ function poeVM(){
   const T=VOO.bats(s.mods).map(b=>({k:'t',n:b.n,...(b.g?{lo:b.g[0][0],la:b.g[0][1]}:VOO.batP(b)),i:b.g?'':sitB(s,b).st==='ok'?'cir-ok':'cir-bat',o:6}));
   const dd={pontos:[...(bat?[]:baseP(s)),...P,...T],trecho:[...(s.mods.tra||[]),...VOO.linhas(v)],voo:[...VOO.areas(v).map(g=>({c:'area',g})),...(bat?[]:desV(s)),...VOO.batL(s.mods,b=>sitB(s,b).st).filter(x=>!bat||x.c!=='ex')]},k=JSON.stringify(dd);
   if(VM.kd!==k){VM.kd=k;VM.api.dados(dd)}poeDes()}
-function vaiVM(ja){const s=cur();if(!VM?.api||!s)return;if(VM.aba==='bat'){const L=[...VOO.bats(s.mods).flatMap(b=>b.g||[b.p]),...(VOO.eixoS(s.mods)?.g||[])],T=L.length?L:[...(s.mods.tra||[]).flat(),...VOO.linhas(s.mods.voo).flat(),...VOO.areas(s.mods.voo).flat(),...s.mar.map(m=>geo(s,m)).filter(Boolean).map(g=>[g.lo,g.la])],x=T.map(p=>p[0]),y=T.map(p=>p[1]);if(T.length)VM.api.m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:60,maxZoom:16.5,duration:ja?0:700});return}const c=VOO.caixa(s.mods.voo,s.mar.filter(m=>m.v).map(m=>geo(s,m)).filter(Boolean));if(c)VM.api.m.fitBounds([[c[0],c[1]],[c[2],c[3]]],{padding:{top:40,bottom:50,left:40,right:80},maxZoom:16.5,duration:ja?0:700})}
+/* o que foi digitado em "Ir para": latitude e longitude (decimal ou graus, minutos e segundos) ou E e N em UTM, no fuso do serviço */
+function lePos(t,fuso){
+  t=t.trim();let a,b;const G=[...t.matchAll(/(\d+(?:[.,]\d+)?)\s*[°º]?\s*(?:(\d+(?:[.,]\d+)?)\s*['′’]\s*)?(?:(\d+(?:[.,]\d+)?)\s*(?:"|″|”|'')\s*)?([NSLEWO])(?![a-z])/gi)],n=x=>x?+x.replace(',','.'):0;
+  if(G.length===2&&/[NS]/i.test(G[0][4]+G[1][4])&&/[LEWO]/i.test(G[0][4]+G[1][4])&&/[°º]/.test(t)){const v=g=>(n(g[1])+n(g[2])/60+n(g[3])/3600)*(/[SWO]/i.test(g[4])?-1:1),y=G.find(g=>/[NS]/i.test(g[4])),x=G.find(g=>/[LEWO]/i.test(g[4]));a=v(y);b=v(x)}
+  else{const K=t.replace(/[a-z=:°º]/gi,' ').trim().split(/[;\s]+/).map(x=>x.replace(/,$/,'')).filter(Boolean),V=K.length===1?K[0].split(','):K;if(V.length!==2||V.some(x=>!/^-?[\d.,]+$/.test(x)))return null;
+    [a,b]=V.map(x=>/^\d{1,3}(\.\d{3}){2,}(,\d+)?$/.test(x)?+x.replace(/\./g,'').replace(',','.'):numero(x));const ml=(x,v)=>/^\d{3}\.\d{3}$/.test(x)?+x.replace('.',''):v;if(a>1e6)b=ml(V[1],b);if(b>1e6)a=ml(V[0],a);
+    if(Math.max(a,b)>1e6){const N=Math.max(a,b),E=Math.min(a,b);if(!(E>1e5&&E<9e5&&N<1.0001e7))return null;const g=utmInv(E,N,fuso);a=g.lat;b=g.lon}
+    else if(a<-34.5&&b>-34.5)[a,b]=[b,a]}
+  return a>-35&&a<6&&b>-75&&b<-28?{la:a,lo:b}:null}
+const poeIr=()=>{const i=$('#ir'),b=$('#irs');if(!i||!b)return;const q=semAc(i.value.trim());if(q.length<2||!/^[a-z]/.test(q))return void(b.hidden=true);comMun(()=>{const L=semAc(i.value.trim())===q?buscaMun(q).filter(m=>m.p):[];b.hidden=!L.length;b.innerHTML=L.map(m=>`<button type="button" data-a="ir" data-v="${esc(m.n)}">${esc(m.n)}</button>`).join('')})};
+function vaiPara(t){const m=VM?.api?.m,s=cur();if(!m||!s||!t.trim())return;const vai=(lo,la,z)=>{$('#irs').hidden=true;$('#ir').blur();m.easeTo({center:[lo,la],zoom:z,duration:700})},p=/\d/.test(t)&&lePos(t,s.fuso||21);if(p)return vai(p.lo,p.la,16);
+  comMun(()=>{const c=achaMun(t)||(/^[a-z]/.test(semAc(t.trim()))?buscaMun(semAc(t.trim())).find(x=>x.p):null);if(c){$('#ir').value=c.n;vai(...c.p,13)}else toast('Não achei. Digite uma cidade ou uma coordenada, como -20.4803, -55.7989.')})}
+/* sem nada desenhado, o mapa abre onde a pessoa estava ou na cidade do serviço */
+const CAMV={};
+function abreNaCidade(s){const x=VM,m=x.api.m;if(CAMV[s.id])return void m.jumpTo(CAMV[s.id]);if(s.mun)comMun(()=>{const c=achaMun(s.mun);if(c&&VM===x&&!x.mexeu)m.jumpTo({center:c.p,zoom:13})})}
+function vaiVM(ja){const s=cur();if(!VM?.api||!s)return;if(VM.aba==='bat'){const L=[...VOO.bats(s.mods).flatMap(b=>b.g||[b.p]),...(VOO.eixoS(s.mods)?.g||[])],T=L.length?L:[...(s.mods.tra||[]).flat(),...VOO.linhas(s.mods.voo).flat(),...VOO.areas(s.mods.voo).flat(),...s.mar.map(m=>geo(s,m)).filter(Boolean).map(g=>[g.lo,g.la])],x=T.map(p=>p[0]),y=T.map(p=>p[1]);if(!T.length)abreNaCidade(s);else VM.api.m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:60,maxZoom:16.5,duration:ja?0:700});return}const c=VOO.caixa(s.mods.voo,s.mar.filter(m=>m.v).map(m=>geo(s,m)).filter(Boolean));if(!c)abreNaCidade(s);else VM.api.m.fitBounds([[c[0],c[1]],[c[2],c[3]]],{padding:{top:40,bottom:50,left:40,right:80},maxZoom:16.5,duration:ja?0:700})}
 /* KML: polígonos viram áreas; linhas viram o eixo */
 function areaDe(A){
   const s=cur(),fecha=l=>l.length>3&&Math.hypot((l[0][0]-l[l.length-1][0])*1e5,(l[0][1]-l[l.length-1][1])*1e5)<2,F=A.linhas.filter(fecha).map(l=>[...l.slice(0,-1),l[0]]).sort((a,b)=>kmTrecho([b])-kmTrecho([a])).slice(0,40),E=A.linhas.filter(l=>!fecha(l)&&l.length>1);
@@ -1152,11 +1171,11 @@ function tfsNV(){
     bat:v.e?'':'<span class="sm mu">O mapa abre em seguida, para marcar as pontes ou desenhar as seções.</span>'};
   return L.map(k=>{const on=v.tb.includes(k);return `<div class="tf ${on?'on':''}"><label><input type="checkbox" data-tf="${k}" ${on?'checked':''}>${ic(TRB[k][1],20)}${nomeT(k,v.a)}</label>${on&&X[k]?`<div class="tfx">${X[k]}</div>`:''}</div>`}).join('')+(L.length<todos.length?'<button class="b bs" data-a="nvmais" style="justify-self:start">+ Outros trabalhos</button>':'')}
 /* município: sugere o fuso da sede; com coordenadas já importadas, o fuso não muda sozinho */
-let MUN=null;const semAc=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function carregaMun(){if(MUN||document.getElementById('mjs'))return;const x=document.createElement('script');x.id='mjs';x.src='assets/municipios.js?v=1';
-  x.onload=()=>{MUN=window.MUNICIPIOS.split('\n').flatMap(l=>{const [u,z,n]=l.split('|');return n.split(';').map(n=>({n:`${n} - ${u}`,k:semAc(`${n} - ${u}`),z}))});if(document.activeElement?.id==='sm')sugMun()};x.onerror=()=>x.remove();document.head.append(x)}
+let MUN=null;const MUNQ=[],comMun=f=>{if(MUN)f();else{MUNQ.push(f);carregaMun()}},achaMun=t=>{const q=semAc(String(t||'').trim());return q?MUN.find(m=>m.p&&m.k===q)||(L=>L.length===1?L[0]:null)(MUN.filter(m=>m.p&&m.k.replace(/ - ..$/,'')===q)):null},buscaMun=q=>MUN.filter(m=>m.k.includes(q)).sort((a,b)=>!a.k.startsWith(q)-!b.k.startsWith(q)||a.k.length-b.k.length||(a.k<b.k?-1:1)).slice(0,6);const semAc=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function carregaMun(){if(MUN||document.getElementById('mjs'))return;const x=document.createElement('script');x.id='mjs';x.src='assets/municipios.js?v=2';
+  x.onload=()=>{MUN=window.MUNICIPIOS.split('\n').flatMap(l=>{const [u,z,n]=l.split('|');return n.split(';').map(t=>{const [n,p]=t.split('@');return{n:`${n} - ${u}`,k:semAc(`${n} - ${u}`),z,p:p?p.split(',').map(v=>v/100):null}})});if(document.activeElement?.id==='sm')sugMun();MUNQ.splice(0).forEach(f=>f())};x.onerror=()=>{x.remove();MUNQ.length=0};document.head.append(x)}
 function sugMun(){const b=$('#sug'),q=semAc($('#sm').value.trim());if(!b)return;if(!MUN||q.length<2)return void(b.hidden=true);
-  const L=MUN.filter(m=>m.k.includes(q)).sort((a,b)=>!a.k.startsWith(q)-!b.k.startsWith(q)||a.k.length-b.k.length||(a.k<b.k?-1:1)).slice(0,6);b.hidden=!L.length||L.length===1&&L[0].k===q;b.innerHTML=L.map(m=>`<button type="button" data-a="nvm" data-v="${esc(m.n)}">${esc(m.n)}</button>`).join('')}
+  const L=buscaMun(q);b.hidden=!L.length||L.length===1&&L[0].k===q;b.innerHTML=L.map(m=>`<button type="button" data-a="nvm" data-v="${esc(m.n)}">${esc(m.n)}</button>`).join('')}
 function poeMun(n){const m=MUN?.find(x=>x.n===n);if(!m)return;$('#sm').value=n;$('#sug').hidden=true;const [,z,no,vz]=/^(\d+)(N?)~?(\d*)$/.exec(m.z);
   if(no)NV.dica='Este município fica no hemisfério norte, e aqui o fuso ainda é só o Sul.';
   else if(NV.fz||NV.e&&temCoord(NV.e))NV.dica=z===$('#sf').value?'':`O município fica no fuso ${z}. O serviço continua no fuso dos pontos já importados.`;
@@ -1329,11 +1348,13 @@ const A={
   nvp:v=>{leNV();NV.p=+v;poeNV()},
   nvx:k=>{leNV();delete NV.arqs[k];redNV()},
   nvmais:()=>{leNV();NV.mais=true;redNV()},
+  ir:v=>{$('#ir').value=v;vaiPara(v)},
   bdes:t=>{DZ=DZ?.t===t?null:{t,L:[]};R()},
   dvolta:()=>{if(DZ?.L?.length){DZ.L.pop();poeDes()}},
   dfim:()=>fimDes(),
   msat:()=>{state.sat=!state.sat;save();poeSat(MG);poeSat(VM)},
   bcria:()=>criaSec(),
+  beixo:i=>{const s=cur(),b=VOO.bats(s.mods).find(b=>b.i===i);if(!b?.g)return;s.mods.bat=s.mods.bat.filter(x=>x!==b);if(!s.mods.bat.length)delete s.mods.bat;s.mods.bex={...EIXO0,...s.mods.bex,g:b.g};DZ=null;R()},
   bextira:()=>{const s=cur(),n=VOO.bats(s.mods).filter(b=>b.x).length;ask('Tirar o eixo?',n?`Tira só a linha do eixo. As ${n} seções criadas por ele continuam.`:'As distâncias que você digitou saem junto.','Tirar',()=>{delete s.mods.bex;R()},true)},
   btudo:()=>{const s=cur(),n=VOO.bats(s.mods).length,ok=VOO.bats(s.mods).filter(b=>sitB(s,b).st==='ok').length;ask(`Tirar as ${n} batimetrias?`,`Saem daqui e do celular da equipe${ok?`, inclusive ${ok===1?'1 já concluída':`${ok} já concluídas`}`:''}.`,'Tirar',()=>{delete s.mods.bat;if(s.mods.bex)delete s.mods.bex.k;R()},true)},
   bver:i=>{const b=VOO.bats(cur().mods).find(b=>b.i===i);if(b&&VM?.api){VM.api.vai(VOO.batP(b),17);VM.el.scrollIntoView({block:'nearest',behavior:'smooth'})}},
@@ -1400,6 +1421,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='q'){state.q=t.value;const s=state.q.trim().toLowerCase(),L=state.svcs.filter(x=>(state.fil==='all'||x.st===state.fil)&&(!s||(x.nome+x.pasta+x.cli+x.mun+x.tipo).toLowerCase().includes(s)));$('#svl').innerHTML=svTable(L)}
   if(t.id==='sn'&&$('#spv'))$('#spv').innerHTML='Pasta: '+folderPrev(t.value);
   if(t.id==='sm')sugMun();
+  if(t.id==='ir')poeIr();
   if(t.id==='mq'||t.id==='mx')mqPrev();
   if(t.id==='vf'||t.id==='vsob'||t.id==='vnb'){leMV();prevV()}
   if(t.id==='craiz'){state.cfg.raiz=t.value;saveDepois()}
@@ -1418,7 +1440,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.vo)vooMuda(
   if(t.id==='sf'&&NV){NV.dica='';$('#sfd').textContent=''}
   if(t.id==='nvc'&&t.value){const s=svBy(t.value),a=areasOk().includes(s.area)?s.area:NV.um?NV.a:'';leNV();Object.assign(NV,{p:2,a,tb:[...trab(s)],ops:s.ops.filter(o=>opBy(o)&&opBy(o).st!=='off')});Object.assign(NV.f,{sm:s.mun||'',sf:String(s.fuso||21),sc:s.cli||''});poeNV()}});
 document.addEventListener('keydown',e=>{if(!DZ?.L||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(e.key==='Escape'){DZ=null;R()}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();fimDes()}else if(e.key==='Backspace'){e.preventDefault();A.dvolta()}});
-document.addEventListener('focusout',e=>{if(e.target.id==='sm')setTimeout(()=>{const b=$('#sug');if(b&&!b.contains(document.activeElement))b.hidden=true},200)});
+document.addEventListener('keydown',e=>{if(e.target.id==='ir'&&e.key==='Enter'){e.preventDefault();vaiPara(e.target.value)}else if(e.target.id==='ir'&&e.key==='Escape')$('#irs').hidden=true});
+document.addEventListener('focusout',e=>{if(e.target.id==='ir')setTimeout(()=>{const b=$('#irs');if(b&&!b.contains(document.activeElement))b.hidden=true},200);if(e.target.id==='sm')setTimeout(()=>{const b=$('#sug');if(b&&!b.contains(document.activeElement))b.hidden=true},200)});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.dn;if(k!=null){const d=state.cfg.docs[+k];if(d)d[t.type==='date'?'v':'n']=t.value;saveDepois()}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.aut!=null&&t.files[0]){const f=[...t.files];t.value='';return anexaAut(f)}if(!t.dataset.imp||!t.files[0])return;
 
