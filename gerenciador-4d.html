@@ -335,6 +335,7 @@ async function gera(o){
 
 /* ---------- nuvem: a autorização do Google fica só no servidor; aqui chega a situação ---------- */
 const NERR={reconectar:'O Google pediu para autorizar de novo.',cheio:'O Google Drive da empresa está cheio. Libere espaço, e o envio continua sozinho.',google:'O Google não respondeu. O sistema tenta de novo sozinho.',servidor:'Houve uma falha no envio. O sistema tenta de novo sozinho.',
+  copia:'Os registros de um serviço concluído não foram encontrados no Drive. Eles podem estar na conta Google usada antes ou ter sido apagados.',ocupado:'Este serviço está sendo enviado ao Drive agora. Tente de novo em alguns minutos.',
   pedido:'A autorização demorou demais ou foi aberta em outro acesso. Conecte de novo.',permissao:'O Google não liberou a permissão. Conecte de novo e aceite o acesso aos arquivos do 4D Agrimensor.'};
 async function leNuvem(){const lic=state.lic,{data,error}=await db.rpc('nuvem_situacao');if(error||state.lic!==lic){if(error)console.warn('nuvem',error.message);return false}const m=JSON.stringify(data)!==JSON.stringify(state.nuvem);state.nuvem=data;return m}
 async function nuvem(corpo){const {data:{session}}=await db.auth.getSession(),r=await fetch(SB+'/functions/v1/nuvem',{method:'POST',headers:{apikey:PUB,Authorization:`Bearer ${session?.access_token||PUB}`,'Content-Type':'application/json'},body:JSON.stringify(corpo)}),d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.erro||r.status),{erro:d.erro});return d}
@@ -349,6 +350,25 @@ async function concluiNuvem(){
 const drv=id=>`https://drive.google.com/drive/folders/${encodeURIComponent(id)}`,ligado=()=>state.nuvem?.estado==='ok';
 const noDrive=s=>state.nuvem&&state.nuvem.estado!=='desligada'?state.nuvem.pastas?.[s.id]:null;
 const bDrive=(s,cls='')=>{const p=noDrive(s);return p?`<a class="b ${cls}" href="${drv(p[0])}" target="_blank" rel="noopener" title="Conta ${esc(state.nuvem.conta)}">${ic('ext',18)} Abrir pasta no Drive</a>`:''};
+
+/* serviço concluído: os registros saíram do servidor e são lidos do Drive quando o gestor abre o serviço */
+const lidos=new Map(),abrindo=new Set(),semDados=new Map();
+const falta=s=>{const g=state.nuvem?.guardados?.[s.id];return !!g&&lidos.get(s.id)!==g};
+async function leGuardado(s){
+  const g=state.nuvem.guardados[s.id],lic=state.lic;abrindo.add(s.id);
+  try{const d=await nuvem({acao:'dados',servico:s.id});if(state.lic!==lic)return;
+    for(const c of d.campo){const k=[s.id,c.op,c.t,c.c].join('|'),v=regs.get(k);if(!v||Date.parse(v.atualizado)<=c.at)regs.set(k,{servico_id:s.id,operador_id:c.op,tipo:c.t,chave:c.c,doc:c.d,atualizado:new Date(c.at).toISOString()})}
+    lidos.set(s.id,g);junta()}
+  catch(e){console.error(e);if(state.lic===lic)semDados.set(s.id,e.erro==='google'||!NERR[e.erro]?'Não foi possível abrir os registros agora. Confira a internet e tente de novo.':NERR[e.erro])}
+  finally{abrindo.delete(s.id);if(state.r==='main'&&state.pg==='servico'&&state.svc===s.id)R()}}
+function vGuardado(s){const er=semDados.get(s.id);if(!er&&!abrindo.has(s.id))leGuardado(s);
+  return `<div class="card empty" style="padding:32px 20px">${er?`<p class="erro" role="alert">${er}</p><button class="b bp" data-a="lerdados">Tentar de novo</button>`:'Abrindo os registros deste serviço no Google Drive…'}</div>`}
+let reabrindo=false;
+async function reabre(s){
+  if(reabrindo)return;reabrindo=true;R();const pronto=()=>{reabrindo=false;R()};
+  try{await grava();if(mudou().length)return pronto();await nuvem({acao:'reabrir',servico:s.id})}
+  catch(e){console.error(e);pronto();return modal(`${mdh('O serviço não foi reaberto')}<p class="mu">${e.erro==='google'||!NERR[e.erro]?'Não foi possível trazer os registros do Drive. Confira a internet e tente de novo.':NERR[e.erro]}</p><div class="mdf"><button class="b bp" data-a="close">Entendi</button></div>`)}
+  await abre(true);const n=svBy(s.id);if(n?.st==='and'){state.feed.unshift(ev(Date.now(),null,s.id,'Serviço reaberto','clip'));toast(`${s.nome} reaberto e liberado para a equipe`)}else toast('Serviço reaberto. Atualize a página.');pronto()}
 
 const semDrive=()=>!ligado()&&(modal(`${mdh('Conecte o Google Drive primeiro')}<p class="mu">As fotos e os dados do campo ficam guardados no Drive da sua empresa. Conecte a conta uma vez e depois libere os serviços para a equipe.</p><div class="mdf"><button class="b" data-a="close">Agora não</button><button class="b bp" data-a="irnuvem">Conectar</button></div>`),true);
 
@@ -415,7 +435,7 @@ async function carrega(){
   state.svcs=r[1].data.map(v=>({...v.doc,id:v.id,ano:v.ano,num:v.num,nome:v.nome,st:v.st,items:[],reg:[]}));
   const p=r[2].data[0];state.cfg={...CFG,...p?.cfg};state.feed=p?.feed||[];
   gravado.clear();for(const tb in LINHAS)if(tb!=='painel'||p)for(const x of LINHAS[tb]())gravado.set(ch(tb,x),JSON.stringify(x));
-  regs.clear();visto=null;await Promise.all([leCampo(),leNuvem()]);junta();buscaEm=lidoEm=Date.now();return true}
+  regs.clear();lidos.clear();semDados.clear();visto=null;await Promise.all([leCampo(),leNuvem()]);junta();buscaEm=lidoEm=Date.now();return true}
 /* grava só as linhas que mudaram, uma gravação por vez */
 const mudou=()=>state.r!=='main'?[]:Object.keys(LINHAS).map(tb=>[tb,LINHAS[tb]().filter(l=>gravado.get(ch(tb,l))!==JSON.stringify(l)).sort((a,b)=>(a.num||0)-(b.num||0))]).filter(x=>x[1].length);
 let fila=Promise.resolve(),estado='ok';const ESTADO={ok:'dados salvos no servidor',indo:'salvando…',erro:'mudança não salva'};
@@ -432,7 +452,7 @@ let td;const saveDepois=()=>{clearTimeout(td);td=setTimeout(save,800)};
 addEventListener('beforeunload',e=>{if(mudou().length)e.preventDefault()});
 addEventListener('online',()=>{if(estado==='erro')grava()});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||state.r!=='main'||Date.now()-lidoEm<6e4||!$('#md').hidden||/INPUT|SELECT/.test(document.activeElement?.tagName)||mudou().length)return;abre(true)});
-const limpa=()=>{state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;state.nuvem=undefined;regs.clear();visto=null;Object.keys(URLS).forEach(k=>{URL.revokeObjectURL(URLS[k]);delete URLS[k]});state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
+const limpa=()=>{state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;state.nuvem=undefined;regs.clear();lidos.clear();semDados.clear();visto=null;Object.keys(URLS).forEach(k=>{URL.revokeObjectURL(URLS[k]);delete URLS[k]});state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
 const vai=(r,av='')=>{state.r=r;aviso=av;R()};
 async function abre(quieto){
   if(!db)return vai('login','Não foi possível abrir o login. Confira a internet e recarregue a página.');
@@ -607,14 +627,14 @@ function svTable(L){
 }
 function vServico(){
   const s=cur();if(!s){state.pg='servicos';return vServicos()}
-  const T=[['resumo','Resumo'],['equipe','Equipe liberada'],...(s.mods.mar?[['marcos',`Marcos (${s.mar.length})`]]:[]),...(s.mods.lev?[['lev',`Levantamento (${s.items.length})`]]:[]),...(s.mods.pts?[['pts',`Pontos (${s.pts.length})`]]:[]),['arq','Arquivos']];
+  const T=[['resumo','Resumo'],['equipe','Equipe liberada'],...(s.mods.mar?[['marcos',`Marcos (${s.mar.length})`]]:[]),...(s.mods.lev?[['lev',falta(s)?'Levantamento':`Levantamento (${s.items.length})`]]:[]),...(s.mods.pts?[['pts',`Pontos (${s.pts.length})`]]:[]),['arq','Arquivos']];
   if(!T.some(t=>t[0]===state.tab))state.tab='resumo';
   return `<button class="lk" data-a="go" data-v="servicos" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:10px">${ic('back',16)} Serviços</button>
   <div class="ph"><div><h1>${esc(s.nome)}</h1><p class="mu" style="margin:0">${[s.tipo,s.mun,s.cli&&`cliente ${s.cli}`].filter(Boolean).map(esc).join(' · ')} · pasta <b class="num">${s.ano} › ${esc(s.pasta)}</b></p></div>
-    ${stPill(s)}${s.st==='pla'?`<button class="b bp" data-a="sst" data-v="and">Liberar para a equipe</button>`:s.st==='and'?`<button class="b" data-a="sst" data-v="con">${ic('check',18)} Concluir serviço</button>`:`<button class="b" data-a="sst" data-v="and">Reabrir</button>`}
+    ${stPill(s)}${s.st==='pla'?`<button class="b bp" data-a="sst" data-v="and">Liberar para a equipe</button>`:s.st==='and'?`<button class="b" data-a="sst" data-v="con">${ic('check',18)} Concluir serviço</button>`:`<button class="b" data-a="sst" data-v="and" ${reabrindo?'disabled':''}>${reabrindo?'Reabrindo…':'Reabrir'}</button>`}
     ${bDrive(s)}<button class="b" data-a="editsvc">Editar</button><button class="b bd" data-a="delsvc">Excluir</button></div>
   <div class="tabs">${T.map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-current="${state.tab===k}">${t}</button>`).join('')}</div>
-  <div id="tabc">${({resumo:tResumo,equipe:tEquipe,marcos:tMarcos,lev:tLev,pts:tPts,arq:tArq})[state.tab](s)}</div>`;
+  <div id="tabc">${falta(s)?vGuardado(s):({resumo:tResumo,equipe:tEquipe,marcos:tMarcos,lev:tLev,pts:tPts,arq:tArq})[state.tab](s)}</div>`;
 }
 function tResumo(s){
   const m=s.mar,ok=m.filter(x=>x.st==='ok').length,ras=m.filter(x=>x.st==='ras'||x.st==='fim').length,loc=s.pts.filter(p=>p.loc).length;
@@ -749,7 +769,7 @@ function parsePts(txt){
 function vNuvem(){
   const N=state.nuvem,liga=N&&N.estado!=='desligada',ruim=liga&&N.estado==='reconectar';
   const G='<span style="flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--s2);font-weight:800;font-size:22px;color:#4285f4">G</span>';
-  const how=`<div class="card"><h3>Como funciona</h3>${[['lock','A senha fica só com você','A autorização é feita na tela oficial do Google. O sistema só acessa os arquivos que ele mesmo criar, e os celulares da equipe não veem a conta.'],['up','O envio é automático','Fotos e dados saem do celular, passam pelo servidor e vão para o Drive da empresa. A foto só sai do servidor depois de conferida no Drive.'],['fold','Pastas sempre na mesma ordem',`${esc(ROOT())} › Ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.`],['cloud','O Drive é o arquivo oficial','Depois do envio, as fotos ficam só no Drive da empresa. Não apague as pastas: o que sair da lixeira do Google não volta.'],['doc','Os arquivos se atualizam','As planilhas são reescritas quando chegam dados novos. Faça suas anotações em uma cópia.']].map(([i,t,d])=>`<div class="li"><span class="pill p-or" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>`;
+  const how=`<div class="card"><h3>Como funciona</h3>${[['lock','A senha fica só com você','A autorização é feita na tela oficial do Google. O sistema só acessa os arquivos que ele mesmo criar, e os celulares da equipe não veem a conta.'],['up','O envio é automático','Fotos e dados saem do celular, passam pelo servidor e vão para o Drive da empresa. A foto só sai do servidor depois de conferida no Drive. Os registros de texto saem quando o serviço é concluído.'],['fold','Pastas sempre na mesma ordem',`${esc(ROOT())} › Ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.`],['cloud','O Drive é o arquivo oficial','Depois do envio, as fotos ficam só no Drive da empresa, e os serviços concluídos também. Não apague as pastas: o que sair da lixeira do Google não volta.'],['doc','Os arquivos se atualizam','As planilhas são reescritas quando chegam dados novos. Faça suas anotações em uma cópia.']].map(([i,t,d])=>`<div class="li"><span class="pill p-or" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>`;
   const card=state.ligando?`<div class="card" style="display:flex;gap:14px;align-items:center">${G}<div><b style="font-size:17px">Conectando…</b><br><span class="sm mu">Leva alguns segundos.</span></div></div>`
     :!liga?`<div class="card"><div style="display:flex;gap:14px;align-items:center">${G}<div><b style="font-size:17px">Google Drive</b><br><span class="sm mu">${N===undefined?'Não foi possível conferir a conexão agora.':'Ainda não conectado. Use a conta Google da empresa, que pode ser diferente do seu login.'}</span></div></div><button class="b bp bw" style="margin-top:14px" data-a="conn">${ic('cloud',18)} Conectar Google Drive</button></div>`
     :`<div class="card"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${G}<div style="flex:1;min-width:180px"><b style="font-size:17px">Google Drive</b><br><span class="sm mu" style="overflow-wrap:anywhere">${esc(N.conta)}</span></div><span class="pill ${ruim?'p-er':'p-ok'}">${ruim?'Parado':'Conectado'}</span></div>
@@ -796,7 +816,8 @@ const A={
   fil:v=>{state.fil=v;R()},
   alert:v=>{const [k,id]=v.split('|');if(k==='svc')A.svc(id);else A.go(id)},
   irnuvem:()=>{closeM();A.go('nuvem')},
-  sst:v=>{if(v==='and'&&semDrive())return;const s=cur();s.st=v;state.feed.unshift(ev(Date.now(),null,s.id,v==='and'?'Serviço liberado para a equipe':v==='con'?'Serviço concluído pelo escritório':'Serviço reaberto','clip'));R();toast(v==='and'?`${s.nome} liberado para a equipe`:v==='con'?`${s.nome} concluído`:`${s.nome} reaberto`)},
+  lerdados:()=>{semDados.delete(state.svc);R()},
+  sst:v=>{if(v==='and'&&semDrive())return;const s=cur();if(v==='and'&&s.st==='con')return reabre(s);s.st=v;state.feed.unshift(ev(Date.now(),null,s.id,v==='and'?'Serviço liberado para a equipe':v==='con'?'Serviço concluído pelo escritório':'Serviço reaberto','clip'));R();toast(v==='and'?`${s.nome} liberado para a equipe`:v==='con'?`${s.nome} concluído.${ligado()?' Os registros vão para o Drive e saem do servidor.':''}`:`${s.nome} reaberto`)},
   tog:v=>{const s=cur(),i=s.ops.indexOf(v),o=opBy(v);if(i<0){s.ops.push(v);onum(s,v)}else s.ops.splice(i,1);R();toast(i<0?`${s.nome} liberado para ${o.nome} · pasta ${oFold(s,o)}`:`${s.nome} retirado de ${o.nome}`)},
   addmar:()=>{const s=cur();let n=s.mar.length+1;while(s.mar.some(m=>m.n===`M-${pad(n)}`))n++;s.mar.push(marco(`M-${pad(n)}`));s.mods.mar=s.mar.length;R();toast(`M-${pad(n)} adicionado`)},
   photo:async v=>{const [op,id,n]=v.split('|'),s=cur();modal(`${mdh(esc(n),esc(cpath(s,opBy(op))))}<div id="fv" class="card empty" style="min-height:240px;display:grid;place-items:center">Abrindo a foto…</div>`,true);
@@ -821,9 +842,9 @@ const A={
     s.mods.lev=$('#ml').checked?$('#mc').value:null;s.mods.fotos=$('#mf').checked;
     const q=Math.max(s.mar.length,parseInt($('#mq').value,10)||0);while($('#mm').checked&&s.mar.length<q)s.mar.push(marco(`M-${pad(s.mar.length+1)}`));
     s.mods.mar=$('#mm').checked?s.mar.length:0;if(impPts){s.pts=impPts;s.mods.pts=impPts.length}junta();closeM();R();toast('Serviço atualizado')},
-  delsvc:()=>{const s=cur(),n=s.reg.length,f=s.reg.reduce((a,c)=>a+(c.t==='item'?(c.d.fotos||[]):c.t==='mar'?Object.values(c.d.f||{}):[]).filter(Boolean).length,0),nv=state.nuvem,lig=nv&&nv.estado==='ok',ras=s.mar.filter(m=>m.st==='ras'||m.st==='fim').length;
+  delsvc:()=>{const s=cur(),gd=!!state.nuvem?.guardados?.[s.id],n=gd?1:s.reg.length,f=s.reg.reduce((a,c)=>a+(c.t==='item'?(c.d.fotos||[]):c.t==='mar'?Object.values(c.d.f||{}):[]).filter(Boolean).length,0),nv=state.nuvem,lig=nv&&nv.estado==='ok',ras=s.mar.filter(m=>m.st==='ras'||m.st==='fim').length;
     modal(`${mdh(`Excluir ${esc(s.pasta)}?`,'Não dá para desfazer.')}
-    <p class="mu">O serviço sai do Gerenciador e do celular da equipe. O número ${pad(s.num)} não será usado de novo em ${s.ano}. ${n?`Também são apagados do servidor <b>${n} registro${n>1?'s':''} do campo</b> e <b>${f} foto${f===1?'':'s'}</b>.`:'Ainda não há registros do campo neste serviço.'} O que estiver em um celular sem sinal e ainda não chegou aqui será perdido.</p>
+    <p class="mu">O serviço sai do Gerenciador e do celular da equipe. O número ${pad(s.num)} não será usado de novo em ${s.ano}. ${gd?'Os registros e as fotos do campo já estão só no Drive. Se a pasta também for apagada lá, não sobra cópia.':n?`Também são apagados do servidor <b>${n} registro${n>1?'s':''} do campo</b> e o que ainda não foi para o Drive, de um total de <b>${f} foto${f===1?'':'s'}</b>.`:'Ainda não há registros do campo neste serviço.'} O que estiver em um celular sem sinal e ainda não chegou aqui será perdido.</p>
     ${ras?`<p class="erro" role="alert">${ras} marco${ras>1?'s estão':' está'} em rastreio agora. Fale com a equipe antes.</p>`:''}
     ${n?`<p class="sm mu">Quer guardar uma cópia? Baixe o ZIP na aba Arquivos antes de excluir.</p>`:''}
     ${lig?`<label class="chk"><input type="checkbox" id="ddr">Apagar também a pasta no Google Drive</label><p class="sm mu" style="margin:6px 0 14px">Marcado: a pasta inteira vai para a lixeira do Drive, até com arquivos que você colocou nela. Desmarcado: a pasta continua lá e só para de ser atualizada.</p>`:nv&&nv.conta?`<p class="sm mu">O Google Drive não está conectado: se houver uma pasta deste serviço lá, ela não será apagada.</p>`:''}
@@ -850,7 +871,7 @@ const A={
   offok:v=>{const o=opBy(v);Object.assign(o,{st:'off',act:'Desativado pelo gestor'});state.svcs.forEach(s=>{s.ops=s.ops.filter(x=>x!==v)});state.feed.unshift(ev(Date.now(),null,null,`Acesso de ${o.nome} desativado`,'lock'));R();toast(`Acesso de ${o.nome} desativado`)},
   reop:v=>{const o=opBy(v);if(state.ops.filter(x=>x.st!=='off').length>=state.lic.max){toast('Licença sem vagas.');return}o.st='pend';o.act='Aguardando ativação do celular';R();gera(o)},
   conn:async(v,el)=>{el.disabled=true;await grava();try{location.href=(await nuvem({acao:'conectar'})).link}catch(e){console.error(e);el.disabled=false;toast('Não foi possível abrir o Google. Confira a internet e tente de novo.')}},
-  desliga:()=>ask('Desconectar o Google Drive?','O envio para, e as fotos que já estão no Drive deixam de abrir aqui até você conectar de novo. Nada é apagado do Drive. Use sempre a mesma conta: em outra, as fotos antigas continuam só na conta antiga.','Desconectar',async()=>{try{await nuvem({acao:'desconectar'});toast('Google Drive desconectado')}catch(e){console.error(e);toast('Não foi possível desconectar. Tente de novo.')}await leNuvem();R()},true),
+  desliga:()=>ask('Desconectar o Google Drive?','O envio para, e as fotos e os serviços concluídos, que ficam no Drive, deixam de abrir aqui até você conectar de novo. Nada é apagado do Drive. Use sempre a mesma conta: em outra, as fotos e os serviços concluídos continuam só na conta antiga.','Desconectar',async()=>{try{await nuvem({acao:'desconectar'});toast('Google Drive desconectado')}catch(e){console.error(e);toast('Não foi possível desconectar. Tente de novo.')}await leNuvem();R()},true),
   logout:async()=>{await grava();if(mudou().length&&!confirm('Há mudanças que não foram salvas. Sair mesmo assim?'))return;await db.auth.signOut({scope:'local'});limpa();vai('login')},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;if(el.tagName==='A')return;const f=A[el.dataset.a];if(!f)return;e.preventDefault();f(el.dataset.v,el)});
