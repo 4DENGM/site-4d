@@ -164,6 +164,9 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .svb .tx{flex:1;min-width:0}.svb .tx b{display:block;font-size:14px}.svb .tx span{display:block;font-size:13px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .svb .pg{flex:none;width:64px;text-align:right;font-size:12px;font-weight:700;color:var(--mu)}
 .svd{padding:0 10px 10px 34px}
+.mgd{position:absolute;left:10px;bottom:30px;display:flex;gap:8px}.mgd[hidden]{display:none}.mgd .b{box-shadow:0 2px 8px #0004}
+.bx3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
+.gbat{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.gbat .mg.vm{height:540px}@media(max-width:1000px){.gbat{grid-template-columns:minmax(0,1fr)}.gbat .mg.vm{height:400px}}
 .mga{position:absolute;left:0;right:0;bottom:0;padding:3px 10px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mga a{color:inherit}
 .lgm{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:700;margin-top:12px}
@@ -249,8 +252,8 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="falha" role="alert" hidden><span>A mudança ainda não foi salva.</span><button class="b bs" data-a="tenta">Tentar de novo</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vistoria.js?v=7"></script>
-<script src="app/mapa.js?v=7"></script>
-<script src="assets/voo.js?v=5"></script>
+<script src="app/mapa.js?v=8"></script>
+<script src="assets/voo.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -356,10 +359,13 @@ function ev(t,op,svc,txt,i){return{t,op,svc,txt,i}}
 function fts(t){const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`}
 /* ---------- estado ---------- */
 /* Login e dados no Supabase. A chave abaixo é a pública: quem separa as empresas são as regras do banco. */
+/* chave da conta gratuita da Esri, presa ao endereço do site; vazia, o botão Satélite não aparece */
+const ESRI='';
+if(ESRI&&window.MAPA)MAPA.sat=`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false&token=${ESRI}`;
 const SB='https://beafoncnslytvliffygk.supabase.co',PUB='sb_publishable_hLlE8cq9K_PFo8XNUZAgUA_k2Uf0qRV',KEY='ger4d-tela';
 const CFG={tol:3,tempo:60,raiz:'4D Agrimensura'};
 let ui={};try{ui=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const state={r:'abrindo',pg:'painel',svc:null,tab:'resumo',fil:'all',q:'',sol:!!ui.sol,malha:!!ui.malha,msel:null,user:null,conn:null,ops:[],svcs:[],feed:[],lic:null,cfg:{...CFG},merged:{}};
+const state={r:'abrindo',pg:'painel',svc:null,tab:'resumo',fil:'all',q:'',sol:!!ui.sol,malha:!!ui.malha,sat:!!ui.sat,msel:null,user:null,conn:null,ops:[],svcs:[],feed:[],lic:null,cfg:{...CFG},merged:{}};
 const HX=new URLSearchParams(location.hash.slice(1)),convite=HX.get('convite');let volta=HX.has('nuvem')?{pedido:HX.get('nuvem'),codigo:HX.get('cod')}:null,infoConv=null,aviso='',lidoEm=0;
 const db=window.supabase?.createClient(SB,PUB,{auth:{storageKey:'ger4d-login'}});
 const LINHAS={
@@ -538,7 +544,7 @@ function grava(){return fila=fila.then(async()=>{
     if(['23505','23514','42501'].includes(e.code)){ // número repetido, limite do plano ou licença bloqueada: volta ao que está no servidor
       mostraEstado('ok');closeM();await abre();toast(e.code==='23505'?'Outra pessoa criou um serviço ao mesmo tempo. Cadastre de novo.':e.code==='23514'?'O plano não permite mais equipes. Fale com a 4D para ampliar.':'O servidor não aceitou a mudança.')}
     else{mostraEstado('erro');toast(navigator.onLine?'O servidor não respondeu. Tente de novo.':'Sem internet: a mudança ainda não foi salva.')}}})}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({sol:state.sol,malha:state.malha}))}catch{}if(state.r==='main')grava()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({sol:state.sol,malha:state.malha,sat:state.sat}))}catch{}if(state.r==='main')grava()}
 let td;const saveDepois=()=>{clearTimeout(td);td=setTimeout(save,800)};
 addEventListener('beforeunload',e=>{if(mudou().length)e.preventDefault()});
 addEventListener('online',()=>{if(estado==='erro')grava()});
@@ -595,7 +601,7 @@ const cpath=(s,op)=>`${ROOT()} › ${s.ano} › ${s.pasta}${op?` › ${oFold(s,o
 /* número de serviço apagado não volta: vale o último já usado no ano */
 const nextNum=y=>Math.max(0,state.nums?.[y]||0,...state.svcs.filter(s=>s.ano===y).map(s=>s.num))+1;
 const coletaS=s=>VOO.coleta(s.mar,s.pts,s.mods.col==='en');
-function envFiles(s){const cm=s.mar.some(m=>m.E!=null&&!m.v);return[...coletaS(s).map(([n,t],i)=>t&&{n,a:'c'+i}),(cm||s.pts.length)&&{n:`${s.pasta}.kml`,a:'kml'},VOO.bats(s.mods).length&&{n:'batimetrias.kml',a:'bat'},VOO.bats(s.mods).length&&{n:'batimetrias.csv',a:'btc'},...(s.apoio||[]).map(n=>({n,apoio:1}))].filter(Boolean)}
+function envFiles(s){const cm=s.mar.some(m=>m.E!=null&&!m.v);return[...coletaS(s).map(([n,t],i)=>t&&{n,a:'c'+i}),(cm||s.pts.length)&&{n:`${s.pasta}.kml`,a:'kml'},VOO.bats(s.mods).length&&{n:'batimetrias.kml',a:'bat'},VOO.bats(s.mods).length&&{n:'coletora_secoes.txt',a:'btt'},VOO.bats(s.mods).length&&{n:'batimetrias.csv',a:'btc'},...(s.apoio||[]).map(n=>({n,apoio:1}))].filter(Boolean)}
 
 /* ---------- toast e modal ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3000)}
@@ -732,6 +738,9 @@ function listaServ(){
     <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="b bp bs" data-a="svc" data-v="${s.id}">Abrir serviço</button>${q.L.length?'':`<button class="b bs" data-a="mapeq" data-v="${s.id}">Liberar equipe</button>`}${c?'':`<button class="b bs" data-a="mapmar" data-v="${s.id}">Importar marcos</button>`}</div></div>`:''}</div>`}).join('');
 }
 function poeLista(leva){const e=$('#svs');if(!e)return;const y=e.scrollTop;e.innerHTML=listaServ();e.scrollTop=y;const on=leva&&e.querySelector('.sv.on');if(on){const a=on.getBoundingClientRect(),b=e.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)e.scrollTop+=a.top-b.top-4}}
+/* mapa ou satélite: a escolha vale para os dois mapas */
+const ATR='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>',bSat=()=>window.MAPA?.sat?'<button data-a="msat">Satélite</button>':'';
+function poeSat(x){if(!x)return;const on=!!state.sat&&!!window.MAPA?.sat,b=x.el.querySelector('[data-a=msat]');b?.setAttribute('aria-pressed',on);x.el.querySelector('.mga').innerHTML=(on?'Imagem: Esri, Vantor, Earthstar Geographics · Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> · ':'')+ATR;if(x.api&&!!x.sat!==on){x.sat=on;x.api.satelite(on)}}
 /* o mapa vive fora do redesenho da página: não perde a posição quando chegam dados do campo */
 let MG=null;
 function fimMapaG(){if(!MG)return;const x=MG;MG=null;x.api?.fim();x.el.remove()}
@@ -739,15 +748,15 @@ function mapaG(){
   const lugar=state.r==='main'&&state.pg==='painel'&&$('#map');if(!lugar)return;
   if(!MG){
     const el=document.createElement('div');el.className='mg';
-    el.innerHTML=`<div class="cv"></div><div class="mgb"><button class="g" data-a="mgz" data-v="1" aria-label="Aproximar">+</button><button class="g" data-a="mgz" data-v="-1" aria-label="Afastar">−</button><button data-a="mgt">Tudo</button><button data-a="mgm" title="Malha UTM com os fusos">Malha</button></div><div class="mgf" hidden></div><div class="mga">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></div>`;
-    lugar.append(el);const x=MG={el,sol:state.sol,marc:new Map(),arr:0};
+    el.innerHTML=`<div class="cv"></div><div class="mgb"><button class="g" data-a="mgz" data-v="1" aria-label="Aproximar">+</button><button class="g" data-a="mgz" data-v="-1" aria-label="Afastar">−</button><button data-a="mgt">Tudo</button><button data-a="mgm" title="Malha UTM com os fusos">Malha</button>${bSat()}</div><div class="mgf" hidden></div><div class="mga"></div>`;
+    lugar.append(el);const x=MG={el,sol:state.sol,sat:!!state.sat,marc:new Map(),arr:0};poeSat(x);
     el.addEventListener('pointerdown',()=>{x.mao=true});
-    Promise.resolve().then(()=>MAPA.cria(el.querySelector('.cv'),{sol:x.sol,dados:{pontos:[],trecho:[]},toque(){}})).then(api=>{
+    Promise.resolve().then(()=>MAPA.cria(el.querySelector('.cv'),{sol:x.sol,sat:x.sat,dados:{pontos:[],trecho:[]},toque(){}})).then(api=>{
       if(MG!==x)return api.fim();x.api=api;api.m.on('dragend',()=>{x.arr=Date.now()});api.m.on('move',poeFuso);poeMalha();poeMapa(true)})
     .catch(e=>{console.warn('mapa',e.message);if(MG!==x)return;MG=null;el.innerHTML='<p class="mu sm" style="padding:16px;margin:0">O mapa não abriu. Confira a internet e atualize a página.</p>'});
     return}
   lugar.append(MG.el);
-  if(MG.api){MG.api.m.resize();if(MG.sol!==state.sol){MG.sol=state.sol;MG.api.tema(MG.sol)}poeMapa()}
+  if(MG.api){MG.api.m.resize();if(MG.sol!==state.sol){MG.sol=state.sol;MG.api.tema(MG.sol)}poeSat(MG);poeMapa()}
 }
 ['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{if(MG)MG.mao=false;if(VM)VM.mao=false}));
 const mostraTudo=ja=>{const P=noMapa().flatMap(({s,c})=>c?[[c.lo,c.la],...(s.mods.tra||[]).flat()]:[]);enquadra(P,11,ja)};
@@ -769,7 +778,7 @@ function poeMapa(ja){
     if(!v){const b=document.createElement('button');b.type='button';b.dataset.a='mgs';b.dataset.v=s.id;v=new M.Marker({element:b,anchor:'left',offset:[-9,0]}).setLngLat([c.lo,c.la]).addTo(x.api.m);x.marc.set(s.id,v)}
     v.setLngLat([c.lo,c.la]);const b=v.getElement();['ok','wa','er'].forEach(k=>b.classList.toggle('m-'+k,k===q.k));b.classList.add('mk');b.classList.toggle('on',s.id===sid);
     b.setAttribute('aria-label',`${s.nome}. ${SIT[q.k]}${q.L[0]?`: ${nome}`:''}`);const h=`<i></i><span><b>${esc(s.nome)}</b>${esc(nome)}</span>`;if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}});
-  const sel=L.find(v=>v.s.id===sid)?.s,dd={pontos:sel?detalhes(sel):[],trecho:[...L.flatMap(v=>v.s.mods.tra||[]),...VOO.linhas(sel?.mods.voo)],voo:[...VOO.areas(sel?.mods.voo).map(g=>({c:'area',g})),...(sel?desV(sel):[])]},kd=JSON.stringify(dd);if(x.kd!==kd){x.kd=kd;x.api.dados(dd)}
+  const sel=L.find(v=>v.s.id===sid)?.s,dd={pontos:sel?detalhes(sel):[],trecho:[...L.flatMap(v=>v.s.mods.tra||[]),...VOO.linhas(sel?.mods.voo)],voo:[...VOO.areas(sel?.mods.voo).map(g=>({c:'area',g})),...(sel?desV(sel):[]),...VOO.batL(sel?.mods,b=>sitB(sel,b).st)]},kd=JSON.stringify(dd);if(x.kd!==kd){x.kd=kd;x.api.dados(dd)}
   const k=L.map(v=>v.s.id+(v.c.la.toFixed(3)+v.c.lo.toFixed(3))).sort().join();if(x.k!==k){x.k=k;if(!sel)mostraTudo(ja)}
 }
 /* ---------- serviços ---------- */
@@ -874,19 +883,55 @@ async function sobePrj(s,F){
 
 /* ---------- batimetria: a ponte vira um ponto e a seção vira uma linha ---------- */
 const sitB=(s,b)=>VOO.sit({},s.bts.filter(x=>x.id===b.i).map(x=>({...x,quem:opBy(x.op)?.nome||''})));
-let DZ=null; // {t:'p'|'g', a: primeira margem}
+let DZ=null; // o que o clique no mapa faz: {t:'p' ponte | 'g' seção | 'e' eixo, L: vértices já clicados, m: onde está o cursor}
 function tBat(s){
-  const L=VOO.bats(s.mods),bt=(t,i,x)=>`<button class="b bs ${DZ?.t===t?'bp':''}" data-a="bdes" data-v="${t}" aria-pressed="${DZ?.t===t}">${ic(i,16)} ${x}</button>`;
-  return `<div class="grid g2"><div class="card"><div class="vb">${bt('p','pin','Marcar ponte')}${bt('g','agua','Desenhar seção')}<label class="b bs">${ic('up',16)} Importar KML<input type="file" accept=".kml,.kmz" data-imp="bat" hidden></label></div><div id="bmap"></div></div>
-  <div class="card" style="align-self:start"><h3 style="margin:0 0 6px">${L.length?`${L.length} ${L.length===1?'batimetria':'batimetrias'} para a equipe`:'Batimetrias'}</h3>${L.length?`<div style="max-height:430px;overflow-y:auto">${L.map(b=>{const x=sitB(s,b);return `<div class="bl"><span style="color:var(--${x.st==='ok'?'ok':'mu'});display:flex" ${x.st==='ok'?`title="Concluída por ${esc(x.quem)}, ${dmy(x.fim)} ${hm(x.fim)}"`:''}>${ic(x.st==='ok'?'check':b.g?'agua':'pin',17)}</span><input class="in" data-bn="${esc(b.i)}" value="${esc(b.n)}" maxlength="40" aria-label="Nome"><span class="sm num">${x.st==='ok'?'Concluída':b.g?`Seção · ${nf(VOO.batM(b),0)} m`:'Ponte'}</span><button class="lk" data-a="bver" data-v="${esc(b.i)}">Ver</button><button class="lk" data-a="btira" data-v="${esc(b.i)}" aria-label="Tirar ${esc(b.n)}" style="padding:6px">✕</button></div>`}).join('')}</div>`:'<p class="mu sm" style="margin:0"><b>Marcar ponte:</b> um clique no mapa em cada ponte. A equipe faz a seção no local.<br><b>Desenhar seção:</b> um clique em cada margem, exatamente onde a seção deve passar.<br><b>KML:</b> cada ponto vira uma ponte, e cada linha vira uma seção.</p>'}</div></div>`}
-const nomeB=(s,t)=>{const N=new Set(VOO.bats(s.mods).map(b=>b.n)),p=t==='g'?'Seção':'Ponte';let i=1;while(N.has(`${p} ${i}`))i++;return`${p} ${i}`};
+  const L=VOO.bats(s.mods),X=VOO.eixoS(s.mods),bt=(t,i,x)=>`<button class="b bs ${DZ?.t===t?'bp':''}" data-a="bdes" data-v="${t}" aria-pressed="${DZ?.t===t}">${ic(i,16)} ${x}</button>`;
+  return `<div class="grid gbat"><div class="card"><div class="vb">${bt('e','road',X?'Refazer eixo':'Desenhar eixo')}${bt('g','agua','Desenhar seção')}${bt('p','pin','Marcar ponte')}<label class="b bs">${ic('up',16)} Importar KML<input type="file" accept=".kml,.kmz" data-imp="bat" hidden></label></div><div id="bmap"></div></div>
+  <div class="grid" style="align-content:start">${X?`<div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><h3 style="margin:0;flex:1">Eixo de ${nf(VOO.medida(X.g),0)} m</h3><button class="lk" data-a="bextira">Tirar eixo</button></div>
+    <div class="bx3">${[['d','Seção a cada (m)'],['e','Para a esquerda (m)'],['r','Para a direita (m)']].map(([k,t])=>`<label class="f" style="margin:0">${t}<input class="in num" data-bx="${k}" inputmode="decimal" value="${esc(String(X[k]??'').replace('.',','))}"></label>`).join('')}</div>
+    <p class="sm" id="bxp" style="margin:10px 0 0;font-weight:700"></p><button class="b bp" id="bxb" data-a="bcria" style="margin-top:10px"></button><p class="sm mu" style="margin:10px 0 0">Esquerda e direita de quem segue o eixo a partir do início. Para corrigir o eixo, arraste os pontos dele no mapa.</p></div>`:''}
+  <div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h3 style="margin:0;flex:1">${L.length?`${L.length} ${L.length===1?'batimetria':'batimetrias'} para a equipe`:'Batimetrias'}</h3>${L.length>1?'<button class="lk" data-a="btudo">Tirar todas</button>':''}</div>${L.length?`<div style="max-height:${X?300:430}px;overflow-y:auto">${L.map(b=>{const x=sitB(s,b);return `<div class="bl"><span style="color:var(--${x.st==='ok'?'ok':'mu'});display:flex" ${x.st==='ok'?`title="Concluída por ${esc(x.quem)}, ${dmy(x.fim)} ${hm(x.fim)}"`:''}>${ic(x.st==='ok'?'check':b.g?'agua':'pin',17)}</span><input class="in" data-bn="${esc(b.i)}" value="${esc(b.n)}" maxlength="40" aria-label="Nome"><span class="sm num">${x.st==='ok'?'Concluída':b.g?`${nf(VOO.batM(b),0)} m`:'Ponte'}</span><button class="lk" data-a="bver" data-v="${esc(b.i)}">Ver</button><button class="lk" data-a="btira" data-v="${esc(b.i)}" aria-label="Tirar ${esc(b.n)}" style="padding:6px">✕</button></div>`}).join('')}</div>
+    ${L.some(b=>b.g)?`<label class="f" style="margin:14px 0 0">Pontos para a coletora a cada (m), opcional<input class="in num" id="bpt" inputmode="decimal" value="${esc(String(s.mods.bpt??'').replace('.',','))}" placeholder="Vazio: só os pontos do desenho" style="max-width:290px"></label>`:''}`:`<p class="mu sm" style="margin:0"><b>Desenhar eixo:</b> siga o rio com cliques. Depois é só dizer as distâncias e criar as seções.<br><b>Desenhar seção:</b> uma por vez, clicando por onde ela deve passar.<br><b>Marcar ponte:</b> um clique em cada ponte. A equipe faz a seção no local.<br><b>KML:</b> cada ponto vira uma ponte, e cada linha vira uma seção.</p>`}</div></div></div>`}
+/* ---------- desenho no mapa, ponto a ponto ---------- */
+const lugarDe=e=>[+e.lngLat.lng.toFixed(8),+e.lngLat.lat.toFixed(8)];
+function ligaDes(m){
+  let pega=null;const emBat=()=>state.tab==='bat'&&!!cur();
+  m.on('click',cliqueBat);
+  m.on('dblclick',e=>{if(DZ&&emBat()){e.preventDefault();if(DZ.t!=='p')fimDes()}});
+  m.on('mousemove',e=>{if(pega)return;if(DZ?.L?.length&&emBat()){DZ.m=lugarDe(e);poeDes()}});
+  m.on('mouseout',()=>{if(DZ?.m){DZ.m=null;poeDes()}});
+  /* arrastar os pontos do eixo */
+  const pegou=e=>{if(DZ||!emBat()||e.points?.length>1)return;const f=m.queryRenderedFeatures([[e.point.x-12,e.point.y-12],[e.point.x+12,e.point.y+12]],{layers:['des-p']})[0];if(!f)return;e.preventDefault();pega={i:f.properties.i}},leva=e=>{if(!pega)return;const X=VOO.eixoS(cur()?.mods);if(!X||!X.g[pega.i])return;pega.foi=true;X.g[pega.i]=lugarDe(e);poeDes()},solta=()=>{if(!pega)return;const f=pega.foi;pega=null;if(f)R()};
+  m.on('mousedown',pegou);m.on('touchstart',pegou);m.on('mousemove',leva);m.on('touchmove',leva);m.on('mouseup',solta);m.on('touchend',solta);
+}
+function cliqueBat(e){const s=cur();if(!DZ||!s||state.tab!=='bat')return;const p=lugarDe(e);
+  if(DZ.t==='p'){poeBat(s,{p});return R()}
+  const u=DZ.L[DZ.L.length-1];if(u&&VOO.medida([u,p])<.3)return;if(DZ.L.length>=500)return toast('Cabem até 500 pontos em um desenho.');DZ.L.push(p);DZ.m=null;poeDes()}
+function fimDes(){const s=cur();if(!DZ||!s||!DZ.L)return;const g=DZ.L;if(g.length<2||VOO.medida(g)<1)return toast('Clique em pelo menos dois lugares no mapa.');
+  if(DZ.t==='g'){poeBat(s,{g});DZ.L=[];DZ.m=null}
+  else{const x=s.mods.bex||{};s.mods.bex={d:x.d??20,e:x.e??50,r:x.r??50,g};if(s.mods.tb&&!s.mods.tb.includes('bat'))s.mods.tb.push('bat');DZ=null}
+  R()}
+const kEixo=X=>JSON.stringify([X.g,X.d,X.e,X.r]);
+/* o que as distâncias de agora dariam, e quantas seções do eixo já existem */
+function planoEixo(s){const X=VOO.eixoS(s.mods);if(!X)return null;const ok=X.d>=1&&X.e>=0&&X.r>=0&&X.e+X.r>=1&&X.e<=2000&&X.r<=2000,L=ok?VOO.secoes(X.g,X.d,X.e,X.r):[],F=VOO.bats(s.mods).filter(b=>!b.x).length;return{X,ok,L,cabe:L.length+F<=300,ja:VOO.bats(s.mods).filter(b=>b.x),igual:X.k===kEixo(X)}}
+function prevEixo(){const s=cur(),p=s&&planoEixo(s),e=$('#bxp'),b=$('#bxb');if(!p||!e)return;const n=p.L.length,c=p.igual||!p.cabe?0:VOO.cruzadas(p.L);
+  e.style.color=!p.ok||!p.cabe||c?'var(--er)':'';e.textContent=!p.ok?'Confira as distâncias: a partir de 1 m entre as seções e até 2.000 m para cada lado.':!p.cabe?`Dariam ${n>600?'mais de 600':n} seções. Cabem até 300 por serviço: aumente a distância entre elas.`:p.igual&&p.ja.length?`${p.ja.length} ${p.ja.length===1?'seção criada':'seções criadas'} com essas distâncias.`:c?`${c} seções se cruzam na curva. Diminua a largura ou aumente a distância entre elas.`:`${nf(p.X.e+p.X.r,p.X.e+p.X.r===Math.round(p.X.e+p.X.r)?0:1)} m cada uma, tracejadas no mapa.`;
+  b.hidden=!p.ok||!p.cabe||p.igual&&!!p.ja.length;b.style.display=b.hidden?'none':'';b.textContent=`${p.ja.length?'Refazer com':'Criar'} ${n} ${n===1?'seção':'seções'}`}
+function mudaEixo(t){const s=cur(),X=VOO.eixoS(s?.mods);if(!X)return;const v=numero(t.value);X[t.dataset.bx]=isFinite(v)?v:null;prevEixo();poeDes();saveDepois()}
+function criaSec(){const s=cur(),p=planoEixo(s);if(!p||!p.L.length||!p.cabe)return;const ok=p.ja.filter(b=>sitB(s,b).st==='ok').length,faz=()=>{
+    const F=VOO.bats(s.mods).filter(b=>!b.x),N=new Set(F.map(b=>b.n));let i=1;s.mods.bat=[...F,...p.L.map(x=>{while(N.has('S-'+pad(i)))i++;return{i:VOO.novoId(),n:'S-'+pad(i++),g:x.g,x:1}})];s.mods.bat.sort(porNome);p.X.k=kEixo(p.X);R();toast(`${p.L.length} ${p.L.length===1?'seção criada':'seções criadas'}`)};
+  if(ok)ask('Refazer as seções?',`${ok===1?'1 seção já concluída pela equipe sai':`${ok} seções já concluídas pela equipe saem`} da lista.`,'Refazer',faz,true);else faz()}
+/* o desenho em andamento, os pontos do eixo e a prévia das seções */
+function poeDes(){
+  if(!VM?.api)return;const s=cur(),bat=VM.aba==='bat'&&s,X=bat&&VOO.eixoS(s.mods),D=[],f=VM.el.querySelector('.mgf'),q=VM.el.querySelector('.mgd');let tx='';
+  if(bat&&X&&!DZ){const p=planoEixo(s);if(!p.igual&&p.cabe)p.L.forEach(x=>D.push({t:'v',g:x.g}));D.push({t:p.igual&&p.ja.length?'e':'l',g:X.g});X.g.forEach((g,i)=>D.push({t:'p',g,i,n:i?'':'Início'}))}
+  if(bat&&DZ){const L=DZ.L||[],T=DZ.m&&L.length?[...L,DZ.m]:L;if(L.length>1)D.push({t:'l',g:L});if(T!==L)D.push({t:'e',g:T.slice(-2)});L.forEach((g,i)=>D.push({t:'p',g,i}));
+    tx=DZ.t==='p'?'Clique em cada ponte':!L.length?(DZ.t==='e'?'Clique no início do eixo':'Clique em uma margem'):`${nf(VOO.medida(T),1)} m · dois cliques para terminar`}
+  f.hidden=!tx;f.textContent=tx;q.hidden=!(bat&&DZ?.L?.length);VM.el.classList.toggle('des',!!DZ);VM.api.des(D)}
+const nomeB=(s,t)=>{const N=new Set(VOO.bats(s.mods).map(b=>b.n)),f=i=>t==='g'?'S-'+pad(i):`Ponte ${i}`;let i=1;while(N.has(f(i)))i++;return f(i)};
 /* nome repetido confunde a equipe e a coletora: ganha um número */
 const soN=(s,n,i)=>{const N=new Set(VOO.bats(s.mods).filter(b=>b.i!==i).map(b=>b.n));if(!N.has(n))return n;let k=2;while(N.has(`${n} (${k})`))k++;return`${n} (${k})`};
 function poeBat(s,b){const L=s.mods.bat||(s.mods.bat=[]);if(L.length>=300)return toast('Cabem até 300 batimetrias por serviço.');L.push({i:VOO.novoId(),...b,n:soN(s,(b.n||nomeB(s,b.g?'g':'p')).slice(0,40))});if(s.mods.tb&&!s.mods.tb.includes('bat'))s.mods.tb.push('bat')}
-function cliqueBat(e){const s=cur();if(!DZ||!s||state.tab!=='bat')return;const p=[+e.lngLat.lng.toFixed(7),+e.lngLat.lat.toFixed(7)];
-  if(DZ.t==='p'){poeBat(s,{p});return R()}
-  if(!DZ.a){DZ.a=p;return poeVM()}
-  if(VOO.batM({g:[DZ.a,p]})<1)return;poeBat(s,{g:[DZ.a,p]});DZ.a=null;R()}
 function batDe(A){const s=cur(),n=A.pts.length+A.linhas.length;if(!n)return toast('Este KML não tem pontos nem linhas.');if(n>300)return toast(`O arquivo tem ${n} desenhos. Aqui cabem até 300 batimetrias.`);
   A.pts.forEach(p=>poeBat(s,{n:p.n,p:[+p.lo.toFixed(7),+p.la.toFixed(7)]}));A.linhas.forEach(l=>poeBat(s,{n:l.nome,g:simplifica([l])[0]}));DZ=null;R();vaiVM();toast(`${n} ${n===1?'batimetria importada':'batimetrias importadas'}`)}
 
@@ -957,20 +1002,20 @@ let VM=null;
 function fimVM(){if(!VM)return;const x=VM;VM=null;x.api?.fim();x.el.remove()}
 function mapaVoo(){
   const aba=state.tab,lugar=state.r==='main'&&state.pg==='servico'&&(aba==='voo'?$('#vmap'):aba==='bat'&&$('#bmap')),s=cur();if(aba!=='bat')DZ=null;if(!lugar||!s)return fimVM();if(VM&&(VM.svc!==s.id||VM.aba!==aba))fimVM();
-  if(!VM){const el=document.createElement('div');el.className='mg vm';el.innerHTML='<div class="cv"></div><div class="mgb"><button class="g" data-a="vz" data-v="1" aria-label="Aproximar">+</button><button class="g" data-a="vz" data-v="-1" aria-label="Afastar">−</button><button data-a="vz" data-v="0">Tudo</button></div><div class="mgf" hidden></div><div class="mga">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></div>';
-    lugar.append(el);const x=VM={el,svc:s.id,aba,sol:state.sol};el.addEventListener('pointerdown',()=>{x.mao=true});
-    MAPA.cria(el.querySelector('.cv'),{sol:x.sol,dados:{pontos:[],trecho:[]},toque(){}}).then(api=>{if(VM!==x)return api.fim();x.api=api;api.m.on('click',cliqueBat);poeVM();vaiVM(true)})
+  if(!VM){const el=document.createElement('div');el.className='mg vm';el.innerHTML=`<div class="cv"></div><div class="mgb"><button class="g" data-a="vz" data-v="1" aria-label="Aproximar">+</button><button class="g" data-a="vz" data-v="-1" aria-label="Afastar">−</button><button data-a="vz" data-v="0">Tudo</button>${bSat()}</div><div class="mgf" hidden></div><div class="mgd" hidden><button class="b bs" data-a="dvolta">Desfazer ponto</button><button class="b bs bp" data-a="dfim">Terminar</button></div><div class="mga"></div>`;
+    lugar.append(el);const x=VM={el,svc:s.id,aba,sol:state.sol,sat:!!state.sat};poeSat(x);el.addEventListener('pointerdown',()=>{x.mao=true});
+    MAPA.cria(el.querySelector('.cv'),{sol:x.sol,sat:x.sat,dados:{pontos:[],trecho:[]},toque(){}}).then(api=>{if(VM!==x)return api.fim();x.api=api;ligaDes(api.m);poeVM();vaiVM(true)})
       .catch(e=>{console.warn('mapa',e.message);if(VM===x)el.querySelector('.cv').innerHTML='<p class="mu sm" style="padding:16px;margin:0">O mapa não abriu. Confira a internet e atualize a página.</p>'});return}
-  if(VM.el.parentNode!==lugar)lugar.append(VM.el);if(VM.api){VM.api.m.resize();if(VM.sol!==state.sol){VM.sol=state.sol;VM.api.tema(VM.sol)}poeVM()}
+  if(VM.el.parentNode!==lugar)lugar.append(VM.el);if(VM.api){VM.api.m.resize();if(VM.sol!==state.sol){VM.sol=state.sol;VM.api.tema(VM.sol)}poeSat(VM);poeVM()}
 }
 function poeVM(){
   const s=cur();if(!VM?.api||!s)return;const v=s.mods.voo;
   const P=s.mar.map(m=>({m,g:geo(s,m)})).filter(x=>x.g).map(({m,g})=>({...g,k:'mar',n:m.n,i:m.v?(m.st==='ok'?'alv-ok':VOO.ALV):m.g?'tri-ap':'tri-impl',o:m.v?4:2}));
-  const bat=VM.aba==='bat',f=VM.el.querySelector('.mgf'),tx=!DZ?'':DZ.t==='p'?'Clique em cada ponte':DZ.a?'Agora clique na outra margem':'Clique em uma margem';f.hidden=!tx;f.textContent=tx;VM.el.classList.toggle('des',!!DZ);
-  const T=VOO.bats(s.mods).map(b=>({k:'t',n:b.n,...VOO.batP(b),i:sitB(s,b).st==='ok'?'cir-ok':'cir-bat',o:6})),um=DZ?.a?[{k:'t',n:'',lo:DZ.a[0],la:DZ.a[1],i:'cir-impl',o:7}]:[];
-  const dd={pontos:[...(bat?[]:baseP(s)),...P,...T,...um],trecho:[...(s.mods.tra||[]),...VOO.linhas(v)],voo:[...VOO.areas(v).map(g=>({c:'area',g})),...(bat?[]:desV(s)),...VOO.batL(s.mods,b=>sitB(s,b).st)]},k=JSON.stringify(dd);
-  if(VM.kd!==k){VM.kd=k;VM.api.dados(dd)}}
-function vaiVM(ja){const s=cur();if(!VM?.api||!s)return;if(VM.aba==='bat'){const L=VOO.bats(s.mods).flatMap(b=>b.g||[b.p]),T=L.length?L:[...(s.mods.tra||[]).flat(),...VOO.linhas(s.mods.voo).flat(),...VOO.areas(s.mods.voo).flat(),...s.mar.map(m=>geo(s,m)).filter(Boolean).map(g=>[g.lo,g.la])],x=T.map(p=>p[0]),y=T.map(p=>p[1]);if(T.length)VM.api.m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:60,maxZoom:16.5,duration:ja?0:700});return}const c=VOO.caixa(s.mods.voo,s.mar.filter(m=>m.v).map(m=>geo(s,m)).filter(Boolean));if(c)VM.api.m.fitBounds([[c[0],c[1]],[c[2],c[3]]],{padding:{top:40,bottom:50,left:40,right:80},maxZoom:16.5,duration:ja?0:700})}
+  const bat=VM.aba==='bat';
+  const T=VOO.bats(s.mods).map(b=>({k:'t',n:b.n,...(b.g?{lo:b.g[0][0],la:b.g[0][1]}:VOO.batP(b)),i:b.g?'':sitB(s,b).st==='ok'?'cir-ok':'cir-bat',o:6}));
+  const dd={pontos:[...(bat?[]:baseP(s)),...P,...T],trecho:[...(s.mods.tra||[]),...VOO.linhas(v)],voo:[...VOO.areas(v).map(g=>({c:'area',g})),...(bat?[]:desV(s)),...VOO.batL(s.mods,b=>sitB(s,b).st).filter(x=>!bat||x.c!=='ex')]},k=JSON.stringify(dd);
+  if(VM.kd!==k){VM.kd=k;VM.api.dados(dd)}poeDes()}
+function vaiVM(ja){const s=cur();if(!VM?.api||!s)return;if(VM.aba==='bat'){const L=[...VOO.bats(s.mods).flatMap(b=>b.g||[b.p]),...(VOO.eixoS(s.mods)?.g||[])],T=L.length?L:[...(s.mods.tra||[]).flat(),...VOO.linhas(s.mods.voo).flat(),...VOO.areas(s.mods.voo).flat(),...s.mar.map(m=>geo(s,m)).filter(Boolean).map(g=>[g.lo,g.la])],x=T.map(p=>p[0]),y=T.map(p=>p[1]);if(T.length)VM.api.m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:60,maxZoom:16.5,duration:ja?0:700});return}const c=VOO.caixa(s.mods.voo,s.mar.filter(m=>m.v).map(m=>geo(s,m)).filter(Boolean));if(c)VM.api.m.fitBounds([[c[0],c[1]],[c[2],c[3]]],{padding:{top:40,bottom:50,left:40,right:80},maxZoom:16.5,duration:ja?0:700})}
 /* KML: polígonos viram áreas; linhas viram o eixo */
 function areaDe(A){
   const s=cur(),fecha=l=>l.length>3&&Math.hypot((l[0][0]-l[l.length-1][0])*1e5,(l[0][1]-l[l.length-1][1])*1e5)<2,F=A.linhas.filter(fecha).map(l=>[...l.slice(0,-1),l[0]]).sort((a,b)=>kmTrecho([b])-kmTrecho([a])).slice(0,40),E=A.linhas.filter(l=>!fecha(l)&&l.length>1);
@@ -1006,6 +1051,7 @@ function csvFor(k,s,o){
   if(/^c\d$/.test(k))return coletaS(s)[k[1]][1];
   if(k==='kml')return kmlOf(s);
   if(k==='bat')return VOO.kmlBat(s.pasta,s.mods,b=>sitB(s,b));
+  if(k==='btt')return VOO.txtBat(s.mods,s.fuso||21);
   if(k==='btc')return csv(VOO.CBT,VOO.bats(s.mods).map(b=>VOO.lBt(b,sitB(s,b),s.fuso||21,HV)));
   const ops=o?[o]:quemFez(s),dh=x=>x?`${dmy(x)} ${hm(x)}`:'';
   if(k==='imp')return csv(['marco','e','n','cota_celular','altura_inicio','altura_fim','diferenca_mm','motivo','tipo_medida','equipamento','serie','inicio','fim','foto_marco','foto_rastreio','observacao','operador'],ops.flatMap(o=>marDe(s,o).map(m=>[m.n,cnum(m.E,3),cnum(m.N,3),cnum(m.fa?.z,2),m.h0,m.h1,m.dif,m.mot,m.tipo,m.eqn,m.ser,dh(m.t),dh(m.tf),m.fa?nomeMar(m,'A'):'',m.fb?nomeMar(m,'B'):'',m.obs,o.nome])));
@@ -1208,7 +1254,7 @@ function R(){
   document.documentElement.classList.toggle('sol',state.sol);
   const pg=$('#pg'),y=pg?pg.scrollTop:0,ys=$('#svs')?.scrollTop||0,same=R.last===state.pg+state.svc+state.tab;
   $('#app').innerHTML=state.r!=='main'?vLogin():shell(({painel:vPainel,servicos:vServicos,servico:vServico,equipe:vEquipe,nuvem:vNuvem,conta:vConta})[state.pg]());
-  if(same&&$('#pg'))$('#pg').scrollTop=y;if(ys&&$('#svs'))$('#svs').scrollTop=ys;R.last=state.pg+state.svc+state.tab;mapaG();mapaVoo();{const b=$('.tabs [aria-current=true]'),x=b?.parentElement;if(x)x.scrollLeft=b.offsetLeft-x.offsetLeft-(x.clientWidth-b.offsetWidth)/2}save();
+  if(same&&$('#pg'))$('#pg').scrollTop=y;if(ys&&$('#svs'))$('#svs').scrollTop=ys;R.last=state.pg+state.svc+state.tab;mapaG();mapaVoo();prevEixo();{const b=$('.tabs [aria-current=true]'),x=b?.parentElement;if(x)x.scrollLeft=b.offsetLeft-x.offsetLeft-(x.clientWidth-b.offsetWidth)/2}save();
 }
 /* ---------- ações ---------- */
 const poeMarcos=(s,P,tp)=>{let novos=0,feitos=0;P.forEach(p=>{let m=s.mar.find(m=>m.n.toLowerCase()===p.n.toLowerCase());if(!m){m=marco(p.n);s.mar.push(m);novos++}m.E=p.E;m.N=p.N;if(m.st!=='pend'&&tp==='g'){feitos++;return}if(tp==='g'){m.g=1;m.z=p.z||null}else{delete m.g;delete m.z}});return{novos,feitos}};
@@ -1216,7 +1262,7 @@ const poeMarcos=(s,P,tp)=>{let novos=0,feitos=0;P.forEach(p=>{let m=s.mar.find(m
 const modT=tb=>{const L=LEV.filter(k=>tb.includes(k));return{tb:Object.keys(TRB).filter(k=>tb.includes(k)),lev:L[0]||null,...(L.length>1?{levs:L}:{})}};
 const novoMarco=s=>{let n=aImpl(s).length+1;while(s.mar.some(m=>m.n===`M-${pad(n)}`))n++;s.mar.push(marco(`M-${pad(n)}`));return`M-${pad(n)}`};
 const marco=n=>({n,nm:'',E:null,N:null,st:'pend',op:null,h0:'',h1:'',dif:'',tipo:'',fa:null,fb:null,eqn:'',ser:'',mot:'',obs:'',t:0,tf:0});
-function arquivo(v){const [k,id]=v.split('|'),s=cur(),o=opBy(id),n={imp:'implantacao.csv',lev:'levantamento.csv',loc:'pontos_locados.csv',c0:'coletora_marcos_implantados.csv',c1:'coletora_marcos_a_implantar.csv',c2:'coletora_pontos_para_locar.csv',kml:`${s.pasta}.kml`,bat:'batimetrias.kml',btc:'batimetrias.csv',cad:'caderneta_da_base.csv'}[k],sub=SUB(s),dir={imp:sub[0],lev:sub[1]}[k]||sub[2];return{n,o,txt:csvFor(k,s,o),onde:o?`${s.pasta} › ${oFold(s,o)} › ${dir}`:`${s.pasta} › ${dir}`}}
+function arquivo(v){const [k,id]=v.split('|'),s=cur(),o=opBy(id),n={imp:'implantacao.csv',lev:'levantamento.csv',loc:'pontos_locados.csv',c0:'coletora_marcos_implantados.csv',c1:'coletora_marcos_a_implantar.csv',c2:'coletora_pontos_para_locar.csv',kml:`${s.pasta}.kml`,bat:'batimetrias.kml',btc:'batimetrias.csv',btt:'coletora_secoes.txt',cad:'caderneta_da_base.csv'}[k],sub=SUB(s),dir={imp:sub[0],lev:sub[1]}[k]||sub[2];return{n,o,txt:csvFor(k,s,o),onde:o?`${s.pasta} › ${oFold(s,o)} › ${dir}`:`${s.pasta} › ${dir}`}}
 const A={
   close:()=>fecha(),
   nvlib:()=>{leNV();if(!NV.f.sn.trim()){toast('Digite o nome do serviço');return $('#sn').focus()}if(!NV.tb.length)return toast('Marque pelo menos um trabalho para a equipe');
@@ -1283,7 +1329,13 @@ const A={
   nvp:v=>{leNV();NV.p=+v;poeNV()},
   nvx:k=>{leNV();delete NV.arqs[k];redNV()},
   nvmais:()=>{leNV();NV.mais=true;redNV()},
-  bdes:t=>{DZ=DZ?.t===t?null:{t};R()},
+  bdes:t=>{DZ=DZ?.t===t?null:{t,L:[]};R()},
+  dvolta:()=>{if(DZ?.L?.length){DZ.L.pop();poeDes()}},
+  dfim:()=>fimDes(),
+  msat:()=>{state.sat=!state.sat;save();poeSat(MG);poeSat(VM)},
+  bcria:()=>criaSec(),
+  bextira:()=>{const s=cur(),n=VOO.bats(s.mods).filter(b=>b.x).length;ask('Tirar o eixo?',n?`Tira só a linha do eixo. As ${n} seções criadas por ele continuam.`:'As distâncias que você digitou saem junto.','Tirar',()=>{delete s.mods.bex;R()},true)},
+  btudo:()=>{const s=cur(),n=VOO.bats(s.mods).length,ok=VOO.bats(s.mods).filter(b=>sitB(s,b).st==='ok').length;ask(`Tirar as ${n} batimetrias?`,`Saem daqui e do celular da equipe${ok?`, inclusive ${ok===1?'1 já concluída':`${ok} já concluídas`}`:''}.`,'Tirar',()=>{delete s.mods.bat;if(s.mods.bex)delete s.mods.bex.k;R()},true)},
   bver:i=>{const b=VOO.bats(cur().mods).find(b=>b.i===i);if(b&&VM?.api){VM.api.vai(VOO.batP(b),17);VM.el.scrollIntoView({block:'nearest',behavior:'smooth'})}},
   btira:i=>{const s=cur();s.mods.bat=s.mods.bat.filter(b=>b.i!==i);if(!s.mods.bat.length)delete s.mods.bat;R()},
   prjx:d=>{const s=cur(),a=s.mods.arq?.find(a=>a.d===d);if(a)ask(`Tirar ${esc(a.n)}?`,'Sai do celular da equipe, e o arquivo vai para a lixeira do Drive.','Tirar',async()=>{try{await nuvem({acao:'tiraprojeto',servico:s.id,arquivo:d})}catch(e){console.error(e);return toast(e.erro==='reconectar'?NERR.reconectar:'Não foi possível tirar agora. Confira a internet e tente de novo.')}
@@ -1352,6 +1404,8 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='vf'||t.id==='vsob'||t.id==='vnb'){leMV();prevV()}
   if(t.id==='craiz'){state.cfg.raiz=t.value;saveDepois()}
   if(t.id==='ctol'){const v=parseInt(t.value,10);if(v>0)state.cfg.tol=v;saveDepois()}
+  if(t.dataset.bx)mudaEixo(t);
+  if(t.id==='bpt'){const s=cur(),v=numero(t.value);if(v>=.5&&v<=1000)s.mods.bpt=v;else delete s.mods.bpt;saveDepois()}
   if(t.id==='ccol'){state.cfg.col=t.value;state.svcs.forEach(s=>{if(s.st==='con')return;if(t.value==='en')s.mods.col='en';else delete s.mods.col});saveDepois()}
   if(t.id==='ctmp'){const v=parseInt(t.value,10);if(v>0)state.cfg.tempo=v;saveDepois()}
 });
@@ -1363,6 +1417,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.vo)vooMuda(
   if(t.id==='st'){leNV();NV.a=t.value;$('#tfs').innerHTML=tfsNV();mqPrev()}
   if(t.id==='sf'&&NV){NV.dica='';$('#sfd').textContent=''}
   if(t.id==='nvc'&&t.value){const s=svBy(t.value),a=areasOk().includes(s.area)?s.area:NV.um?NV.a:'';leNV();Object.assign(NV,{p:2,a,tb:[...trab(s)],ops:s.ops.filter(o=>opBy(o)&&opBy(o).st!=='off')});Object.assign(NV.f,{sm:s.mun||'',sf:String(s.fuso||21),sc:s.cli||''});poeNV()}});
+document.addEventListener('keydown',e=>{if(!DZ?.L||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(e.key==='Escape'){DZ=null;R()}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();fimDes()}else if(e.key==='Backspace'){e.preventDefault();A.dvolta()}});
 document.addEventListener('focusout',e=>{if(e.target.id==='sm')setTimeout(()=>{const b=$('#sug');if(b&&!b.contains(document.activeElement))b.hidden=true},200)});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.dn;if(k!=null){const d=state.cfg.docs[+k];if(d)d[t.type==='date'?'v':'n']=t.value;saveDepois()}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.aut!=null&&t.files[0]){const f=[...t.files];t.value='';return anexaAut(f)}if(!t.dataset.imp||!t.files[0])return;
