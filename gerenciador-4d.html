@@ -191,6 +191,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="md" hidden></div>
 <div id="falha" role="alert" hidden><span>A mudança ainda não foi salva.</span><button class="b bs" data-a="tenta">Tentar de novo</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="assets/vistoria.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -349,6 +350,15 @@ const URLS={};
 async function foto(s,op,f){const p=`${state.lic.id}/${s.id}/${op}/${f.id}.jpg`;const {data,error}=await db.storage.from('fotos').download(p);if(error)throw error;return data}
 const nomeMar=(m,k)=>`${m.n}_${k}.jpg`,nomeIt=(x,i)=>`${x.id}_${i+1}_${fts(x.fs[i].t)}.jpg`;
 
+/* ---------- vistoria: planilha Excel com as fichas de toda a equipe ---------- */
+const VIS=window.VIS,visDe=s=>VIS?s.items.filter(VIS.e):[];
+const planVis=(s,pega,anda)=>VIS.planilha({itens:visDe(s).map(x=>({...x,tipo:x.tip,fotos:x.fs,quem:opBy(x.op)?.nome||''})),serv:s.nome,mun:s.mun||'',cli:s.cli||'',fuso:s.fuso||21,foto:pega||((x,f)=>f.up?foto(s,x.op,f):null),anda});
+let montando=false;
+async function baixaVis(){
+  if(montando)return;montando=true;const s=cur(),b=$('#bv'),diz=t=>{if(b?.isConnected)b.lastChild.textContent=t};
+  try{const r=await planVis(s,null,(a,t)=>diz(` Foto ${a} de ${t}`));baixaArq(r.blob,r.nome);toast(r.faltou?`Planilha baixada. ${r.faltou} ${r.faltou===1?'foto ainda não chegou':'fotos ainda não chegaram'} do celular.`:'Planilha baixada')}
+  catch(e){console.error(e);toast('Não foi possível montar a planilha. Confira a internet e tente de novo.')}finally{montando=false;diz(' Planilha de vistoria (Excel)')}}
+
 /* ---------- ZIP sem compressão (fotos já são comprimidas) ---------- */
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xEDB88320:n>>>1;return n>>>0});
 async function zip(arqs){
@@ -372,6 +382,7 @@ async function baixaTudo(){
       env.forEach(f=>L.push([`${dir}${sub[2]}/${f.n}`,(f.a==='kml'?'':bom)+csvFor(f.a,s)]));if(s.reg.some(c=>c.t==='loc'&&c.d.loc&&c.op===o.id))L.push([`${dir}${sub[2]}/pontos_locados.csv`,bom+csvFor('loc',s,o)]);
       for(const [n,f] of [...fotosMar(M).map(([n,f])=>[`${dir}${sub[0]}/${n}`,f]),...I.flatMap(x=>x.fs.map((f,i)=>[`${dir}${sub[1]}/${nomeIt(x,i)}`,f]))])f.up?F.push([n,o.id,f]):falta++}
     let i=0,ok=0,erro=0;await Promise.all([0,1,2,3].map(async()=>{while(i<F.length){const [n,op,f]=F[i++];try{L.push([n,await foto(s,op,f)]);ok++}catch(e){console.error(e);erro++}if(b.isConnected)b.lastChild.textContent=` Fotos ${ok} de ${F.length}`}}));
+    if(visDe(s).length)try{const M=new Map(L.filter(x=>x[1] instanceof Blob)),r=await planVis(s,(x,f)=>{const o=opBy(x.op);return o&&M.get(`${raiz}${oFold(s,o)}/${sub[1]}/${nomeIt(s.items.find(y=>y.id===x.id&&y.op===x.op),x.fotos.indexOf(f))}`)});L.push([`${raiz}00-Consolidado/${r.nome}`,r.blob])}catch(e){console.error(e);L.push([`${raiz}LEIA - planilha de vistoria.txt`,'A planilha de vistoria não pôde ser montada. Baixe na aba Levantamento.'])}
     if(erro)L.push([`${raiz}LEIA - fotos que faltaram.txt`,`${erro} foto(s) não puderam ser baixadas. Baixe o arquivo de novo.`]);
     baixaArq(await zip(L),`${s.pasta}.zip`);toast(erro?`ZIP baixado, mas ${erro} foto(s) falharam. Tente de novo.`:falta?`ZIP baixado. ${falta} foto(s) ainda não chegaram do celular.`:'ZIP baixado')
   }catch(e){console.error(e);toast('Não foi possível montar o ZIP. Tente de novo.')}finally{zipando=false;if(b.isConnected)b.lastChild.textContent=' Baixar tudo (ZIP)'}}
@@ -611,7 +622,8 @@ function tMarcos(s){
 }
 function tLev(s){
   if(!s.items.length)return `<div class="card empty">Nenhum item levantado ainda. Eles aparecem aqui quando a equipe registrar no app.</div>`;
-  return `<div class="tw"><table><thead><tr><th>Item</th><th>Tipo</th><th>Estado</th><th>Operador</th><th>E / N</th><th>Cota cel.</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op);return `<tr><td><b class="num">${esc(x.id)}</b><br><span class="sm mu">${dmy(x.t)} ${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td>${!x.est?'—':x.est==='Bom'?'<span class="pill p-ok">Bom</span>':`<span class="pill p-wa">${esc(x.est)}</span>`}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${x.E==null?'sem coordenada':`${nf(x.E,1)}<br>${nf(x.N,1)}<br><span class="mu">±${esc(x.acc)} m</span>`}</td><td class="num">${x.z==null?'—':nf(x.z,1)}</td><td class="num sm">${x.fs.map((f,i)=>bFoto(x.op,f,nomeIt(x,i),`Foto ${i+1}`)).join('<br>')||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}</tbody></table></div>
+  const nv=visDe(s).length;
+  return `${nv?`<div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">${nv} ${nv===1?'vistoria':'vistorias'}</h3><span class="sm mu">Uma ficha por página, a lista para ajustar e as fotos dos problemas. Corrija na aba Lista: as fichas mudam sozinhas.</span></div><button class="b bp" id="bv" data-a="vist">${ic('doc',18)}<span> Planilha de vistoria (Excel)</span></button></div>`:''}<div class="tw"><table><thead><tr><th>Item</th><th>Tipo</th><th>Estado</th><th>Operador</th><th>E / N</th><th>Cota cel.</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op);return `<tr><td><b class="num">${esc(x.id)}</b><br><span class="sm mu">${dmy(x.t)} ${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td>${VIS?.e(x)?(g=>`<span class="pill ${{Bom:'p-ok',Regular:'p-wa',Ruim:'p-er','Crítico':'p-er'}[g]||''}">${esc(g)}</span>${x.est!==g?`<br><span class="sm mu">${esc(x.est.slice(g.length+2))}</span>`:''}`)(VIS.geral({...x,tipo:x.tip})):!x.est?'—':x.est==='Bom'?'<span class="pill p-ok">Bom</span>':`<span class="pill p-wa">${esc(x.est)}</span>`}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${x.E==null?'sem coordenada':`${nf(x.E,1)}<br>${nf(x.N,1)}<br><span class="mu">±${esc(x.acc)} m</span>`}</td><td class="num">${x.z==null?'—':nf(x.z,1)}</td><td class="num sm">${x.fs.map((f,i)=>bFoto(x.op,f,nomeIt(x,i),VIS?.e(x)?esc(VIS.nomeFoto({...x,tipo:x.tip},f)):`Foto ${i+1}`)).join('<br>')||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}</tbody></table></div>
   <p class="sm mu" style="margin-top:8px">A cota do celular serve para localizar o item. A cota de projeto vem do ponto medido com o GNSS.</p>`;
 }
 function tPts(s){
@@ -769,7 +781,7 @@ const A={
   photo:async v=>{const [op,id,n]=v.split('|'),s=cur();modal(`${mdh(esc(n),esc(cpath(s,opBy(op))))}<div id="fv" class="card empty" style="min-height:240px;display:grid;place-items:center">Abrindo a foto…</div>`,true);
     try{const u=URLS[id]||(URLS[id]=URL.createObjectURL(await foto(s,op,{id}))),x=$('#fv');if(x)x.outerHTML=`<img src="${u}" alt="${esc(n)}" style="display:block;width:100%;border-radius:14px"><div class="mdf"><a class="b bp" href="${u}" download="${esc(n)}">Baixar foto</a></div>`}
     catch(e){console.error(e);const x=$('#fv');if(x)x.textContent='Não foi possível abrir a foto. Tente de novo.'}},
-  tudo:()=>baixaTudo(),
+  tudo:()=>baixaTudo(),vist:()=>baixaVis(),
   csv:v=>{const a=arquivo(v);modal(`${mdh(`${esc(a.n)}${a.o?` · ${esc(a.o.nome)}`:''}`,esc(a.onde))}<pre class="pre">${esc(a.txt)}</pre><p class="sm mu" style="margin:0">${/kml$/.test(a.n)?'Abre no Google Earth, no Google Maps e na maioria das coletoras. Coordenadas em graus (SIRGAS 2000).':'Separador “;” e vírgula decimal: abre direto no Excel.'}</p><div class="mdf"><button class="b" data-a="close">Fechar</button><button class="b bp" data-a="baixa" data-v="${esc(v)}">Baixar</button></div>`,true)},
   baixa:v=>{const a=arquivo(v);baixaArq(new Blob([(/csv$/.test(a.n)?'\ufeff':'')+a.txt],{type:/kml$/.test(a.n)?'application/vnd.google-earth.kml+xml':'text/csv;charset=utf-8'}),a.n)},
   newsvc:()=>{pastaTouched=false;svcForm()},
