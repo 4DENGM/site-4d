@@ -76,12 +76,12 @@ window.STATUS_APP={teste:'Em teste',venda:'Disponível',projeto:'Em projeto'};
 window.LOGO_APP={
  agrimensor:'assets/app-agrimensor.png',
  gerenciador:'assets/app-gerenciador.png',
- 'planilha-marcos':['#1c6b46','<rect x="8" y="9" width="32" height="30" rx="3"/><path d="M8 17h32M8 24.500h13M8 32h13M21 17v22"/><path class="of" d="M30.500 21l6.500 11.500H24Z"/><path d="M30.500 32.500V36"/>'],
- memorial:['#6b3f78','<path d="M12 6h17l8 8v28H12Z"/><path d="M29 6v8h8"/><path class="o" d="M18 21l8-2 5 5-3 7-9 0Z"/><path d="M18 36.500h13"/>'],
- ppp:['#3b3f8c','<rect x="20" y="8" width="8" height="8" rx="1.500" transform="rotate(45 24 12)"/><path d="M17.500 5.500l-6 6 4 4 M32 20l-4-4 6-6 4 4Z" /><path class="o" d="M18 25a8.500 8.500 0 0 0 12 0M14 29.500a14.500 14.500 0 0 0 20 0"/><path class="f" d="M24 34l5 8.500H19Z"/>'],
- 'malha-dji':['#3a3f47','<path class="o" d="M8 40V27h7v13h7V27h7v13h7V27"/><path d="M19 13h10M24 13v5"/><rect class="f" x="20" y="11" width="8" height="6" rx="2"/><circle cx="13.500" cy="10.500" r="4.500"/><circle cx="34.500" cy="10.500" r="4.500"/>'],
- qgis:['#4a7a24','<path class="v" d="M24 28l16 7-16 7-16-7Z"/><path class="v" d="M24 18.500l16 7-16 7-16-7Z"/><path class="f" d="M24 8l16 7-16 7-16-7Z"/><circle fill="#4a7a24" stroke="none" cx="24" cy="15" r="2.400"/>'],
- altitude:['#0f6d78','<path d="M6 21c6-9 11-9 17-3s12 6 19-4"/><path class="o" d="M6 37c8-4 14 2 20 0s10-4 16-1" stroke-dasharray="4 4"/><path d="M24 23v10M20.500 29.500L24 33l3.500-3.500M20.500 26.500L24 23l3.500 3.500"/>'],
- gnss:['#8a6410','<path class="f" d="M13 21c0-5 4.500-8 11-8s11 3 11 8Z"/><path d="M12 24.500h24M24 25v17M24 31l-7 11M24 31l7 11"/><path class="o" d="M15.500 9a12 12 0 0 1 17 0"/>'],
- civil3d:['#9a3324','<path d="M7 38h34M7 38V10"/><path class="o" d="M7 32c7 0 8-14 16-14s8 9 18 4"/><path d="M15 34v4M23 34v4M31 34v4M39 34v4"/><path d="M12 14h12" stroke-dasharray="4 3.500"/>']};
-window.logoApp=id=>{const l=window.LOGO_APP[id];if(typeof l==='string')return`<span class="ic" style="--c:#0c0d0f" aria-hidden="true"><img src="${l}" width="256" height="256" alt=""></span>`;return l?`<span class="ic" style="--c:${l[0]}" aria-hidden="true"><svg viewBox="0 0 48 48">${l[1]}</svg></span>`:''};
+ 'planilha-marcos':'assets/app-planilha-marcos.webp',
+ 'memorial':'assets/app-memorial.webp',
+ 'ppp':'assets/app-ppp.webp',
+ 'malha-dji':'assets/app-malha-dji.webp',
+ 'qgis':'assets/app-qgis.webp',
+ 'altitude':'assets/app-altitude.webp',
+ 'gnss':'assets/app-gnss.webp',
+ 'civil3d':'assets/app-civil3d.webp'};
+window.logoApp=id=>{const l=window.LOGO_APP[id];if(typeof l==='string')return`<span class="ic${l.endsWith('.webp')?' cor':''}" style="--c:#0c0d0f" aria-hidden="true"><img src="${l}" width="256" height="256" alt=""></span>`;return l?`<span class="ic" style="--c:${l[0]}" aria-hidden="true"><svg viewBox="0 0 48 48">${l[1]}</svg></span>`:''};
