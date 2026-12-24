@@ -170,6 +170,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .lgm>span{display:flex;align-items:center;gap:7px}.lgm i{width:14px;height:14px;border-width:2px}
 .vb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
 .mg.vm{height:430px}@media(max-width:700px){.mg.vm{height:340px}}
+.vgs{max-height:340px;overflow-y:auto}.vg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}.vg:last-child{border:0}.vg>b{min-width:64px;font-size:13px}.vo{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 11px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.vo:hover{border-color:var(--or)}.vo.ok{border-color:var(--ok);color:var(--ok)}.vo.re{border-color:var(--er);color:var(--er)}.vo.mais{border-style:dashed;color:var(--mu)}
 .pcs{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow-y:auto}.pc{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 4px 0 10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);font-size:13px}.pc.ok{border-color:var(--ok)}.pc>svg{color:var(--ok)}.pc button{border:0;background:none;color:var(--mu);font:inherit;cursor:pointer;min-width:30px;min-height:32px;border-radius:8px}.pc button:hover{color:var(--er)}
 .aut{display:flex;gap:10px;flex-wrap:wrap}.aut button{width:92px;height:120px;border-radius:10px;border:1px solid var(--ln);padding:0;overflow:hidden;cursor:pointer;background:#fff}.aut img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .ctr{fill:none;stroke:var(--ln);stroke-width:1}.ctr.m{stroke:var(--or);opacity:.5}
@@ -229,8 +230,8 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="falha" role="alert" hidden><span>A mudança ainda não foi salva.</span><button class="b bs" data-a="tenta">Tentar de novo</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vistoria.js?v=5"></script>
-<script src="app/mapa.js?v=5"></script>
-<script src="assets/voo.js?v=3"></script>
+<script src="app/mapa.js?v=6"></script>
+<script src="assets/voo.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -350,7 +351,7 @@ function atividade(id){
   const L=state.feed.filter(e=>!id||e.svc===id);
   for(const s of state.svcs){if(id&&s.id!==id)continue;const g={};
     s.reg.forEach(c=>{if(c.t==='loc'){if(!c.d.loc)return;const k=c.op+Math.floor(c.at/H),x=g[k]||(g[k]=ev(0,c.op,s.id,'','pin'));x.n=(x.n||0)+1;x.t=Math.max(x.t,c.at);x.txt=x.n>1?`${x.n} pontos locados`:`${c.c} locado`}
-      else if(c.t==='item')L.push(ev(c.at,c.op,s.id,`${c.c}: ${c.d.txt||'item'}${c.d.fotos?.length?` · ${c.d.fotos.length} foto${c.d.fotos.length>1?'s':''}`:''}`,c.d.cat==='voo'?'drone':'drain'));
+      else if(c.t==='item')L.push(ev(c.at,c.op,s.id,`${c.d.tp==='vl'?'':c.c+': '}${c.d.txt||'item'}${c.d.fotos?.length?` · ${c.d.fotos.length} foto${c.d.fotos.length>1?'s':''}`:''}`,c.d.cat==='voo'?'drone':'drain'));
       else L.push(ev(c.at,c.op,s.id,`${c.c}: ${{pend:!c.d.v?'em preparação':c.d.nm?`nome “${c.d.nm}”`:'desmarcado',ras:'rastreio iniciado',fim:'tempo concluído',ok:'concluído'}[c.d.st]||''}`,{ras:'timer',fim:'bell'}[c.d.st]||'tri'))});
     L.push(...Object.values(g))}
   return L.sort((a,b)=>b.t-a.t)}
@@ -452,7 +453,7 @@ const HV={dh:x=>x?`${dmy(x)} ${hm(x)}`:'',cn:(v,d)=>cnum(v,d)};
 const ptsVoo=s=>s.mar.filter(m=>m.v).sort(porNome).map(m=>({n:m.n,nm:m.nm,E:m.E,N:m.N,st:m.st,tf:m.tf,quem:opBy(m.op)?.nome,...(g=>g?{la:g.la,lo:g.lo}:{})(geo(s,m))}));
 const jpg64=u=>{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})};
 function vooArqs(s){const v=s.mods.voo||{},P=ptsVoo(s);
-  return[...(v.aut?.p||[]).map((u,i)=>[`autorizacao_${i+1}.jpg`,jpg64(u)]),...(VOO.caixa(v,P)?[['area_do_voo.kml',VOO.kml(s.pasta,v,P)]]:[]),...(P.length?[['pontos_de_controle.csv','\ufeff'+csv(VOO.CP,P.map(m=>VOO.lP(m,HV)))]]:[]),...(v.desc?[['recado.txt','\ufeff'+v.desc.replace(/\r?\n/g,'\r\n')]]:[])]}
+  return[...(v.aut?.p||[]).map((u,i)=>[`autorizacao_${i+1}.jpg`,jpg64(u)]),...(VOO.caixa(v,P)?[['area_do_voo.kml',VOO.kml(s.pasta,v,P,f=>sitVs(s,f))]]:[]),...(VOO.voos(v).length?[['voos.csv','\ufeff'+csv(VOO.CF,VOO.voos(v).map(f=>VOO.lF(f,sitVs(s,f),HV)))]]:[]),...(P.length?[['pontos_de_controle.csv','\ufeff'+csv(VOO.CP,P.map(m=>VOO.lP(m,HV)))]]:[]),...(v.desc?[['recado.txt','\ufeff'+v.desc.replace(/\r?\n/g,'\r\n')]]:[])]}
 const fotosMar=L=>L.flatMap(m=>[m.fa&&[nomeMar(m,'A'),m.fa],m.fb&&[nomeMar(m,'B'),m.fb]].filter(Boolean));
 let zipando=false;
 async function baixaTudo(){
@@ -536,6 +537,7 @@ const aImpl=s=>s.mar.filter(m=>!m.g&&!m.v),temVoo=s=>VOO.tem(s);
 function prog(s){
   const p=[];if(s.mods.pts)p.push(s.pts.filter(x=>x.loc).length/s.pts.length);
   const M=aImpl(s);if(s.mods.mar&&M.length)p.push(M.filter(m=>m.st==='ok').length/M.length);
+  const V=contaV(s);if(V.n)p.push(V.ok/V.n);
   if(s.st==='con')return 1;return p.length?p.reduce((a,b)=>a+b,0)/p.length:0;
 }
 const ROOT=()=>safeN(state.cfg.raiz||'')||'4D Agrimensura';
@@ -711,7 +713,7 @@ function poeFuso(){if(state.malha&&MG?.api)MG.el.querySelector('.mgf').textConte
 function detalhes(s){
   const M=s.mar.map(m=>({m,g:geo(s,m)})).filter(x=>x.g).map(({m,g})=>({...g,k:'mar',n:m.n,i:m.v?(m.st==='ok'?'alv-ok':VOO.ALV):m.g?'tri-ap':m.st==='ok'?'tri-ok':m.st==='ras'||m.st==='fim'?'tri-ras':'tri-impl',o:3}));
   const P=M.length?M:s.pts.slice(0,500).map(p=>({p,g:geo(s,p)})).filter(x=>x.g).map(({p,g})=>({...g,k:'pt',n:p.n,i:p.loc?'cir-ok':'cir-ponto',o:1}));
-  return[...P,...sitEq(s).campo.filter(o=>o.pos&&o.svc===s.id).map(o=>({la:o.pos[0],lo:o.pos[1],k:'op',n:o.nome,i:'cir-ap',o:4}))];
+  return[...P,...baseP(s),...sitEq(s).campo.filter(o=>o.pos&&o.svc===s.id).map(o=>({la:o.pos[0],lo:o.pos[1],k:'op',n:o.nome,i:'cir-ap',o:4}))];
 }
 function poeMapa(ja){
   const x=MG,L=noMapa().filter(v=>v.c),U=ultimos(),M=window.maplibregl,sid=state.msel;
@@ -720,7 +722,7 @@ function poeMapa(ja){
     if(!v){const b=document.createElement('button');b.type='button';b.dataset.a='mgs';b.dataset.v=s.id;v=new M.Marker({element:b,anchor:'left',offset:[-9,0]}).setLngLat([c.lo,c.la]).addTo(x.api.m);x.marc.set(s.id,v)}
     v.setLngLat([c.lo,c.la]);const b=v.getElement();['ok','wa','er'].forEach(k=>b.classList.toggle('m-'+k,k===q.k));b.classList.add('mk');b.classList.toggle('on',s.id===sid);
     b.setAttribute('aria-label',`${s.nome}. ${SIT[q.k]}${q.L[0]?`: ${nome}`:''}`);const h=`<i></i><span><b>${esc(s.nome)}</b>${esc(nome)}</span>`;if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}});
-  const sel=L.find(v=>v.s.id===sid)?.s,dd={pontos:sel?detalhes(sel):[],trecho:[...L.flatMap(v=>v.s.mods.tra||[]),...VOO.linhas(sel?.mods.voo)],voo:VOO.areas(sel?.mods.voo).map(g=>({c:'area',g}))},kd=JSON.stringify(dd);if(x.kd!==kd){x.kd=kd;x.api.dados(dd)}
+  const sel=L.find(v=>v.s.id===sid)?.s,dd={pontos:sel?detalhes(sel):[],trecho:[...L.flatMap(v=>v.s.mods.tra||[]),...VOO.linhas(sel?.mods.voo)],voo:[...VOO.areas(sel?.mods.voo).map(g=>({c:'area',g})),...(sel?desV(sel):[])]},kd=JSON.stringify(dd);if(x.kd!==kd){x.kd=kd;x.api.dados(dd)}
   const k=L.map(v=>v.s.id+(v.c.la.toFixed(3)+v.c.lo.toFixed(3))).sort().join();if(x.k!==k){x.k=k;if(!sel)mostraTudo(ja)}
 }
 /* ---------- serviços ---------- */
@@ -752,7 +754,7 @@ function tResumo(s){
   const m=aImpl(s),ok=m.filter(x=>x.st==='ok').length,ras=m.filter(x=>x.st==='ras'||x.st==='fim').length,loc=s.pts.filter(p=>p.loc).length;
   const box=(i,t,v,sub,p)=>`<div class="card kpi"><span class="ki">${ic(i,22)}</span><span>${t}</span><b class="num">${v}</b>${p!=null?`<div class="bar" style="margin:8px 0 6px"><i style="width:${p*100}%"></i></div>`:''}<span>${sub}</span></div>`;
   return `${s.st==='pla'?`<div class="ban">${ic('clip',24)}<div class="tx"><b>Serviço planejado</b><br><span class="sm mu">Toque em “Liberar para a equipe” quando for a hora.</span></div></div>`:''}
-  <div class="grid g3">${s.mods.pts?box('pin','Pontos locados',`${loc} de ${s.pts.length}`,'Navegação e coletora',loc/s.pts.length):''}${m.length?box('tri','Marcos concluídos',`${ok} de ${m.length}`,`${ras} em rastreio`,ok/m.length):''}${s.mar.some(x=>x.g)?box('pin','Marcos georreferenciados',s.mar.filter(x=>x.g).length,'Apoio no mapa da equipe',null):''}${temVoo(s)?(([a,...b])=>box('drone','Voo com drone',a,b.join(' · ')||'No celular da equipe',null))(VOO.resumo(s)):''}${s.mods.lev?box('drain',CATS[s.mods.lev],s.items.length,`${s.mods.fotos?(n=>n+(n===1?' foto':' fotos'))(s.items.reduce((a,x)=>a+x.fotos,0)):'sem fotos'}`,null):''}</div>
+  <div class="grid g3">${s.mods.pts?box('pin','Pontos locados',`${loc} de ${s.pts.length}`,'Navegação e coletora',loc/s.pts.length):''}${m.length?box('tri','Marcos concluídos',`${ok} de ${m.length}`,`${ras} em rastreio`,ok/m.length):''}${s.mar.some(x=>x.g)?box('pin','Marcos georreferenciados',s.mar.filter(x=>x.g).length,'Apoio no mapa da equipe',null):''}${contaV(s).n?(c=>box('drone','Voos concluídos',`${c.ok} de ${c.n}`,c.re?`${c.re} para refazer`:'Drone',c.ok/c.n))(contaV(s)):temVoo(s)?(([a,...b])=>box('drone','Voo com drone',a,b.join(' · ')||'No celular da equipe',null))(VOO.resumo(s)):''}${s.mods.lev?box('drain',CATS[s.mods.lev],s.items.length,`${s.mods.fotos?(n=>n+(n===1?' foto':' fotos'))(s.items.reduce((a,x)=>a+x.fotos,0)):'sem fotos'}`,null):''}</div>
   <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Atividade neste serviço</h3>${feedList(atividade(s.id).slice(0,8))}</div>
   <div class="card"><h3>Dados do serviço</h3><table><tbody>
     <tr><td class="mu">Início</td><td class="num">${dmy(s.ini)}</td></tr><tr><td class="mu">Prazo</td><td class="num">${dmy(s.prazo)}</td></tr>
@@ -812,6 +814,41 @@ let ANX=false;
 const vooDe=s=>{const v=s.mods.voo||(s.mods.voo={cam:'outro'});delete v.off;delete v.esp;return v};
 const porNome=(a,b)=>a.n.localeCompare(b.n,'pt-BR',{numeric:true});
 function vooMuda(t){const s=cur(),x=t.value.trim();if(!s||!x&&!s.mods.voo)return;vooDe(s).desc=x;saveDepois()}
+/* ---------- voos: montar, acompanhar e mandar refazer ---------- */
+const sitVs=(s,f)=>VOO.sit(f,(s.voos||[]).filter(x=>x.id===f.i).map(x=>({...x,quem:opBy(x.op)?.nome||''}))),desV=s=>VOO.desenho(s.mods.voo,f=>sitVs(s,f).st);
+const contaV=s=>{const L=VOO.voos(s.mods.voo).map(f=>sitVs(s,f).st);return{n:L.length,ok:L.filter(x=>x==='ok').length,re:L.filter(x=>x==='re').length}};
+const baseP=s=>VOO.bases(s.mods.voo).map(b=>({k:'h',n:b.n,la:b.la,lo:b.lo,i:'cir-base',o:5}));
+function cVoos(s,tit){
+  const v=s.mods.voo||{},G=VOO.grupos(v),c=contaV(s);
+  if(!c.n)return `<div class="card">${tit('Voos','A equipe marca cada voo concluído e você acompanha daqui. Estrada: calcula pelo eixo. Fazenda: a quantidade que você disser.')}<button class="b bs" data-a="vmonta">${ic('drone',16)} Montar voos</button></div>`;
+  return `<div class="card">${tit('Voos',`${c.ok} de ${c.n} ${c.n===1?'concluído':'concluídos'}${c.re?` · <b style="color:var(--er)">${c.re} para refazer</b>`:''}`)}<div class="bar" style="margin-bottom:12px"><i style="width:${c.ok/c.n*100}%;background:var(--ok)"></i></div>
+    <div class="vgs">${G.map(g=>`<div class="vg">${g.b?`<b>${esc(g.b)}</b>`:''}${g.L.map(f=>{const x=sitVs(s,f);return `<button class="vo ${x.st}" data-a="vver" data-v="${esc(f.i)}" title="${esc([f.t,x.st==='ok'?`Concluído por ${x.quem}`:x.st==='re'?`Refazer: ${f.nt||''}`:'A fazer'].filter(Boolean).join(' · '))}">${x.st==='ok'?ic('check',14):x.st==='re'?ic('warn',14):''}${esc(f.n)}</button>`}).join('')}<button class="vo mais" data-a="vmais" data-v="${esc(g.b)}" aria-label="Mais um voo${g.b?` em ${esc(g.b)}`:''}">+</button></div>`).join('')}</div>
+    <p class="sm mu" style="margin:10px 0 0">Toque em um voo para ver quem fez ou mandar refazer.${v.vs.some(f=>f.g)?' No mapa: azul e roxo a fazer, verde concluído, vermelho refazer.':''}</p>
+    <div class="vb" style="margin:12px 0 0"><button class="b bs" data-a="vmonta">Montar de novo</button><button class="b bs bd" data-a="vlimpav">Tirar todos</button></div></div>`}
+/* montar: pelo eixo da estrada, pela quantidade ou por um KML pronto */
+let MV=null;
+function montaModal(){
+  const s=cur(),L=VOO.linhas(s.mods.voo),c=contaV(s),op=(k,t)=>`<button data-a="vmt" data-v="${k}" aria-pressed="${MV.t===k}">${t}</button>`;
+  modal(`${mdh('Montar voos')}<div class="seg" style="margin-bottom:14px">${op('est','Estrada')}${op('faz','Fazenda ou área')}${op('kml','KML pronto')}</div>
+  ${MV.t==='est'?L.length?`<div class="f2"><label class="f">Voo para cada lado da base (km)<input class="in num" id="vf" inputmode="decimal" value="${esc(MV.f)}"></label><label class="f">Sobreposição entre as bases (m)<input class="in num" id="vsob" inputmode="numeric" value="${esc(MV.s)}"></label></div>
+    <label class="f">Voos por base<select class="in" id="vnb">${[[2,'2: um para cada lado'],[4,'4: dois para cada lado']].map(([k,t])=>`<option value="${k}" ${+MV.nb===k?'selected':''}>${t}</option>`).join('')}</select></label><p id="vprev" style="font-weight:700;margin:0"></p>`:'<p class="mu">Falta o eixo da estrada. Feche aqui e importe o KML em “Área ou eixo do voo”.</p>'
+  :MV.t==='faz'?`<label class="f">Quantos voos vão ser necessários?<input class="in num" id="vq" inputmode="numeric" value="${esc(MV.q)}"></label><p class="sm mu" style="margin:0">A equipe recebe Voo 1, Voo 2, Voo 3… para marcar.</p>`
+  :`<p class="mu">Cada linha ou polígono do arquivo vira um voo, com o nome que tem no Google Earth. Se estiverem em pastas chamadas “Base 1”, “Base 2”, eles ficam separados por base.</p><label class="b bp">${ic('up',16)} Escolher KML<input type="file" accept=".kml,.kmz" data-imp="vvo" hidden></label>`}
+  ${c.n?`<p class="sm" style="margin:12px 0 0;color:var(--er);font-weight:700">Troca os ${c.n} voos de agora${c.ok?`, inclusive ${c.ok===1?'1 já concluído':`${c.ok} já concluídos`}`:''}.</p>`:''}
+  <div class="mdf"><button class="b" data-a="close">Cancelar</button>${MV.t==='faz'||MV.t==='est'&&L.length?`<button class="b bp" data-a="vmok">Montar</button>`:''}</div>`);prevV()}
+function leMV(){['vf:f','vsob:s','vnb:nb','vq:q'].forEach(x=>{const [i,k]=x.split(':'),e=$('#'+i);if(e)MV[k]=e.value})}
+function calcV(){const f=numero(MV.f),s=numero(MV.s)/1000;if(!(f>=.1&&f<=20)||!(s>=0&&s<f))return null;const L=VOO.dividir(VOO.linhas(cur().mods.voo),f,s,+MV.nb||2);return L.length&&L.length<=600?L:null}
+function prevV(){const e=$('#vprev');if(!e)return;const L=calcV();e.textContent=L?`Vai dar ${new Set(L.map(f=>f.b)).size} ${new Set(L.map(f=>f.b)).size===1?'base':'bases'} e ${L.length} ${L.length===1?'voo':'voos'} em ${nf(kmTrecho(VOO.linhas(cur().mods.voo)),1)} km.`:'Confira os valores: o voo vai de 0,1 a 20 km e a sobreposição precisa ser menor que ele.'}
+function poeVs(L){vooDe(cur()).vs=L;closeM();R();vaiVM();toast(`${L.length} ${L.length===1?'voo montado':'voos montados'}`)}
+function voosKml(A){const L=A.linhas.filter(l=>l.length>1);if(!L.length)return toast('Este KML não tem linhas nem polígonos.');if(L.length>300)return toast(`O arquivo tem ${L.length} linhas. Aqui cabem até 300 voos, uma linha por voo.`);
+  const N={};poeVs(L.map(l=>{const b=/base/i.test(l.pasta||'')?l.pasta.slice(0,30):'';N[b]=(N[b]||0)+1;return{i:VOO.novoId(),b,n:(l.nome||`Voo ${N[b]}`).slice(0,30),g:simplifica([l])[0]}}))}
+const acheV=i=>VOO.voos(cur()?.mods.voo).find(f=>f.i===i);
+function vooModal(i){
+  const s=cur(),f=acheV(i);if(!f)return;const x=sitVs(s,f),re=x.st==='re';
+  modal(`${mdh(esc(VOO.nomeV(f)),[f.t&&`Trecho ${f.t} do eixo`,f.g&&`${nf(kmTrecho([f.g]),1)} km`].filter(Boolean).join(' · '))}
+  <p style="font-weight:700;margin:0 0 14px;color:var(--${x.st==='ok'?'ok':re?'er':'ink'})">${x.st==='ok'?`${f.r?'Refeito':'Concluído'} por ${esc(x.quem)}, ${dmy(x.fim)} às ${hm(x.fim)}`:re?`Para refazer, pedido em ${dmy(f.re)} às ${hm(f.re)}`:'A fazer'}</p>
+  <label class="f">${re?'Nota que a equipe está vendo':'Precisa refazer? Escreva o motivo para a equipe'}<textarea class="in" id="vnt" rows="3" maxlength="300" placeholder="Ex.: fotos tremidas no fim do trecho">${re?esc(f.nt||''):''}</textarea></label>
+  <div class="mdf"><button class="b bd" data-a="vtirav" data-v="${esc(i)}">Tirar voo</button>${re?`<button class="b" data-a="vdesre" data-v="${esc(i)}">Cancelar pedido</button>`:''}<button class="b bp" data-a="vre" data-v="${esc(i)}">${re?'Salvar nota':'Marcar para refazer'}</button></div>`)}
 function tVoo(s){
   const v=s.mods.voo||{},a=v.aut||{},A=VOO.areas(v),L=VOO.linhas(v),V=s.mar.filter(m=>m.v).sort(porNome),tit=(t,d)=>`<h3 style="margin:0 0 2px">${t}</h3><p class="sm mu" style="margin:0 0 10px">${d}</p>`;
   return `<p class="mu" style="margin:0 0 12px">Tudo aqui é opcional. O que você colocar aparece no celular da equipe e abre sem sinal.</p>
@@ -819,13 +856,14 @@ function tVoo(s){
     <div class="card">${tit('Autorização de voo','PDF ou foto. A equipe abre em tela cheia, com o QR Code que houver nela.')}
       ${a.p?.length?`<div class="aut">${a.p.map((u,i)=>`<button data-a="vaut" data-v="${i}" aria-label="Ver a página ${i+1} da autorização"><img src="${u}" alt=""></button>`).join('')}</div>`:a.gd?'<p class="sm mu" style="margin:0">A autorização está na pasta 04-Voo com Drone, no Drive.</p>':''}
       <div class="vb" style="margin:${a.p||a.gd?'12px':'0'} 0 0"><label class="b bs" ${ANX?'style="opacity:.5;pointer-events:none"':''}>${ic('up',16)} ${ANX?'Lendo o arquivo…':a.p?'Trocar':'Anexar PDF ou foto'}<input type="file" accept="application/pdf,image/*" multiple data-aut hidden></label>${a.p?'<button class="b bs bd" data-a="vautx">Tirar</button>':''}</div></div>
+    ${cVoos(s,tit)}
     <div class="card">${tit('Pontos de controle','Posição aproximada, só para a equipe se guiar e não esquecer nenhum.')}
       ${V.length?`<div class="pcs">${V.map(m=>`<span class="pc ${m.st==='ok'?'ok':''}" ${m.st==='ok'?`title="Concluído por ${esc(opBy(m.op)?.nome||'')}, ${dmy(m.tf)} ${hm(m.tf)}"`:''}>${m.st==='ok'?ic('check',14):''}<b>${esc(m.n)}</b>${m.nm?`<span class="mu">${esc(m.nm)}</span>`:''}<button data-a="vtira" data-v="${esc(m.n)}" aria-label="Tirar ${esc(m.n)}">✕</button></span>`).join('')}</div>`:''}
       <div class="vb" style="margin:${V.length?'12px':'0'} 0 0"><label class="b bs">${ic('up',16)} Importar KML<input type="file" accept=".kml,.kmz,.csv,.txt" data-imp="vpt" hidden></label>${V.length>1?'<button class="b bs bd" data-a="vptx">Tirar todos</button>':''}</div></div>
     <div class="card">${tit('Recado para a equipe','Ex.: contato de quem libera a entrada, cuidados no local.')}<textarea class="in" data-vo="desc" maxlength="1500" rows="4" aria-label="Recado para a equipe">${esc(v.desc)}</textarea></div>
-  </div><div class="card" style="align-self:start">${tit('Área ou eixo do voo',[A.length&&`${A.length>1?`${A.length} áreas, `:'Área de '}${nf(VOO.ha(A),1)} ha`,L.length&&`${A.length?'eixo':'Eixo'} de ${nf(kmTrecho(L),1)} km`].filter(Boolean).join(' · ')||'Polígono da fazenda ou linha da estrada, como sai do Google Earth.')}
+  </div><div class="grid" style="align-content:start"><div class="card">${tit('Área ou eixo do voo',[A.length&&`${A.length>1?`${A.length} áreas, `:'Área de '}${nf(VOO.ha(A),1)} ha`,L.length&&`${A.length?'eixo':'Eixo'} de ${nf(kmTrecho(L),1)} km`].filter(Boolean).join(' · ')||'Polígono da fazenda ou linha da estrada, como sai do Google Earth.')}
     <div class="vb" style="margin:0"><label class="b bs">${ic('up',16)} ${A.length||L.length?'Trocar KML':'Importar KML'}<input type="file" accept=".kml,.kmz" data-imp="voo" hidden></label>${A.length||L.length?'<button class="b bs bd" data-a="vlimpa">Tirar</button>':''}</div>
-    ${A.length||L.length||V.some(m=>m.E!=null)?'<div id="vmap" style="margin-top:12px"></div>':''}</div></div>`}
+    ${A.length||L.length||V.some(m=>m.E!=null)||VOO.voos(v).some(f=>f.g)?'<div id="vmap" style="margin-top:12px"></div>':''}</div></div></div>`}
 /* mapa da aba Drone: também vive fora do redesenho da página */
 let VM=null;
 function fimVM(){if(!VM)return;const x=VM;VM=null;x.api?.fim();x.el.remove()}
@@ -840,7 +878,7 @@ function mapaVoo(){
 function poeVM(){
   const s=cur();if(!VM?.api||!s)return;const v=s.mods.voo;
   const P=s.mar.map(m=>({m,g:geo(s,m)})).filter(x=>x.g).map(({m,g})=>({...g,k:'mar',n:m.n,i:m.v?(m.st==='ok'?'alv-ok':VOO.ALV):m.g?'tri-ap':'tri-impl',o:m.v?4:2}));
-  const dd={pontos:P,trecho:[...(s.mods.tra||[]),...VOO.linhas(v)],voo:VOO.areas(v).map(g=>({c:'area',g}))},k=JSON.stringify(dd);
+  const dd={pontos:[...baseP(s),...P],trecho:[...(s.mods.tra||[]),...VOO.linhas(v)],voo:[...VOO.areas(v).map(g=>({c:'area',g})),...desV(s)]},k=JSON.stringify(dd);
   if(VM.kd!==k){VM.kd=k;VM.api.dados(dd)}}
 function vaiVM(ja){const s=cur();if(!VM?.api||!s)return;const c=VOO.caixa(s.mods.voo,s.mar.filter(m=>m.v).map(m=>geo(s,m)).filter(Boolean));if(c)VM.api.m.fitBounds([[c[0],c[1]],[c[2],c[3]]],{padding:{top:40,bottom:50,left:40,right:80},maxZoom:16.5,duration:ja?0:700})}
 /* KML: polígonos viram áreas; linhas viram o eixo */
@@ -849,7 +887,7 @@ function areaDe(A){
   const P=F.length?simplifica(F).filter(l=>l.length>3).map(l=>l.slice(0,-1)):[];
   if(!P.length&&!E.length)return toast('Este KML não tem polígono nem linha. Desenhe a área ou o eixo no Google Earth e salve de novo.');
   const v=vooDe(s);['area','mais','tra','eixo','larg'].forEach(k=>delete v[k]);if(P.length)v.area=P[0];if(P.length>1)v.mais=P.slice(1);if(E.length)v.tra=simplifica(E);
-  R();vaiVM();toast(P.length&&E.length?'Área e eixo importados':P.length>1?`${P.length} áreas importadas`:P.length?'Área importada':'Eixo importado')}
+  R();vaiVM();toast(P.length&&E.length?'Área e eixo importados':P.length>1?`${P.length} áreas importadas`:P.length?'Área importada':A.pts.length?`Eixo importado. O arquivo também tem ${A.pts.length} ${A.pts.length===1?'ponto':'pontos'}: importe em Pontos de controle`:'Eixo importado')}
 function ptsDe(A){
   const s=cur();let P=A.pts;if(!P.length)return toast('O arquivo não tem pontos.');if(P.length>300)return toast(`O arquivo tem ${P.length} pontos. Aqui cabem até 300 pontos de controle.`);
   if(A.kml)daNome(P,'PC-',s.mar.map(m=>m.n));if(A.kml&&!temCoord(s))s.fuso=fusoDe(P);P=(A.kml?proj(P,s.fuso||21):P).filter(naFaixa);if(!P.length)return toast(`Os pontos estão longe do fuso ${s.fuso||21}. Confira o fuso em Editar.`);
@@ -956,7 +994,7 @@ function parseKml(x){
   const pts=[],linhas=[],T=(e,n)=>[...e.getElementsByTagNameNS('*',n)],co=e=>(T(e,'coordinates')[0]?.textContent||'').trim().split(/\s+/).map(c=>c.split(',').map(parseFloat)).filter(c=>Math.abs(c[0])<=180&&Math.abs(c[1])<=90);
   T(d,'Placemark').forEach(p=>{const nome=([...p.children].find(e=>e.localName==='name')?.textContent||'').replace(/\s+/g,' ').trim().slice(0,40),G=T(p,'Point');
     G.forEach(g=>{const c=co(g)[0];if(c)pts.push({n:nome,lo:c[0],la:c[1],z:c[2]||0,loc:false})});
-    [...T(p,'LineString'),...T(p,'LinearRing')].forEach(g=>{const c=co(g);if(c.length>1)linhas.push(c.map(q=>[q[0],q[1]]))})});
+    [...T(p,'LineString'),...T(p,'LinearRing')].forEach(g=>{const c=co(g);if(c.length>1)linhas.push(Object.assign(c.map(q=>[q[0],q[1]]),{nome,pasta:p.parentNode.localName==='Folder'?([...p.parentNode.children].find(e=>e.localName==='name')?.textContent||'').replace(/\s+/g,' ').trim():''}))})});
   return{pts,linhas};
 }
 async function leArquivo(f){
@@ -1071,6 +1109,16 @@ const A={
   vz:v=>{const m=VM?.api?.m;if(!m)return;if(v==='0')vaiVM();else m.easeTo({zoom:m.getZoom()+ +v,duration:250})},
   vtira:n=>{const s=cur();s.mar=s.mar.filter(m=>!(m.n===n&&m.v));R();toast(`${n} saiu da lista`)},
   vptx:()=>ask('Tirar todos os pontos de controle?','Saem daqui e do celular da equipe.','Tirar',()=>{const s=cur();s.mar=s.mar.filter(m=>!m.v);R()},true),
+  vmonta:()=>{MV={t:VOO.linhas(cur().mods.voo).length?'est':'faz',f:'2',s:'150',nb:2,q:''};montaModal()},
+  vmt:t=>{leMV();MV.t=t;montaModal()},
+  vmok:()=>{leMV();if(MV.t==='est'){const L=calcV();return L?poeVs(L):toast('Confira os valores')}const q=parseInt(MV.q,10);if(!(q>0&&q<=300))return toast('Diga a quantidade de voos, de 1 a 300');poeVs(Array.from({length:q},(_,i)=>({i:VOO.novoId(),b:'',n:`Voo ${i+1}`})))},
+  vmais:b=>{const v=vooDe(cur()),L=v.vs,G=L.filter(f=>(f.b||'')===b);L.splice(L.indexOf(G[G.length-1])+1,0,{i:VOO.novoId(),b,n:`Voo ${Math.max(0,...G.map(f=>parseInt(f.n.replace(/\D+/g,''),10)||0))+1}`});R()},
+  vlimpav:()=>ask('Tirar todos os voos?','Saem daqui e do celular da equipe, com o que já foi marcado.','Tirar',()=>{delete vooDe(cur()).vs;R()},true),
+  vver:i=>vooModal(i),
+  vtirav:i=>{const f=acheV(i);if(!f)return;ask(`Tirar ${esc(VOO.nomeV(f))}?`,'Sai daqui e do celular da equipe.','Tirar',()=>{const v=vooDe(cur()),k=f.o&&v.vs.find(x=>x!==f&&x.b===f.b);if(k)k.o=f.o;v.vs=v.vs.filter(x=>x!==f);if(!v.vs.length)delete v.vs;R()},true)},
+  vre:i=>{const s=cur(),f=acheV(i),nt=$('#vnt').value.trim();if(!f)return;if(!nt){toast('Escreva o motivo para a equipe');return $('#vnt').focus()}
+    if(sitVs(s,f).st!=='re'){f.r=(f.r||0)+1;f.re=Date.now();state.feed.unshift(ev(Date.now(),null,s.id,`Refazer ${VOO.nomeV(f)}: ${nt}`,'drone'))}f.nt=nt;closeM();R();toast(`${VOO.nomeV(f)} vai aparecer para a equipe refazer`)},
+  vdesre:i=>{const f=acheV(i);if(!f)return;f.r--;if(!f.r){delete f.r;delete f.nt;delete f.re}closeM();R();toast('Pedido cancelado')},
   vaut:i=>{const p=cur().mods.voo.aut.p;modal(`${mdh('Autorização do voo',`Página ${+i+1} de ${p.length}`)}<img src="${p[i]}" alt="Autorização, página ${+i+1}" style="display:block;width:100%;border-radius:12px;background:#fff">`,true)},
   vautx:()=>ask('Tirar a autorização?','Ela sai também do celular da equipe.','Tirar',()=>{delete vooDe(cur()).aut;R()},true),
   docn:()=>{(state.cfg.docs||(state.cfg.docs=[])).push({n:'',v:''});R();const L=document.querySelectorAll('[data-dn]');L[L.length-2]?.focus()},
@@ -1128,6 +1176,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='q'){state.q=t.value;const s=state.q.trim().toLowerCase(),L=state.svcs.filter(x=>(state.fil==='all'||x.st===state.fil)&&(!s||(x.nome+x.pasta+x.cli+x.mun).toLowerCase().includes(s)));$('#svl').innerHTML=svTable(L)}
   if(t.id==='sn'&&$('#spv')&&!$('#spv').dataset.fixed)$('#spv').innerHTML=folderPrev(t.value);
   if(t.id==='mq'||t.id==='mx')mqPrev();
+  if(t.id==='vf'||t.id==='vsob'||t.id==='vnb'){leMV();prevV()}
   if(t.id==='craiz'){state.cfg.raiz=t.value;saveDepois()}
   if(t.id==='ctol'){const v=parseInt(t.value,10);if(v>0)state.cfg.tol=v;saveDepois()}
   if(t.id==='ctmp'){const v=parseInt(t.value,10);if(v>0)state.cfg.tempo=v;saveDepois()}
@@ -1138,7 +1187,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.aut!=
 
   const f=t.files[0],para=t.dataset.imp;let A;try{A=await leArquivo(f)}catch(e){console.error(e);t.value='';return toast(e.message==='grande'?'Arquivo grande demais (máximo 30 MB).':'Não consegui ler este arquivo. Salve de novo como KML no Google Earth e tente outra vez.')}
   t.value='';let P=A.pts;const T=A.linhas,s=para==='new'?null:cur();
-  if(para==='voo')return areaDe(A);if(para==='vpt')return ptsDe(A);
+  if(para==='voo')return areaDe(A);if(para==='vpt')return ptsDe(A);if(para==='vvo')return voosKml(A);
   if(!P.length&&!T.length)return toast(A.kml?'Este KML não tem pontos nem linhas.':'Não encontrei coordenadas. Use uma linha por ponto: nome;E;N;cota');
   if(P.length>5000)return toast(`O arquivo tem ${P.length} pontos. Separe em arquivos de até 5000.`);
   if(!P.length&&para!=='mar')return toast('Este KML só tem linhas. Para mostrar o trecho no mapa, importe na aba Marcos.');
