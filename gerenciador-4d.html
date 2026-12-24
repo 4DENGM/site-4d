@@ -234,7 +234,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vistoria.js?v=5"></script>
 <script src="app/mapa.js?v=5"></script>
-<script src="assets/voo.js?v=1"></script>
+<script src="assets/voo.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -641,7 +641,7 @@ function alerts(){
   state.ops.forEach(o=>{if(o.st==='ativo'&&o.last&&Date.now()-o.last>H)A.push(['wifi','p-wa',`${o.nome} sem sinal ${rel(o.last)}`,'Os dados ficam no celular e chegam quando o sinal voltar.']);
     if(o.st==='pend')A.push(['key','p-wa',`${o.nome} ainda não ativou o celular`,'O código vale 48 horas. Se perdeu, gere outro.',`eq|equipe`])});
   (state.cfg.docs||[]).forEach(d=>{if(!d.v||!d.n)return;const f=Math.round((VOO.dia(d.v)-VOO.dia(VOO.iso(new Date())))/864e5);if(f<=30)A.push(['drone',f<0?'p-er':'p-wa',`${d.n} ${f<0?'venceu':f?`vence em ${f} dia${f>1?'s':''}`:'vence hoje'}`,`Validade ${VOO.dm(d.v)}.`,'cf|conta'])});
-  state.svcs.forEach(s=>{const vo=temVoo(s)&&s.st!=='con'?s.mods.voo:null,pz=vo&&vo.aut?.sit!=='ok'&&VOO.prazo(vo);if(pz&&pz.faltam<=5&&pz.faltam>=-pz.n)A.push(['drone',pz.faltam<0&&vo.aut?.sit!=='pedida'?'p-er':'p-wa',`${s.nome}: ${vo.aut?.sit==='pedida'?'a autorização do voo ainda não chegou':pz.faltam<0?'o prazo para pedir a autorização do voo passou':`peça a autorização do voo até ${VOO.dm(pz.ate)}`}`,`Voo em ${VOO.dm(vo.dia)}.`,`voo|${s.id}`]);
+  state.svcs.forEach(s=>{const vo=temVoo(s)&&s.st!=='con'?s.mods.voo:null,pz=vo&&vo.aut?.sit!=='ok'&&VOO.prazo(vo);if(pz&&pz.faltam<=5&&pz.faltam>=-pz.n)A.push(['drone',pz.faltam<0&&vo.aut?.sit!=='pedida'?'p-er':'p-wa',`${s.nome}: ${vo.aut?.sit==='pedida'?'a autorização do voo ainda não chegou':pz.faltam<0?'o prazo para pedir a autorização do voo passou':`peça a autorização do voo até ${VOO.dm(pz.ate)}`}`,`Voo em ${VOO.datas(vo)}.`,`voo|${s.id}`]);
     s.mar.forEach(m=>{if(m.st==='fim')A.push(['bell','p-er',`${s.nome}: ${m.n} terminou o tempo`,'Aguardando a conferência da altura da antena.'])
     else if(m.st==='ok'&&m.dif>state.cfg.tol&&s.st==='and')A.push(['warn','p-er',`${s.nome}: ${m.n} com ${m.dif} mm de diferença na altura`,m.mot?`Motivo informado: ${m.mot}`:'Confira o início e o fim com o operador.',`svc|${s.id}`])});
     if(s.st==='pla'&&s.ini-Date.now()<7*24*H)A.push(['clip','p-bl',`${s.nome} começa ${dmy(s.ini)}`,s.ops.length?'Equipe definida.':'Nenhum operador liberado ainda.',`svc|${s.id}`]);
@@ -813,14 +813,15 @@ function tArq(s){
 }
 
 /* ---------- drone: plano, espaço aéreo, clima, autorização, base e pontos ---------- */
-const novoVoo=t=>({desc:'',dia:t?VOO.iso(new Date(t)):'',h0:'08:00',h1:'16:00',alt:100,lon:80,lat:70,cam:'m3e',aut:{sit:'pedir'}});
+const novoVoo=t=>({desc:'',dia:t?VOO.iso(new Date(t)):'',h0:'08:00',h1:'16:00',alt:100,lon:80,lat:70,cam:'outro',camx:VOO.drone(VOO.nomeD([...state.svcs].filter(temVoo).sort((a,b)=>(b.criado||0)-(a.criado||0))[0]?.mods.voo||{cam:'outro'})),aut:{sit:'pedir'}});
 let ESP=null,ESPe='',ANX=false;const CLI={};
 /* dados do DECEA: uma cópia com data, guardada junto do site */
 function leEsp(){if(ESP||ESPe==='indo')return;ESPe='indo';fetch('assets/espaco-aereo.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{ESP=d;ESPe=''}).catch(e=>{console.warn('espaço aéreo',e.message);ESPe='erro'}).finally(()=>{if(state.pg==='servico'&&state.tab==='voo'&&cur())vooPoe()})}
 /* o resultado vai junto do plano para o celular da equipe, que não precisa baixar o mapa inteiro do DECEA */
-function vejaEsp(s){const v=s.mods.voo;if(!v.area){delete v.esp;return}if(!ESP)return;const k=[v.alt,v.area.length,v.area[0],v.area[v.area.length>>1],ESP.emenda].join();if(v.esp?.k!==k)v.esp={...VOO.confere(ESP,v.area,v.alt),k}}
+const kEsp=(v,z)=>[v.alt,v.area.length,v.area[0],v.area[v.area.length>>1],ESP.emenda,z??''].join();
+function vejaEsp(s){const v=s.mods.voo;if(!v.area){delete v.esp;return}if(!ESP)return;const z=CLI[s.id]?.P?.z;if(z==null&&v.esp?.z!=null&&v.esp.k===kEsp(v,v.esp.z))return;const k=kEsp(v,z);if(v.esp?.k!==k)v.esp={...VOO.confere(ESP,v.area,v.alt,z),k,...(z!=null?{z}:{})}}
 function vejaClima(s){const v=s.mods.voo;if(!v.area||!v.dia)return;const [lo,la]=VOO.meio(v.area),k=la.toFixed(2)+lo.toFixed(2),c=CLI[s.id];if(c&&c.k===k&&(c.indo||Date.now()-c.t<18e5))return;
-  CLI[s.id]={k,t:Date.now(),indo:1};VOO.previsao(la,lo).then(P=>{CLI[s.id]={k,t:Date.now(),P}}).catch(e=>{console.warn('clima',e.message);CLI[s.id]={k,t:Date.now(),erro:1}}).finally(()=>{const x=$('#vcli');if(x&&state.svc===s.id&&temVoo(s))x.innerHTML=cClima(s)})}
+  CLI[s.id]={k,t:Date.now(),indo:1};VOO.previsao(la,lo).then(P=>{CLI[s.id]={k,t:Date.now(),P}}).catch(e=>{console.warn('clima',e.message);CLI[s.id]={k,t:Date.now(),erro:1}}).finally(()=>{if($('#vcli')&&state.svc===s.id&&temVoo(s)){const a=v.esp?.k;vooPoe();if(v.esp?.k!==a)saveDepois()}})}
 const ICS={ok:'check',in:'warn',wa:'warn',er:'warn',at:'warn'};
 const sitB=(n,t)=>`<div class="sit ${n}">${ic(ICS[n]||'timer',20)}<span>${t}</span></div>`;
 function cEsp(s){const v=s.mods.voo,e=v.esp,h='<h3>Situação do local</h3>';if(!v.area)return h+'<p class="mu sm" style="margin:0">Defina a área no mapa para conferir aeródromos, helipontos e áreas restritas.</p>';
@@ -830,26 +831,27 @@ function cEsp(s){const v=s.mods.voo,e=v.esp,h='<h3>Situação do local</h3>';if(
   <p class="sm ${velho?'erro':'mu'}" style="margin:10px 0 0">Dados do DECEA de ${VOO.dm(e.em)}.${velho?' Estão antigos: confira tudo no SARPAS.':''} ${VOO.AVISO}</p>`}
 function cClima(s){const v=s.mods.voo,h='<h3>Clima no dia do voo</h3>',c=CLI[s.id];if(!v.dia||!v.area)return h+`<p class="mu sm" style="margin:0">Escolha ${!v.area?'a área':''}${!v.area&&!v.dia?' e ':''}${!v.dia?'a data':''} para ver a previsão.</p>`;
   if(!c||c.indo)return h+'<p class="mu sm" style="margin:0">Buscando a previsão…</p>';if(c.erro)return h+'<p class="mu sm" style="margin:0">A previsão não respondeu agora. Ela aparece quando a internet voltar.</p>';
-  const r=VOO.clima(c.P,v),hr=t=>new Date(t).getHours()+'h';
-  return `${h}${sitB(r.n||'',r.tit)}${r.H.length?`${r.jan?`<p style="margin:6px 0 0"><b>${r.jan}</b></p>`:''}<p class="sm mu" style="margin:4px 0 0">Vento até ${r.vmax} km/h · chuva ${VOO.nf(r.chuva,1)} mm · ${r.te[0]} a ${r.te[1]} °C · ${r.nu}% de nuvens</p>
-  <div class="hs">${r.H.map(x=>`<span class="${VOO.boa(x)?'':'n'}"><b>${x.pas>1?`${hr(x.h)}–${hr(x.h+x.pas*36e5)}`:hr(x.h)}</b>${x.v} km/h ${x.di}<br>${VOO.nf(x.ch,1)} mm</span>`).join('')}</div>`:''}
+  const hr=t=>new Date(t).getHours()+'h',hj=VOO.iso(new Date()),D=VOO.dias(v),um=d=>{const r=VOO.clima(c.P,{...v,dia:d,dia2:''});return `${D.length>1?`<h4 class="num" style="margin:14px 0 6px">${VOO.dm(d)}</h4>`:''}${sitB(r.n||'',r.tit)}${r.H.length?`${r.jan?`<p style="margin:6px 0 0"><b>${r.jan}</b></p>`:''}<p class="sm mu" style="margin:4px 0 0">Vento até ${r.vmax} km/h · chuva ${VOO.nf(r.chuva,1)} mm · ${r.te[0]} a ${r.te[1]} °C · ${r.nu}% de nuvens</p>
+  <div class="hs">${r.H.map(x=>`<span class="${VOO.boa(x)?'':'n'}"><b>${x.pas>1?`${hr(x.h)}–${hr(x.h+x.pas*36e5)}`:hr(x.h)}</b>${x.v} km/h ${x.di}<br>${VOO.nf(x.ch,1)} mm</span>`).join('')}</div>`:''}`},F=D.filter(d=>d>=hj);
+  return `${h}${(F.length?F:D.slice(-1)).slice(0,10).map(um).join('')}
   <p class="sm mu" style="margin:0">Vento medido a 10 m do chão: na altura do voo costuma ser mais forte. Previsão: <a class="lk" href="https://www.met.no/" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0), lida às ${hm(c.P.t)}.</p>`}
-function cRes(s){const v=s.mods.voo,c=VOO.conta(v);if(!c)return '<p class="erro" style="margin:0">Preencha a altura e os dados da câmera.</p>';
-  return `<div class="vr"><span><b class="num">${VOO.nf(c.gsd*100,1)} cm</b>pixel no chão</span>${c.fotos?`<span><b class="num">${VOO.nf(c.ha,1)} ha</b>área</span><span><b class="num">${VOO.nf(c.fotos)}</b>fotos</span><span><b class="num">${VOO.tempo(c.min)}</b>de voo</span><span><b class="num">${c.bat}</b>${c.bat===1?'bateria':'baterias'}</span>`:''}</div>${c.fotos?'<p class="sm mu" style="margin:8px 0 0">Estimativa em terreno plano. Leve baterias de reserva.</p>':''}`}
-function cPrazo(s){const v=s.mods.voo,p=VOO.prazo(v),a=v.aut||{};if(a.sit==='ok'){const vc=a.ate&&v.dia&&a.ate<v.dia;return vc?'<p class="erro" style="margin:0 0 10px">A autorização vence antes do dia do voo.</p>':''}
-  if(!p)return '<p class="sm mu">Com a data do voo, aparece aqui até quando pedir.</p>';if(p.faltam<-p.n)return '<p class="sm mu">A data do voo já passou.</p>';if(a.sit==='pedida')return '<p class="sm mu">Quando a resposta chegar, anexe aqui. Ela vai para o celular da equipe.</p>';
+function cRes(s){const v=s.mods.voo,c=VOO.conta(v);if(!c.gsd)return `${c.ha?`<div class="vr"><span><b class="num">${VOO.nf(c.ha,1)} ha</b>área</span></div>`:''}<p class="sm mu" style="margin:8px 0 0">${v.camx?.n?'Não conheço a câmera deste drone. O plano segue normal, só sem a conta de pixel, fotos e tempo.':'Escreva o drone para ver pixel no chão, fotos e tempo de voo.'}</p>`;
+  return `<div class="vr"><span><b class="num">${VOO.nf(c.gsd*100,1)} cm</b>pixel no chão</span>${c.fotos?`<span><b class="num">${VOO.nf(c.ha,1)} ha</b>área</span><span><b class="num">${VOO.nf(c.fotos)}</b>fotos</span><span><b class="num">${VOO.tempo(c.min)}</b>de voo</span><span><b class="num">${c.bat}</b>${c.bat===1?'bateria':'baterias'}</span>`:''}</div>${c.fotos?`<p class="sm mu" style="margin:8px 0 0">Estimativa em terreno plano${v.camx?.c?`, com a ${esc(v.camx.c)}`:''}. Leve baterias de reserva.</p>`:''}`}
+function cPrazo(s){const v=s.mods.voo,p=VOO.prazo(v),a=v.aut||{};if(a.sit==='ok'){const vc=a.ate&&v.dia&&a.ate<VOO.fimV(v);return vc?'<p class="erro" style="margin:0 0 10px">A autorização vence antes do último dia do voo.</p>':''}
+  if(!p)return '<p class="sm mu">Com a data do voo, aparece aqui até quando pedir.</p>';if(VOO.fimV(v)<VOO.iso(new Date()))return '<p class="sm mu">A data do voo já passou.</p>';if(a.sit==='pedida')return '<p class="sm mu">Quando a resposta chegar, anexe aqui. Ela vai para o celular da equipe.</p>';
   return p.faltam<0?`<p class="erro" style="margin:0 0 10px">O prazo de ${p.n} dias corridos já passou. Pedindo hoje, o voo pode ser a partir de ${VOO.dm(p.cedo)}.</p>`:`<p style="margin:0 0 10px"><b>Peça até ${VOO.dm(p.ate)}</b> <span class="mu sm">· ${p.n} dias corridos antes do voo</span></p>`}
 function vooPoe(){const s=cur();if(!s||!temVoo(s))return;vejaEsp(s);vejaClima(s);[['vesp',cEsp],['vcli',cClima],['vres',cRes],['vprz',cPrazo]].forEach(([i,f])=>{const e=$('#'+i);if(e)e.innerHTML=f(s)});poeVM()}
 /* um campo do plano mudou: atualiza só o que depende dele, sem tirar o cursor do lugar */
-function vooMuda(t){const s=cur();if(!s?.mods.voo)return;const v=s.mods.voo,{vo,va,vx}=t.dataset,x=t.value.trim();
-  if(vx){v.camx={...v.camx,[vx]:vx==='n'?x:VOO.num(x,0)}}else if(va){v.aut={...v.aut,[va]:x};if(va==='sit')return R()}
+function vooMuda(t){const s=cur();if(!s?.mods.voo)return;const v=s.mods.voo,{vo,va}=t.dataset,x=t.value.trim();
+  if(va){v.aut={...v.aut,[va]:x};if(va==='sit')return R()}
   else if(vo==='alt'){v.alt=Math.max(5,Math.min(3000,Math.round(VOO.num(x,100))));t.value=v.alt}else if(vo==='lon'||vo==='lat'){v[vo]=Math.max(10,Math.min(95,Math.round(VOO.num(x,75))));t.value=v[vo]}
   else if(vo==='larg'){v.larg=Math.max(10,Math.min(2000,Math.round(VOO.num(x,100))));t.value=v.larg;if(v.eixo)v.area=VOO.faixa(v.eixo,v.larg)}
-  else{v[vo]=x;if(vo==='cam')return R()}
+  else if(vo==='dr'){v.cam='outro';v.camx=VOO.drone(x)}
+  else v[vo]=x;
   vooPoe();saveDepois()}
 function tVoo(s){
   const v=s.mods.voo,a=v.aut||(v.aut={sit:'pedir'}),c=(k,t,tp='text',ex='')=>`<label class="f">${t}<input class="in num" type="${tp}" data-vo="${k}" value="${esc(v[k]??'')}" ${ex}></label>`,V=s.mar.filter(m=>m.v),des=VM?.svc===s.id&&VM.des,tem=s.mar.some(m=>!m.v&&naFaixa(m))||s.pts.some(naFaixa);
-  leEsp();vejaEsp(s);vejaClima(s);const vencidos=(state.cfg.docs||[]).filter(d=>d.v&&d.n&&v.dia&&d.v<v.dia);
+  leEsp();vejaEsp(s);vejaClima(s);const vencidos=(state.cfg.docs||[]).filter(d=>d.v&&d.n&&v.dia&&d.v<VOO.fimV(v));
   return `${vencidos.length?`<div class="ban">${ic('warn',24)}<div class="tx"><b>${vencidos.map(d=>esc(d.n)).join(', ')} ${vencidos.length>1?'vencem':'vence'} antes do voo</b><br><span class="sm mu">Atualize a validade em Conta e licença.</span></div></div>`:''}
   <div class="grid g2"><div class="grid" style="align-content:start">
     <div class="card"><h3>Área do voo</h3><div class="vb">${des?`<b style="flex:1;min-width:180px">${des.length?`${des.length} ${des.length===1?'canto marcado':'cantos marcados'}`:'Toque no mapa em cada canto da área'}</b><button class="b bs" data-a="vdes" data-v="u" ${des.length?'':'disabled'}>Desfazer</button><button class="b bs" data-a="vdes" data-v="x">Cancelar</button><button class="b bs bp" data-a="vdes" data-v="ok" ${des.length>2?'':'disabled'}>Concluir</button>`
@@ -860,9 +862,8 @@ function tVoo(s){
     <div class="card" id="vcli">${cClima(s)}</div>
   </div><div class="grid" style="align-content:start">
     <div class="card"><h3>Plano de voo</h3><label class="f">Descrição do serviço<textarea class="in" data-vo="desc" maxlength="1500" placeholder="O que levantar, produto a entregar, cuidados no local, contato de quem libera a entrada">${esc(v.desc)}</textarea></label>
-      <div class="row3">${c('dia','Dia do voo','date')}${c('h0','Das','time')}${c('h1','Até','time')}</div>
-      <label class="f">Drone<select class="in" data-vo="cam">${Object.entries(VOO.CAMS).map(([k,x])=>`<option value="${k}" ${v.cam===k?'selected':''}>${x.n}</option>`).join('')}</select></label>
-      ${v.cam==='outro'?`<div class="row3">${[['n','Modelo'],['sw','Largura do sensor (mm)'],['f','Distância focal (mm)'],['iw','Largura da foto (px)'],['ih','Altura da foto (px)'],['tu','Minutos por bateria']].map(([k,t])=>`<label class="f">${t}<input class="in num" data-vx="${k}" value="${esc(String(v.camx?.[k]??'').replace('.',','))}"></label>`).join('')}</div>`:''}
+      <div class="row2">${c('dia','Dia do voo','date')}${c('dia2','Último dia (se for mais de um)','date')}</div><div class="row2">${c('h0','Das','time')}${c('h1','Até','time')}</div>
+      <label class="f">Drone<input class="in" data-vo="dr" maxlength="60" placeholder="Ex.: Matrice 300" value="${esc(VOO.nomeD(v))}"></label>
       <div class="row3">${c('alt','Altura (m)','text','inputmode="numeric"')}${c('lon','Sobreposição frontal (%)','text','inputmode="numeric"')}${c('lat','Lateral (%)','text','inputmode="numeric"')}</div><div id="vres">${cRes(s)}</div></div>
     <div class="card"><h3>Autorização</h3><div id="vprz">${cPrazo(s)}</div><button class="b bw ${a.sit==='pedir'?'bp':''}" data-a="vpedido" style="margin-bottom:12px" ${v.area?'':'disabled'}>${ic('doc',18)} ${v.area?'Dados para pedir no SARPAS':'Defina a área para pedir no SARPAS'}</button>
       <div class="row3"><label class="f">Situação<select class="in" data-va="sit">${Object.entries(VOO.AUT).map(([k,t])=>`<option value="${k}" ${(a.sit||'pedir')===k?'selected':''}>${t}</option>`).join('')}</select></label><label class="f">Número<input class="in num" data-va="num" value="${esc(a.num)}" maxlength="40"></label><label class="f">Válida até<input class="in" type="date" data-va="ate" value="${esc(a.ate)}"></label></div>
