@@ -72,10 +72,10 @@ window.CATALOGO=[
 ];
 window.STATUS_APP={teste:'Em teste',venda:'Disponível',projeto:'Em projeto'};
 
-/* Logo de cada aplicativo: [cor de fundo, desenho em 48 × 48] */
+/* Logo de cada aplicativo: imagem pronta ou [cor de fundo, desenho em 48 × 48] */
 window.LOGO_APP={
- agrimensor:['#e0641a','<path class="f" d="M24 42S11.500 29.500 11.500 19.500a12.500 12.500 0 0 1 25 0C36.500 29.500 24 42 24 42Z"/><path class="v" stroke="none" d="M24 11.500l7.600 13H16.400Z"/><circle class="f" cx="24" cy="20.600" r="1.900"/>'],
- gerenciador:['#1d4668','<rect x="7" y="10" width="34" height="28" rx="4"/><path d="M7 17.500h34M17 17.500V38"/><path class="o" d="M22 32l5-6 4 3.500 5.500-7"/><path d="M11 23h2M11 28h2M11 33h2"/>'],
+ agrimensor:'assets/app-agrimensor.png',
+ gerenciador:'assets/app-gerenciador.png',
  'planilha-marcos':['#1c6b46','<rect x="8" y="9" width="32" height="30" rx="3"/><path d="M8 17h32M8 24.500h13M8 32h13M21 17v22"/><path class="of" d="M30.500 21l6.500 11.500H24Z"/><path d="M30.500 32.500V36"/>'],
  memorial:['#6b3f78','<path d="M12 6h17l8 8v28H12Z"/><path d="M29 6v8h8"/><path class="o" d="M18 21l8-2 5 5-3 7-9 0Z"/><path d="M18 36.500h13"/>'],
  ppp:['#3b3f8c','<rect x="20" y="8" width="8" height="8" rx="1.500" transform="rotate(45 24 12)"/><path d="M17.500 5.500l-6 6 4 4 M32 20l-4-4 6-6 4 4Z" /><path class="o" d="M18 25a8.500 8.500 0 0 0 12 0M14 29.500a14.500 14.500 0 0 0 20 0"/><path class="f" d="M24 34l5 8.500H19Z"/>'],
@@ -84,4 +84,4 @@ window.LOGO_APP={
  altitude:['#0f6d78','<path d="M6 21c6-9 11-9 17-3s12 6 19-4"/><path class="o" d="M6 37c8-4 14 2 20 0s10-4 16-1" stroke-dasharray="4 4"/><path d="M24 23v10M20.500 29.500L24 33l3.500-3.500M20.500 26.500L24 23l3.500 3.500"/>'],
  gnss:['#8a6410','<path class="f" d="M13 21c0-5 4.500-8 11-8s11 3 11 8Z"/><path d="M12 24.500h24M24 25v17M24 31l-7 11M24 31l7 11"/><path class="o" d="M15.500 9a12 12 0 0 1 17 0"/>'],
  civil3d:['#9a3324','<path d="M7 38h34M7 38V10"/><path class="o" d="M7 32c7 0 8-14 16-14s8 9 18 4"/><path d="M15 34v4M23 34v4M31 34v4M39 34v4"/><path d="M12 14h12" stroke-dasharray="4 3.500"/>']};
-window.logoApp=id=>{const l=window.LOGO_APP[id];return l?`<span class="ic" style="--c:${l[0]}" aria-hidden="true"><svg viewBox="0 0 48 48">${l[1]}</svg></span>`:''};
+window.logoApp=id=>{const l=window.LOGO_APP[id];if(typeof l==='string')return`<span class="ic" style="--c:#0c0d0f" aria-hidden="true"><img src="${l}" width="256" height="256" alt=""></span>`;return l?`<span class="ic" style="--c:${l[0]}" aria-hidden="true"><svg viewBox="0 0 48 48">${l[1]}</svg></span>`:''};
