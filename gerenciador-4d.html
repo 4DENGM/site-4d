@@ -350,9 +350,14 @@ const drv=id=>`https://drive.google.com/drive/folders/${encodeURIComponent(id)}`
 const noDrive=s=>state.nuvem&&state.nuvem.estado!=='desligada'?state.nuvem.pastas?.[s.id]:null;
 const bDrive=(s,cls='')=>{const p=noDrive(s);return p?`<a class="b ${cls}" href="${drv(p[0])}" target="_blank" rel="noopener" title="Conta ${esc(state.nuvem.conta)}">${ic('ext',18)} Abrir pasta no Drive</a>`:''};
 
+const semDrive=()=>!ligado()&&(modal(`${mdh('Conecte o Google Drive primeiro')}<p class="mu">As fotos e os dados do campo ficam guardados no Drive da sua empresa. Conecte a conta uma vez e depois libere os serviços para a equipe.</p><div class="mdf"><button class="b" data-a="close">Agora não</button><button class="b bp" data-a="irnuvem">Conectar</button></div>`),true);
+
 /* ---------- fotos ---------- */
 const URLS={};
-async function foto(s,op,f){const p=`${state.lic.id}/${s.id}/${op}/${f.id}.jpg`;const {data,error}=await db.storage.from('fotos').download(p);if(error)throw error;return data}
+/* o lugar das fotos é o Drive da empresa; no servidor elas só passam */
+async function foto(s,op,f){const p=`${state.lic.id}/${s.id}/${op}/${f.id}.jpg`;
+  if(noDrive(s)){const {data:{session}}=await db.auth.getSession(),r=await fetch(SB+'/functions/v1/nuvem',{method:'POST',headers:{apikey:PUB,Authorization:`Bearer ${session?.access_token||PUB}`,'Content-Type':'application/json'},body:JSON.stringify({acao:'foto',servico:s.id,operador:op,foto:f.id})});if(r.ok)return r.blob()}
+  const {data,error}=await db.storage.from('fotos').download(p);if(error)throw error;return data} // ainda a caminho do Drive
 const nomeMar=(m,k)=>`${m.n}_${k}.jpg`,nomeIt=(x,i)=>`${x.id}_${i+1}_${fts(x.fs[i].t)}.jpg`;
 
 /* ---------- vistoria: planilha Excel com as fichas de toda a equipe ---------- */
@@ -744,7 +749,7 @@ function parsePts(txt){
 function vNuvem(){
   const N=state.nuvem,liga=N&&N.estado!=='desligada',ruim=liga&&N.estado==='reconectar';
   const G='<span style="flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--s2);font-weight:800;font-size:22px;color:#4285f4">G</span>';
-  const how=`<div class="card"><h3>Como funciona</h3>${[['lock','A senha fica só com você','A autorização é feita na tela oficial do Google. O sistema só acessa os arquivos que ele mesmo criar, e os celulares da equipe não veem a conta.'],['up','O envio é automático','Fotos e dados saem do celular, passam pelo servidor da 4D e vão para o Drive em poucos minutos.'],['fold','Pastas sempre na mesma ordem',`${esc(ROOT())} › Ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.`],['doc','Os arquivos se atualizam','As planilhas são reescritas quando chegam dados novos. Faça suas anotações em uma cópia.']].map(([i,t,d])=>`<div class="li"><span class="pill p-or" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>`;
+  const how=`<div class="card"><h3>Como funciona</h3>${[['lock','A senha fica só com você','A autorização é feita na tela oficial do Google. O sistema só acessa os arquivos que ele mesmo criar, e os celulares da equipe não veem a conta.'],['up','O envio é automático','Fotos e dados saem do celular, passam pelo servidor e vão para o Drive da empresa. A foto só sai do servidor depois de conferida no Drive.'],['fold','Pastas sempre na mesma ordem',`${esc(ROOT())} › Ano › 01-Serviço › 01-Operador › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação.`],['cloud','O Drive é o arquivo oficial','Depois do envio, as fotos ficam só no Drive da empresa. Não apague as pastas: o que sair da lixeira do Google não volta.'],['doc','Os arquivos se atualizam','As planilhas são reescritas quando chegam dados novos. Faça suas anotações em uma cópia.']].map(([i,t,d])=>`<div class="li"><span class="pill p-or" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>`;
   const card=state.ligando?`<div class="card" style="display:flex;gap:14px;align-items:center">${G}<div><b style="font-size:17px">Conectando…</b><br><span class="sm mu">Leva alguns segundos.</span></div></div>`
     :!liga?`<div class="card"><div style="display:flex;gap:14px;align-items:center">${G}<div><b style="font-size:17px">Google Drive</b><br><span class="sm mu">${N===undefined?'Não foi possível conferir a conexão agora.':'Ainda não conectado. Use a conta Google da empresa, que pode ser diferente do seu login.'}</span></div></div><button class="b bp bw" style="margin-top:14px" data-a="conn">${ic('cloud',18)} Conectar Google Drive</button></div>`
     :`<div class="card"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${G}<div style="flex:1;min-width:180px"><b style="font-size:17px">Google Drive</b><br><span class="sm mu" style="overflow-wrap:anywhere">${esc(N.conta)}</span></div><span class="pill ${ruim?'p-er':'p-ok'}">${ruim?'Parado':'Conectado'}</span></div>
@@ -790,7 +795,8 @@ const A={
   tab:v=>{state.tab=v;R()},
   fil:v=>{state.fil=v;R()},
   alert:v=>{const [k,id]=v.split('|');if(k==='svc')A.svc(id);else A.go(id)},
-  sst:v=>{const s=cur();s.st=v;state.feed.unshift(ev(Date.now(),null,s.id,v==='and'?'Serviço liberado para a equipe':v==='con'?'Serviço concluído pelo escritório':'Serviço reaberto','clip'));R();toast(v==='and'?`${s.nome} liberado para a equipe`:v==='con'?`${s.nome} concluído`:`${s.nome} reaberto`)},
+  irnuvem:()=>{closeM();A.go('nuvem')},
+  sst:v=>{if(v==='and'&&semDrive())return;const s=cur();s.st=v;state.feed.unshift(ev(Date.now(),null,s.id,v==='and'?'Serviço liberado para a equipe':v==='con'?'Serviço concluído pelo escritório':'Serviço reaberto','clip'));R();toast(v==='and'?`${s.nome} liberado para a equipe`:v==='con'?`${s.nome} concluído`:`${s.nome} reaberto`)},
   tog:v=>{const s=cur(),i=s.ops.indexOf(v),o=opBy(v);if(i<0){s.ops.push(v);onum(s,v)}else s.ops.splice(i,1);R();toast(i<0?`${s.nome} liberado para ${o.nome} · pasta ${oFold(s,o)}`:`${s.nome} retirado de ${o.nome}`)},
   addmar:()=>{const s=cur();let n=s.mar.length+1;while(s.mar.some(m=>m.n===`M-${pad(n)}`))n++;s.mar.push(marco(`M-${pad(n)}`));s.mods.mar=s.mar.length;R();toast(`M-${pad(n)} adicionado`)},
   photo:async v=>{const [op,id,n]=v.split('|'),s=cur();modal(`${mdh(esc(n),esc(cpath(s,opBy(op))))}<div id="fv" class="card empty" style="min-height:240px;display:grid;place-items:center">Abrindo a foto…</div>`,true);
@@ -806,10 +812,10 @@ const A={
     const ano=new Date().getFullYear(),num=nextNum(ano),pasta=`${pad(num)}-${safeN(nome)}`;
     const q=$('#mm').checked?Math.max(0,Math.min(200,parseInt($('#mq').value,10)||0)):0,x=$('#mx').value||'M-',ops=[...document.querySelectorAll('[data-sop]:checked')].map(i=>i.value);
     const si=$('#si').value?new Date($('#si').value+'T08:00').getTime():Date.now(),sz=$('#sz').value?new Date($('#sz').value+'T18:00').getTime():Date.now()+15*24*H;
-    const id=crypto.randomUUID();
-    const s={id,nome,ano,num,pasta,onum:Object.fromEntries(ops.map((o,i)=>[o,i+1])),apoio:[],cli:$('#sc').value.trim(),mun:$('#sm').value.trim(),tipo:$('#st').value,fuso:+$('#sf').value,st:$('#sl').checked?'and':'pla',mods:{pts:$('#mp').checked&&impPts?impPts.length:0,mar:q,lev:$('#ml').checked?$('#mc').value:null,fotos:$('#mf').checked},ops,ini:si,prazo:sz,criado:Date.now(),items:[],reg:[],
+    const id=crypto.randomUUID(),quer=$('#sl').checked;
+    const s={id,nome,ano,num,pasta,onum:Object.fromEntries(ops.map((o,i)=>[o,i+1])),apoio:[],cli:$('#sc').value.trim(),mun:$('#sm').value.trim(),tipo:$('#st').value,fuso:+$('#sf').value,st:$('#sl').checked&&ligado()?'and':'pla',mods:{pts:$('#mp').checked&&impPts?impPts.length:0,mar:q,lev:$('#ml').checked?$('#mc').value:null,fotos:$('#mf').checked},ops,ini:si,prazo:sz,criado:Date.now(),items:[],reg:[],
       pts:$('#mp').checked&&impPts?impPts:[],mar:Array.from({length:q},(_,k)=>marco(`${x}${pad(k+1)}`))};
-    state.svcs.unshift(s);state.feed.unshift(ev(Date.now(),null,id,`Serviço criado · pasta ${ano} › ${pasta}`,'fold'));closeM();state.pg='servico';state.svc=id;state.tab='resumo';R();toast(`${pasta} criado${s.st==='and'?' e liberado para a equipe':' como planejado'}`)},
+    state.svcs.unshift(s);state.feed.unshift(ev(Date.now(),null,id,`Serviço criado · pasta ${ano} › ${pasta}`,'fold'));closeM();state.pg='servico';state.svc=id;state.tab='resumo';R();if(quer&&s.st==='pla')semDrive();else toast(`${pasta} criado${s.st==='and'?' e liberado para a equipe':' como planejado'}`)},
   updsvc:()=>{const s=cur(),nome=$('#sn').value.trim();if(!nome){toast('Digite o nome do serviço');return}
     Object.assign(s,{nome,cli:$('#sc').value.trim(),mun:$('#sm').value.trim(),tipo:$('#st').value,fuso:+$('#sf').value,ops:[...document.querySelectorAll('[data-sop]:checked')].map(i=>i.value)});s.ops.forEach(id=>onum(s,id));
     s.mods.lev=$('#ml').checked?$('#mc').value:null;s.mods.fotos=$('#mf').checked;
@@ -844,7 +850,7 @@ const A={
   offok:v=>{const o=opBy(v);Object.assign(o,{st:'off',act:'Desativado pelo gestor'});state.svcs.forEach(s=>{s.ops=s.ops.filter(x=>x!==v)});state.feed.unshift(ev(Date.now(),null,null,`Acesso de ${o.nome} desativado`,'lock'));R();toast(`Acesso de ${o.nome} desativado`)},
   reop:v=>{const o=opBy(v);if(state.ops.filter(x=>x.st!=='off').length>=state.lic.max){toast('Licença sem vagas.');return}o.st='pend';o.act='Aguardando ativação do celular';R();gera(o)},
   conn:async(v,el)=>{el.disabled=true;await grava();try{location.href=(await nuvem({acao:'conectar'})).link}catch(e){console.error(e);el.disabled=false;toast('Não foi possível abrir o Google. Confira a internet e tente de novo.')}},
-  desliga:()=>ask('Desconectar o Google Drive?','O envio para, mas nada é apagado do Drive nem daqui. Dá para conectar de novo quando quiser.','Desconectar',async()=>{try{await nuvem({acao:'desconectar'});toast('Google Drive desconectado')}catch(e){console.error(e);toast('Não foi possível desconectar. Tente de novo.')}await leNuvem();R()},true),
+  desliga:()=>ask('Desconectar o Google Drive?','O envio para, e as fotos que já estão no Drive deixam de abrir aqui até você conectar de novo. Nada é apagado do Drive. Use sempre a mesma conta: em outra, as fotos antigas continuam só na conta antiga.','Desconectar',async()=>{try{await nuvem({acao:'desconectar'});toast('Google Drive desconectado')}catch(e){console.error(e);toast('Não foi possível desconectar. Tente de novo.')}await leNuvem();R()},true),
   logout:async()=>{await grava();if(mudou().length&&!confirm('Há mudanças que não foram salvas. Sair mesmo assim?'))return;await db.auth.signOut({scope:'local'});limpa();vai('login')},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;if(el.tagName==='A')return;const f=A[el.dataset.a];if(!f)return;e.preventDefault();f(el.dataset.v,el)});
