@@ -17,7 +17,7 @@ function html(a){
  const faz=`<ul class="pontos">${a.faz.map(f=>`<li><b>${esc(f[0])}</b>${esc(f[1])}</li>`).join('')}</ul>`;
  const img=a.fones?`<div class="fones">${a.fones.map(f=>`<div class="fone"><img src="${f[0]}" width="488" height="1000" alt="${esc(f[1])}"></div>`).join('')}</div>`:'';
  const tela=a.tela?`<div class="note"><img src="${a.tela[0]}" width="1280" height="805" alt="${esc(a.tela[1])}"></div>`:'';
- return topo+`<div class="acoes"><a class="btn or" href="${u}">${esc(a.botao)}</a>${pedir}</div><p class="fino">${esc(a.nota)}</p>`+tela+(img?`<div class="comfone">${faz}${img}</div>`:faz);
+ return topo+`<div class="acoes"><a class="btn or" href="${u}">${esc(a.botao)}</a>${a.livre?'':pedir}</div><p class="fino">${esc(a.nota)}</p>`+tela+(img?`<div class="comfone">${faz}${img}</div>`:faz);
 }
 function mostra(id,foco){
  const a=C.find(x=>x.id===id),b=a&&lista.querySelector(`[data-id="${id}"]`);

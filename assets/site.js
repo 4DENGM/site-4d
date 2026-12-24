@@ -20,7 +20,7 @@ const MENU=[
  ['contato.html','Contato']];
 
 /* ---------- 3. ENDEREÇOS DOS APLICATIVOS ---------- */
-const APPS={campo:'https://4dengm.github.io/4d-agrimensor-app/',gerenciador:'gerenciador-4d.html'};
+const APPS={campo:'https://4dengm.github.io/4d-agrimensor-app/',gerenciador:'gerenciador-4d.html',planilha:'planilha-marcos.html'};
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const WA=SITE.whatsapp;
