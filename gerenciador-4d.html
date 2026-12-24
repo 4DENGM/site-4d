@@ -191,7 +191,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="md" hidden></div>
 <div id="falha" role="alert" hidden><span>A mudança ainda não foi salva.</span><button class="b bs" data-a="tenta">Tentar de novo</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="assets/vistoria.js?v=3"></script>
+<script src="assets/vistoria.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -317,7 +317,7 @@ const mexendo=()=>!$('#md').hidden||/INPUT|SELECT|TEXTAREA/.test(document.active
 /* a cada 20 s, com a página à vista, busca o que mudou no campo */
 async function busca(){
   if(document.hidden||state.r!=='main'||buscando)return;buscando=true;const lic=state.lic;
-  try{const {data,error}=await db.from('operadores').select('*');if(error)throw error;let mud=await leCampo();if(state.pg==='nuvem'||state.pg==='painel'||state.pg==='servico'&&cur()&&!noDrive(cur()))mud=await leNuvem()||mud;
+  try{const {data,error}=await db.from('operadores').select('*');if(error)throw error;let mud=await leCampo();if(state.pg==='nuvem'||state.pg==='painel'||state.pg==='servico'&&cur()&&!noDrive(cur())?.[1])mud=await leNuvem()||mud;
     if(state.lic!==lic||state.r!=='main')return;
     for(const o of data){const n=doOp(o),i=state.ops.findIndex(x=>x.id===o.id),k='operadores:'+o.id;
       if(i>=0){if(gravado.get(k)!==JSON.stringify(LINHAS.operadores()[i])||JSON.stringify(state.ops[i])===JSON.stringify(n))continue;state.ops[i]=n}else state.ops.push(n);
@@ -388,15 +388,8 @@ async function baixaVis(){
   if(montando)return;montando=true;const s=cur(),b=$('#bv'),diz=t=>{if(b?.isConnected)b.lastChild.textContent=t};
   try{const r=await planVis(s,null,(a,t)=>diz(` Foto ${a} de ${t}`));baixaArq(r.blob,r.nome);toast(r.faltou?`Planilha baixada. ${r.faltou} ${r.faltou===1?'foto ainda não chegou':'fotos ainda não chegaram'} do celular.`:'Planilha baixada')}
   catch(e){console.error(e);toast('Não foi possível montar a planilha. Confira a internet e tente de novo.')}finally{montando=false;diz(' Baixar planilha (Excel)')}}
-/* a planilha vai para a pasta do serviço no Drive; a que já estiver lá é substituída */
-function salvaVis(){const p=noDrive(cur());if(p?.[1])return ask('Atualizar a planilha no Drive?','Já existe uma planilha deste serviço no Drive. Ela será trocada por uma nova, com o que veio do campo até agora. Se você corrigiu algo nela, baixe uma cópia antes.','Atualizar',enviaVis);enviaVis()}
-async function enviaVis(){
-  if(montando)return;montando=true;const s=cur(),b=$('#bd'),diz=t=>{if(b?.isConnected)b.lastChild.textContent=t};
-  try{const r=await planVis(s,null,(a,t)=>diz(` Foto ${a} de ${t}`));diz(' Enviando…');
-    const {data:{session}}=await db.auth.getSession(),q=await fetch(`${SB}/functions/v1/nuvem?acao=planilha&servico=${s.id}&nome=${r.nome.startsWith('Cadastro')?'cadastro':'vistoria'}`,{method:'POST',headers:{apikey:PUB,Authorization:`Bearer ${session?.access_token||PUB}`,'Content-Type':r.blob.type||'application/octet-stream'},body:r.blob}),d=await q.json().catch(()=>({}));
-    if(!q.ok)throw Object.assign(new Error(d.erro||q.status),{erro:d.erro});
-    toast(r.faltou?`Planilha salva no Drive. ${r.faltou} ${r.faltou===1?'foto ainda não chegou':'fotos ainda não chegaram'} do celular.`:'Planilha salva na pasta do serviço, no Drive');montando=false;await leNuvem();R()}
-  catch(e){console.error(e);toast(e.erro==='pasta'?'A pasta deste serviço não está mais no Drive. Ela volta no próximo envio do campo.':NERR[e.erro]||'Não foi possível salvar no Drive. Tente de novo.')}finally{montando=false;diz(noDrive(s)?.[1]?' Atualizar no Drive':' Salvar no Drive')}}
+/* a planilha do Drive é montada pelo servidor, sozinha; aqui só abre */
+const planDrive=s=>{if(!ligado()||!noDrive(s))return'';const id=noDrive(s)[1];return id?`<a class="b" href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">${ic('ext',18)} Abrir no Drive</a>`:''};
 
 /* ---------- ZIP sem compressão (fotos já são comprimidas) ---------- */
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xEDB88320:n>>>1;return n>>>0});
@@ -663,7 +656,7 @@ function tMarcos(s){
 function tLev(s){
   if(!s.items.length)return `<div class="card empty">Nenhum item levantado ainda. Eles aparecem aqui quando a equipe registrar no app.</div>`;
   const nv=visDe(s).length;
-  return `${nv?`<div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Planilha com ${nv} ${nv===1?'ficha':'fichas'}</h3><span class="sm mu">Uma ficha por página, a lista para ajustar e as fotos dos problemas. Corrija na aba Lista: as fichas mudam sozinhas.</span></div><button class="b bp" id="bv" data-a="vist">${ic('doc',18)}<span> Baixar planilha (Excel)</span></button>${ligado()&&noDrive(s)?`<button class="b" id="bd" data-a="visd">${ic('up',18)}<span> ${noDrive(s)[1]?'Atualizar no Drive':'Salvar no Drive'}</span></button>`:''}</div>`:''}<div class="tw"><table><thead><tr><th>Item</th><th>Tipo</th><th>Estado</th><th>Operador</th><th>E / N</th><th>Cota cel.</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op);return `<tr><td><b class="num">${esc(x.id)}</b><br><span class="sm mu">${dmy(x.t)} ${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td>${VIS?.e(x)?((g,t)=>`<span class="pill ${{Bom:'p-ok',Regular:'p-wa',Ruim:'p-er',Parcial:'p-bl'}[g]||''}">${esc(g)}</span>${t!==g?`<br><span class="sm mu">${esc(t.slice(g.length+2))}</span>`:''}`)(VIS.geral({...x,tipo:x.tip}),VIS.resumo({...x,tipo:x.tip,fotos:x.fs})):!x.est?'—':x.est==='Bom'?'<span class="pill p-ok">Bom</span>':`<span class="pill p-wa">${esc(x.est)}</span>`}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${x.E==null?'sem coordenada':`${nf(x.E,1)}<br>${nf(x.N,1)}<br><span class="mu">±${esc(x.acc)} m</span>`}</td><td class="num">${x.z==null?'—':nf(x.z,1)}</td><td class="num sm">${x.fs.map((f,i)=>bFoto(x.op,f,nomeIt(x,i),VIS?.e(x)?esc(VIS.nomeFoto({...x,tipo:x.tip,fotos:x.fs},f)):`Foto ${i+1}`)).join('<br>')||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}</tbody></table></div>
+  return `${nv?`<div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Planilha com ${nv} ${nv===1?'ficha':'fichas'}</h3><span class="sm mu">Uma ficha por página, a lista para ajustar e as fotos dos problemas. Corrija na aba Lista: as fichas mudam sozinhas.${ligado()?' Ela vai sozinha para a pasta do serviço no Drive, alguns minutos depois do último registro. Se você corrigir a do Drive, a sua fica como está e a próxima chega em outro arquivo.':''}</span></div><button class="b bp" id="bv" data-a="vist">${ic('doc',18)}<span> Baixar planilha (Excel)</span></button>${planDrive(s)}</div>`:''}<div class="tw"><table><thead><tr><th>Item</th><th>Tipo</th><th>Estado</th><th>Operador</th><th>E / N</th><th>Cota cel.</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op);return `<tr><td><b class="num">${esc(x.id)}</b><br><span class="sm mu">${dmy(x.t)} ${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td>${VIS?.e(x)?((g,t)=>`<span class="pill ${{Bom:'p-ok',Regular:'p-wa',Ruim:'p-er',Parcial:'p-bl'}[g]||''}">${esc(g)}</span>${t!==g?`<br><span class="sm mu">${esc(t.slice(g.length+2))}</span>`:''}`)(VIS.geral({...x,tipo:x.tip}),VIS.resumo({...x,tipo:x.tip,fotos:x.fs})):!x.est?'—':x.est==='Bom'?'<span class="pill p-ok">Bom</span>':`<span class="pill p-wa">${esc(x.est)}</span>`}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${x.E==null?'sem coordenada':`${nf(x.E,1)}<br>${nf(x.N,1)}<br><span class="mu">±${esc(x.acc)} m</span>`}</td><td class="num">${x.z==null?'—':nf(x.z,1)}</td><td class="num sm">${x.fs.map((f,i)=>bFoto(x.op,f,nomeIt(x,i),VIS?.e(x)?esc(VIS.nomeFoto({...x,tipo:x.tip,fotos:x.fs},f)):`Foto ${i+1}`)).join('<br>')||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}</tbody></table></div>
   <p class="sm mu" style="margin-top:8px">A cota do celular serve para localizar o item. A cota de projeto vem do ponto medido com o GNSS.</p>`;
 }
 function tPts(s){
@@ -682,10 +675,10 @@ function tArq(s){
   <div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Tudo o que veio do campo</h3><span class="sm mu num">${esc(s.pasta)}.zip com a planilha de fichas (Excel), uma pasta por operador e as fotos. Os arquivos .csv são só dados, para importar em outro programa.</span></div><button class="b bp" id="bz" data-a="tudo">${ic('fold',18)}<span> Baixar tudo (ZIP)</span></button>${bDrive(s)}</div>
   <div class="grid g2">
   ${ops.map(o=>{const mm=marDe(s,o),mf=fotosMar(mm).map(x=>x[0]),bi=s.items.filter(x=>x.op===o.id),bf=bi.flatMap(x=>x.fs.map((f,i)=>nomeIt(x,i)));
-    const hasImp=mm.length>0,hasLev=bi.length>0,hasLoc=s.reg.some(c=>c.t==='loc'&&c.d.loc&&c.op===o.id);
+    const hasImp=mm.length>0,hasLev=bi.some(x=>!VIS?.ficha(x)),hasVis=visDe(s,o.id).length>0,hasLoc=s.reg.some(c=>c.t==='loc'&&c.d.loc&&c.op===o.id);
     return `<div class="card tree"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">${avatar(o,'sm')}<b class="num">${esc(oFold(s,o))}</b><span class="sm mu" style="margin-left:auto">${o.last?rel(o.last):''}</span></div>
     ${fold(sub[0],mf.length+(hasImp?1:0))}<div class="tsub">${more(mf,4)}${hasImp?file('implantacao.csv',`imp|${o.id}`):''}</div>
-    ${fold(sub[1],bf.length+(hasLev?1:0))}<div class="tsub">${more(bf,3)}${hasLev?file('levantamento.csv',`lev|${o.id}`):''}</div>
+    ${fold(sub[1],bf.length+(hasLev?1:0)+(hasVis?1:0))}<div class="tsub">${hasVis?file('Planilha com as fichas.xlsx'):''}${more(bf,3)}${hasLev?file('levantamento.csv',`lev|${o.id}`):''}</div>
     ${fold(sub[2],env.length+(hasLoc?1:0))}<div class="tsub">${env.map(f=>file(f.n,f.a?`${f.a}|`:'','escritório')).join('')}${hasLoc&&s.mods.pts?file('pontos_locados.csv',`loc|${o.id}`):''}</div></div>`}).join('')||`<div class="card empty">Nenhum operador liberado ainda.</div>`}</div>
   <p class="sm mu" style="margin-top:10px">Padrão das pastas: ${esc(ROOT())} › ano › nº-serviço › nº-operador › ${sub.map(esc).join(' · ')}. As três pastas existem sempre, mesmo vazias.</p>`;
 }
@@ -823,7 +816,7 @@ const A={
   photo:async v=>{const [op,id,n]=v.split('|'),s=cur();modal(`${mdh(esc(n),esc(cpath(s,opBy(op))))}<div id="fv" class="card empty" style="min-height:240px;display:grid;place-items:center">Abrindo a foto…</div>`,true);
     try{const u=URLS[id]||(URLS[id]=URL.createObjectURL(await foto(s,op,{id}))),x=$('#fv');if(x)x.outerHTML=`<img src="${u}" alt="${esc(n)}" style="display:block;width:100%;border-radius:14px"><div class="mdf"><a class="b bp" href="${u}" download="${esc(n)}">Baixar foto</a></div>`}
     catch(e){console.error(e);const x=$('#fv');if(x)x.textContent='Não foi possível abrir a foto. Tente de novo.'}},
-  tudo:()=>baixaTudo(),vist:()=>baixaVis(),visd:()=>salvaVis(),
+  tudo:()=>baixaTudo(),vist:()=>baixaVis(),
   csv:v=>{const a=arquivo(v);modal(`${mdh(`${esc(a.n)}${a.o?` · ${esc(a.o.nome)}`:''}`,esc(a.onde))}<pre class="pre">${esc(a.txt)}</pre><p class="sm mu" style="margin:0">${/kml$/.test(a.n)?'Abre no Google Earth, no Google Maps e na maioria das coletoras. Coordenadas em graus (SIRGAS 2000).':'Separador “;” e vírgula decimal: abre direto no Excel.'}</p><div class="mdf"><button class="b" data-a="close">Fechar</button><button class="b bp" data-a="baixa" data-v="${esc(v)}">Baixar</button></div>`,true)},
   baixa:v=>{const a=arquivo(v);baixaArq(new Blob([(/csv$/.test(a.n)?'\ufeff':'')+a.txt],{type:/kml$/.test(a.n)?'application/vnd.google-earth.kml+xml':'text/csv;charset=utf-8'}),a.n)},
   newsvc:()=>{pastaTouched=false;svcForm()},
