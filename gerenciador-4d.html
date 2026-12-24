@@ -745,7 +745,7 @@ function svTable(L){
 }
 function vServico(){
   const s=cur();if(!s){state.pg='servicos';return vServicos()}
-  const T=[['resumo','Resumo'],['equipe','Equipe liberada'],['marcos',`Marcos (${s.mar.filter(m=>!m.v).length})`],...(temVoo(s)?[['voo','Drone']]:[]),...(s.mods.lev?[['lev',falta(s)?'Levantamento':`Levantamento (${s.items.length})`]]:[]),...(s.mods.pts?[['pts',`Pontos (${s.pts.length})`]]:[]),['arq','Arquivos']];
+  const T=[['resumo','Resumo'],['equipe','Equipe liberada'],['marcos',`Marcos (${s.mar.filter(m=>!m.v).length})`],['voo','Drone'],...(s.mods.lev?[['lev',falta(s)?'Levantamento':`Levantamento (${s.items.length})`]]:[]),...(s.mods.pts?[['pts',`Pontos (${s.pts.length})`]]:[]),['arq','Arquivos']];
   if(!T.some(t=>t[0]===state.tab))state.tab='resumo';
   return `<button class="lk" data-a="go" data-v="servicos" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:10px">${ic('back',16)} Serviços</button>
   <div class="ph"><div><h1>${esc(s.nome)}</h1><p class="mu" style="margin:0">${[s.tipo,s.mun,s.cli&&`cliente ${s.cli}`].filter(Boolean).map(esc).join(' · ')} · pasta <b class="num">${s.ano} › ${esc(s.pasta)}</b></p></div>
@@ -850,6 +850,7 @@ function vooMuda(t){const s=cur();if(!s?.mods.voo)return;const v=s.mods.voo,{vo,
   else v[vo]=x;
   vooPoe();saveDepois()}
 function tVoo(s){
+  if(!temVoo(s))return `<div class="card" style="max-width:640px"><h3>Voo com drone</h3><p style="margin:0 0 6px"><b>Este serviço ainda não tem voo com drone.</b></p><p class="mu" style="margin:0 0 14px">Ao ativar, você monta aqui a área, o plano, o clima, a autorização, a base e os pontos. Tudo vai para o celular da equipe.</p><button class="b bp" data-a="vliga">${ic('drone',18)} Ativar voo com drone</button></div>`;
   const v=s.mods.voo,a=v.aut||(v.aut={sit:'pedir'}),c=(k,t,tp='text',ex='')=>`<label class="f">${t}<input class="in num" type="${tp}" data-vo="${k}" value="${esc(v[k]??'')}" ${ex}></label>`,V=s.mar.filter(m=>m.v),des=VM?.svc===s.id&&VM.des,tem=s.mar.some(m=>!m.v&&naFaixa(m))||s.pts.some(naFaixa);
   leEsp();vejaEsp(s);vejaClima(s);const vencidos=(state.cfg.docs||[]).filter(d=>d.v&&d.n&&v.dia&&d.v<VOO.fimV(v));
   return `${vencidos.length?`<div class="ban">${ic('warn',24)}<div class="tx"><b>${vencidos.map(d=>esc(d.n)).join(', ')} ${vencidos.length>1?'vencem':'vence'} antes do voo</b><br><span class="sm mu">Atualize a validade em Conta e licença.</span></div></div>`:''}
@@ -1133,6 +1134,7 @@ const A={
   baixa:v=>{const a=arquivo(v);baixaArq(new Blob([(/csv$/.test(a.n)?'\ufeff':'')+a.txt],{type:/kml$/.test(a.n)?'application/vnd.google-earth.kml+xml':'text/csv;charset=utf-8'}),a.n)},
   vdes:v=>{if(!VM)return;if(!VM.api)return toast('Espere o mapa abrir.');const s=cur(),d=VM.des;if(v==='i'){VM.des=[];return R()}if(v==='u')d.pop();else{VM.des=null;if(v==='ok'&&d.length>2)return poeArea(s,d)}R()},
   vcont:()=>{const s=cur(),P=[...s.mar.filter(m=>!m.v),...s.pts].map(p=>geo(s,p)).filter(Boolean).map(g=>[g.lo,g.la]);poeArea(s,VOO.contorno(P,50));toast('Área com 50 m de folga em volta dos marcos e pontos')},
+  vliga:()=>{const s=cur();if(!s||temVoo(s))return;if(s.mods.voo)delete s.mods.voo.off;else s.mods.voo=novoVoo(s.ini);R();toast('Voo com drone ativado')},
   vtra:()=>{const s=cur(),T=s.mods.tra;poeArea(s,null,[...T].sort((a,b)=>kmTrecho([b])-kmTrecho([a]))[0]);toast('Faixa ao longo do trecho. Ajuste a largura.')},
   vlimpa:()=>ask('Limpar a área do voo?','O desenho sai daqui e do celular da equipe. Os pontos continuam.','Limpar',()=>{const v=cur().mods.voo;delete v.area;delete v.eixo;delete v.esp;R()},true),
   vz:v=>{const m=VM?.api?.m;if(!m)return;if(v==='0')vaiVM();else m.easeTo({zoom:m.getZoom()+ +v,duration:250})},
