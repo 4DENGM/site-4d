@@ -280,7 +280,7 @@ const HX=new URLSearchParams(location.hash.slice(1)),convite=HX.get('convite');l
 const db=window.supabase?.createClient(SB,PUB,{auth:{storageKey:'ger4d-login'}});
 const LINHAS={
   operadores:()=>state.ops.map(({id,nome,st,tel,mail,cor})=>({id,nome,st,doc:{tel,mail,cor}})),
-  servicos:()=>state.svcs.map(({id,ano,num,nome,st,items,reg,mar,pts,...doc})=>({id,ano,num,nome,st,doc:{...doc,mar:mar.map(({n,E,N})=>({n,E,N})),pts:pts.map(({n,E,N,z})=>({n,E,N,z}))}})),
+  servicos:()=>state.svcs.map(({id,ano,num,nome,st,items,reg,mar,pts,...doc})=>({id,ano,num,nome,st,doc:{...doc,mar:mar.map(({n,E,N,g,z})=>g?{n,E,N,z:z??null,g:1}:{n,E,N}),pts:pts.map(({n,E,N,z})=>({n,E,N,z}))}})),
   painel:()=>[{empresa_id:state.lic.id,cfg:state.cfg,feed:state.feed.slice(0,60)}]};
 const gravado=new Map(),ch=(tb,l)=>tb+':'+(l.id||l.empresa_id);
 /* ---------- o que chega do campo ---------- */
@@ -480,9 +480,11 @@ const sig=o=>o.st!=='ativo'||!o.last?'':Date.now()-o.last<10*MIN?'on':Date.now()
 const sigTxt=o=>o.st==='pend'?'<span class="pill p-wa">Aguardando ativação</span>':o.st==='off'?'<span class="pill">Desativado</span>':sig(o)==='on'?'<span class="pill p-ok live"><i></i>Ao vivo</span>':sig(o)==='mid'?`<span class="pill p-wa">${rel(o.last)}</span>`:`<span class="pill">Sem sinal ${rel(o.last)}</span>`;
 const ST={pla:['Planejado','p-bl'],and:['Em andamento','p-or'],con:['Concluído','p-ok']};
 const stPill=s=>`<span class="pill ${ST[s.st][1]}">${ST[s.st][0]}</span>`;
+/* marcos a implantar; os outros (g) já têm coordenada definida e servem de apoio */
+const aImpl=s=>s.mar.filter(m=>!m.g);
 function prog(s){
   const p=[];if(s.mods.pts)p.push(s.pts.filter(x=>x.loc).length/s.pts.length);
-  if(s.mods.mar)p.push(s.mar.filter(m=>m.st==='ok').length/s.mar.length);
+  const M=aImpl(s);if(s.mods.mar&&M.length)p.push(M.filter(m=>m.st==='ok').length/M.length);
   if(s.st==='con')return 1;return p.length?p.reduce((a,b)=>a+b,0)/p.length:0;
 }
 const ROOT=()=>safeN(state.cfg.raiz||'')||'4D Agrimensura';
@@ -620,7 +622,7 @@ function svTable(L){
 }
 function vServico(){
   const s=cur();if(!s){state.pg='servicos';return vServicos()}
-  const T=[['resumo','Resumo'],['equipe','Equipe liberada'],...(s.mods.mar?[['marcos',`Marcos (${s.mar.length})`]]:[]),...(s.mods.lev?[['lev',falta(s)?'Levantamento':`Levantamento (${s.items.length})`]]:[]),...(s.mods.pts?[['pts',`Pontos (${s.pts.length})`]]:[]),['arq','Arquivos']];
+  const T=[['resumo','Resumo'],['equipe','Equipe liberada'],['marcos',`Marcos (${s.mar.length})`],...(s.mods.lev?[['lev',falta(s)?'Levantamento':`Levantamento (${s.items.length})`]]:[]),...(s.mods.pts?[['pts',`Pontos (${s.pts.length})`]]:[]),['arq','Arquivos']];
   if(!T.some(t=>t[0]===state.tab))state.tab='resumo';
   return `<button class="lk" data-a="go" data-v="servicos" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:10px">${ic('back',16)} Serviços</button>
   <div class="ph"><div><h1>${esc(s.nome)}</h1><p class="mu" style="margin:0">${[s.tipo,s.mun,s.cli&&`cliente ${s.cli}`].filter(Boolean).map(esc).join(' · ')} · pasta <b class="num">${s.ano} › ${esc(s.pasta)}</b></p></div>
@@ -630,10 +632,10 @@ function vServico(){
   <div id="tabc">${falta(s)?vGuardado(s):({resumo:tResumo,equipe:tEquipe,marcos:tMarcos,lev:tLev,pts:tPts,arq:tArq})[state.tab](s)}</div>`;
 }
 function tResumo(s){
-  const m=s.mar,ok=m.filter(x=>x.st==='ok').length,ras=m.filter(x=>x.st==='ras'||x.st==='fim').length,loc=s.pts.filter(p=>p.loc).length;
+  const m=aImpl(s),ok=m.filter(x=>x.st==='ok').length,ras=m.filter(x=>x.st==='ras'||x.st==='fim').length,loc=s.pts.filter(p=>p.loc).length;
   const box=(i,t,v,sub,p)=>`<div class="card kpi"><span class="ki">${ic(i,22)}</span><span>${t}</span><b class="num">${v}</b>${p!=null?`<div class="bar" style="margin:8px 0 6px"><i style="width:${p*100}%"></i></div>`:''}<span>${sub}</span></div>`;
   return `${s.st==='pla'?`<div class="ban">${ic('clip',24)}<div class="tx"><b>Serviço planejado</b><br><span class="sm mu">Toque em “Liberar para a equipe” quando for a hora.</span></div></div>`:''}
-  <div class="grid g3">${s.mods.pts?box('pin','Pontos locados',`${loc} de ${s.pts.length}`,'Navegação e coletora',loc/s.pts.length):''}${s.mods.mar?box('tri','Marcos concluídos',`${ok} de ${m.length}`,`${ras} em rastreio`,ok/m.length):''}${s.mods.lev?box('drain',CATS[s.mods.lev],s.items.length,`${s.mods.fotos?(n=>n+(n===1?' foto':' fotos'))(s.items.reduce((a,x)=>a+x.fotos,0)):'sem fotos'}`,null):''}</div>
+  <div class="grid g3">${s.mods.pts?box('pin','Pontos locados',`${loc} de ${s.pts.length}`,'Navegação e coletora',loc/s.pts.length):''}${m.length?box('tri','Marcos concluídos',`${ok} de ${m.length}`,`${ras} em rastreio`,ok/m.length):''}${s.mar.length>m.length?box('pin','Marcos georreferenciados',s.mar.length-m.length,'Apoio no mapa da equipe',null):''}${s.mods.lev?box('drain',CATS[s.mods.lev],s.items.length,`${s.mods.fotos?(n=>n+(n===1?' foto':' fotos'))(s.items.reduce((a,x)=>a+x.fotos,0)):'sem fotos'}`,null):''}</div>
   <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Atividade neste serviço</h3>${feedList(atividade(s.id).slice(0,8))}</div>
   <div class="card"><h3>Dados do serviço</h3><table><tbody>
     <tr><td class="mu">Início</td><td class="num">${dmy(s.ini)}</td></tr><tr><td class="mu">Prazo</td><td class="num">${dmy(s.prazo)}</td></tr>
@@ -648,10 +650,14 @@ function tEquipe(s){
   <button class="b" data-a="newop" style="margin-top:12px">${ic('plus')} Cadastrar operador</button>`;
 }
 const bFoto=(op,f,n,r)=>f.up?`<button class="lk" data-a="photo" data-v="${op}|${esc(f.id)}|${esc(n)}">${r}</button>`:`<span class="mu" title="A foto ainda está no celular">${r} (a enviar)</span>`;
+const sitMar=m=>m.g?'Georreferenciado':marSt[m.st][0];
 const marSt={pend:['A implantar',''],ras:['Rastreando','p-wa'],fim:['Tempo concluído','p-er'],ok:['Concluído','p-ok']};
 function tMarcos(s){
-  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1">Importe as coordenadas de projeto: uma linha por marco, <span class="num">nome;E;N</span> (SIRGAS 2000 / UTM, fuso ${s.fuso||21}).</p><label class="b">${ic('up',18)} Importar coordenadas<input type="file" accept=".csv,.txt" data-imp="mar" hidden></label><button class="b" data-a="addmar">${ic('plus',18)} Adicionar marco</button></div>
-  <div class="tw"><table><thead><tr><th>Marco</th><th>Situação</th><th>Operador</th><th>Altura início / fim</th><th>Dif.</th><th>Tipo de medida</th><th>Fotos</th><th>Horário</th></tr></thead><tbody>${s.mar.map(m=>{const o=opBy(m.op);return `<tr><td><b>${esc(m.n)}</b><br><span class="sm mu num">${m.E==null?'sem coordenada':`E ${nf(m.E,3)} · N ${nf(m.N,3)}`}</span></td><td><span class="pill ${marSt[m.st][1]}">${marSt[m.st][0]}</span></td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'<span class="mu">—</span>'}</td><td class="num">${m.h0?`${m.h0} / ${m.h1||'…'} m`:'—'}</td><td class="num">${m.dif!==''?(m.dif>state.cfg.tol?`<span class="pill p-er">${m.dif} mm</span>`:`${m.dif} mm`)+(m.mot?`<br><span class="sm mu">${esc(m.mot)}</span>`:''):'—'}</td><td class="sm">${esc(m.tipo)||'—'}${m.eqn?`<br><span class="mu">${esc(m.eqn)}</span>`:''}</td><td class="sm num">${[['A',m.fa],['B',m.fb]].filter(x=>x[1]).map(([k,f])=>bFoto(m.op,f,nomeMar(m,k),`${esc(m.n)}_${k}`)).join(' · ')||'—'}</td><td class="sm num">${m.t?`${dmy(m.t)} ${hm(m.t)}`:'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+  const km=kmTrecho(s.mods.tra);
+  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1;min-width:240px">Os marcos aparecem no mapa do celular da equipe, com aviso ao chegar perto. Importe um KML ou KMZ do Google Earth, ou um CSV com <span class="num">nome;E;N;cota</span> (fuso ${s.fuso||21}).</p><label class="b bp">${ic('up',18)} Importar marcos<input type="file" accept=".kml,.kmz,.csv,.txt" data-imp="mar" hidden></label><button class="b" data-a="addmar">${ic('plus',18)} Adicionar marco</button></div>
+  ${km?`<div class="card" style="margin-bottom:12px;padding:10px 14px;display:flex;gap:10px;align-items:center"><span style="flex:1"><b>Trecho no mapa da equipe</b> <span class="mu num">· ${nf(km,1)} km</span></span><button class="lk" data-a="deltra">Tirar do mapa</button></div>`:''}
+  ${s.mar.length?'':'<div class="card empty">Nenhum marco ainda. Importe o arquivo ou adicione um marco.</div>'}
+  <div class="tw" ${s.mar.length?'':'hidden'}><table><thead><tr><th>Marco</th><th>Situação</th><th>Operador</th><th>Altura início / fim</th><th>Dif.</th><th>Tipo de medida</th><th>Fotos</th><th>Horário</th></tr></thead><tbody>${s.mar.map(m=>{const o=opBy(m.op);return `<tr><td><b>${esc(m.n)}</b><br><span class="sm mu num">${m.E==null?'sem coordenada':`E ${nf(m.E,3)} · N ${nf(m.N,3)}${m.g&&m.z!=null?` · cota ${nf(m.z,3)}`:''}`}</span></td><td><span class="pill ${m.g?'p-bl':marSt[m.st][1]}">${sitMar(m)}</span>${m.st==='pend'?`<br><button class="lk sm" data-a="tipomar" data-v="${esc(m.n)}" title="Trocar o tipo deste marco">${m.g?'Mudar para a implantar':'Mudar para georreferenciado'}</button> <span class="mu sm">·</span> <button class="lk sm" data-a="delmar" data-v="${esc(m.n)}">Excluir</button>`:''}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'<span class="mu">—</span>'}</td><td class="num">${m.h0?`${m.h0} / ${m.h1||'…'} m`:'—'}</td><td class="num">${m.dif!==''?(m.dif>state.cfg.tol?`<span class="pill p-er">${m.dif} mm</span>`:`${m.dif} mm`)+(m.mot?`<br><span class="sm mu">${esc(m.mot)}</span>`:''):'—'}</td><td class="sm">${esc(m.tipo)||'—'}${m.eqn?`<br><span class="mu">${esc(m.eqn)}</span>`:''}</td><td class="sm num">${[['A',m.fa],['B',m.fb]].filter(x=>x[1]).map(([k,f])=>bFoto(m.op,f,nomeMar(m,k),`${esc(m.n)}_${k}`)).join(' · ')||'—'}</td><td class="sm num">${m.t?`${dmy(m.t)} ${hm(m.t)}`:'—'}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function tLev(s){
   if(!s.items.length)return `<div class="card empty">Nenhum item levantado ainda. Eles aparecem aqui quando a equipe registrar no app.</div>`;
@@ -661,9 +667,9 @@ function tLev(s){
 }
 function tPts(s){
   const loc=s.pts.filter(p=>p.loc).length;
-  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1">${s.pts.length} pontos · ${loc} locados. Na aba Arquivos, baixe o CSV para a coletora e o KML para navegar.</p><label class="b">${ic('up',18)} Importar CSV ou TXT<input type="file" accept=".csv,.txt" data-imp="pts" hidden></label></div>
+  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1">${s.pts.length} pontos · ${loc} locados. Na aba Arquivos, baixe o CSV para a coletora e o KML para navegar.</p><label class="b">${ic('up',18)} Importar pontos<input type="file" accept=".kml,.kmz,.csv,.txt" data-imp="pts" hidden></label></div>
   <div class="tw"><table><thead><tr><th>Ponto</th><th>E</th><th>N</th><th>Cota</th><th>Situação</th></tr></thead><tbody>${[...s.pts].sort((a,b)=>!!b.loc-!!a.loc).slice(0,200).map(p=>`<tr><td><b>${esc(p.n)}</b></td><td class="num">${nf(p.E,3)}</td><td class="num">${nf(p.N,3)}</td><td class="num">${nf(p.z,3)}</td><td>${p.loc?`<span class="pill p-ok">Locado</span> <span class="sm mu">${esc(opBy(p.loc)?.nome||'')}</span>`:'<span class="pill">A locar</span>'}</td></tr>`).join('')}</tbody></table></div>${s.pts.length>200?'<p class="sm mu" style="margin:8px 0 0">Mostrando 200. A lista completa está nos arquivos.</p>':''}
-  <p class="sm mu" style="margin-top:8px">Formato aceito: uma linha por ponto, <span class="num">nome;E;N;cota</span> (SIRGAS 2000 / UTM, fuso ${s.fuso||21}). Também aceita vírgula ou tabulação.</p>`;
+  <p class="sm mu" style="margin-top:8px">Formato aceito: uma linha por ponto, <span class="num">nome;E;N;cota</span> (SIRGAS 2000 / UTM, fuso ${s.fuso||21}). Também aceita vírgula ou tabulação, e arquivos KML e KMZ.</p>`;
 }
 function tArq(s){
   const ops=quemFez(s),sub=SUB(s),env=envFiles(s);
@@ -689,10 +695,10 @@ const cell=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?`"${v.replace(/"/g
 const csv=(Hd,rows)=>[Hd,...rows].map(r=>r.map(cell).join(';')).join('\n');
 function kmlOf(s){
   const pm=(n,E,N,z,d)=>{if(!(E>1e5&&E<9e5&&N>1e6&&N<1e7))return '';const g=utmInv(E,N,s.fuso||21);return `    <Placemark><name>${esc(n)}</name>${d?`<description>${esc(d)}</description>`:''}<Point><coordinates>${g.lon.toFixed(7)},${g.lat.toFixed(7)},${(+z||0).toFixed(2)}</coordinates></Point></Placemark>`};
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document><name>${esc(s.pasta)}</name>\n${s.mar.some(m=>m.E!=null)?`  <Folder><name>Marcos</name>\n${s.mar.filter(m=>m.E!=null).map(m=>pm(m.n,m.E,m.N,0,'Marco a implantar')).join('\n')}\n  </Folder>\n`:''}${s.pts.length?`  <Folder><name>Pontos</name>\n${s.pts.map(p=>pm(p.n,p.E,p.N,p.z)).join('\n')}\n  </Folder>\n`:''}</Document>\n</kml>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document><name>${esc(s.pasta)}</name>\n${s.mar.some(m=>m.E!=null)?`  <Folder><name>Marcos</name>\n${s.mar.filter(m=>m.E!=null).map(m=>pm(m.n,m.E,m.N,m.g?m.z:0,m.g?'Marco georreferenciado':'Marco a implantar')).join('\n')}\n  </Folder>\n`:''}${s.pts.length?`  <Folder><name>Pontos</name>\n${s.pts.map(p=>pm(p.n,p.E,p.N,p.z)).join('\n')}\n  </Folder>\n`:''}</Document>\n</kml>`;
 }
 function csvFor(k,s,o){
-  if(k==='cm')return csv(['marco','e','n','situacao'],s.mar.filter(m=>m.E!=null).map(m=>[m.n,cnum(m.E,3),cnum(m.N,3),marSt[m.st][0]]));
+  if(k==='cm')return csv(['marco','e','n','situacao','cota'],s.mar.filter(m=>m.E!=null).map(m=>[m.n,cnum(m.E,3),cnum(m.N,3),sitMar(m),m.g?cnum(m.z,3):'']));
   if(k==='pts')return csv(['ponto','e','n','cota'],s.pts.map(p=>[p.n,cnum(p.E,3),cnum(p.N,3),cnum(p.z,3)]));
   if(k==='kml')return kmlOf(s);
   const ops=o?[o]:quemFez(s),dh=x=>x?`${dmy(x)} ${hm(x)}`:'';
@@ -739,23 +745,71 @@ function svcForm(s){
   ${e?'':`<div class="row2"><label class="f">Início<input class="in" id="si" type="date"></label><label class="f">Prazo<input class="in" id="sz" type="date"></label></div>`}
   <h3 style="margin-top:6px">O que a equipe vai fazer</h3>
   <div class="row3">
-    <div class="card" style="padding:12px"><label class="chk" style="border:0;padding:0;background:none"><input type="checkbox" id="mp" ${s.mods.pts||!e?'checked':''}>${ic('pin',18)} Pontos</label><label class="b bs bw" style="margin-top:10px">${ic('up',16)} Importar CSV/TXT<input type="file" accept=".csv,.txt" data-imp="new" hidden></label><span class="sm mu" id="mpn" style="display:block;margin-top:6px">${e?`${s.pts.length} pontos`:'Nenhum arquivo'}</span></div>
-    <div class="card" style="padding:12px"><label class="chk" style="border:0;padding:0;background:none"><input type="checkbox" id="mm" ${s.mods.mar?'checked':''}>${ic('tri',18)} Implantação</label><div class="row2" style="gap:8px;margin-top:8px"><label class="f" style="margin:0">Marcos<input class="in num" id="mq" inputmode="numeric" value="${e?s.mar.length:s.mods.mar}"></label><label class="f" style="margin:0">Prefixo<input class="in" id="mx" value="M-" maxlength="6" ${e?'disabled':''}></label></div><span class="sm mu num" id="mqv" style="display:block;margin-top:6px"></span></div>
+    <div class="card" style="padding:12px"><label class="chk" style="border:0;padding:0;background:none"><input type="checkbox" id="mp" ${s.mods.pts||!e?'checked':''}>${ic('pin',18)} Pontos</label><label class="b bs bw" style="margin-top:10px">${ic('up',16)} Importar KML ou CSV<input type="file" accept=".kml,.kmz,.csv,.txt" data-imp="new" hidden></label><span class="sm mu" id="mpn" style="display:block;margin-top:6px">${e?`${s.pts.length} pontos`:'Nenhum arquivo'}</span></div>
+    <div class="card" style="padding:12px"><label class="chk" style="border:0;padding:0;background:none"><input type="checkbox" id="mm" ${s.mods.mar?'checked':''}>${ic('tri',18)} Implantação</label><div class="row2" style="gap:8px;margin-top:8px"><label class="f" style="margin:0">Marcos<input class="in num" id="mq" inputmode="numeric" value="${e?aImpl(s).length:s.mods.mar}"></label><label class="f" style="margin:0">Prefixo<input class="in" id="mx" value="M-" maxlength="6" ${e?'disabled':''}></label></div><span class="sm mu num" id="mqv" style="display:block;margin-top:6px"></span><span class="sm mu" style="display:block">${e?'Para':'Depois de criar, para'} importar o KML dos marcos, use a aba Marcos.</span></div>
     <div class="card" style="padding:12px"><label class="chk" style="border:0;padding:0;background:none"><input type="checkbox" id="ml" ${s.mods.lev?'checked':''}>${ic('drain',18)} Levantamento</label><select class="in" id="mc" style="margin-top:8px">${Object.entries(CATS).map(([k,t])=>`<option value="${k}" ${s.mods.lev===k?'selected':''}>${t}</option>`).join('')}</select><label class="chk" style="margin-top:8px"><input type="checkbox" id="mf" ${s.mods.fotos?'checked':''}>Com fotos</label></div>
   </div>
   <h3 style="margin-top:16px">Equipe liberada</h3>
   <div class="chks">${state.ops.filter(o=>o.st!=='off').map(o=>`<label class="chk"><input type="checkbox" value="${o.id}" data-sop ${s.ops.includes(o.id)?'checked':''}>${avatar(o,'sm')}${esc(o.nome)}${o.st==='pend'?' <span class="sm mu">(não ativou)</span>':''}</label>`).join('')}</div>
   ${e?'':`<label class="chk" style="margin-top:14px"><input type="checkbox" id="sl">Liberar já para a equipe (senão fica como planejado)</label>`}
   <div class="mdf"><button class="b" data-a="close">Cancelar</button><button class="b bp" data-a="${e?'updsvc':'savesvc'}">${ic('check',18)} ${e?'Salvar':'Criar serviço'}</button></div>`,true);
-  impPts=null;mqPrev();
+  impPts=impTra=null;mqPrev();
 }
-let impPts=null,pastaTouched=false;
+let impPts=null,impTra=null,pastaTouched=false;
 function folderPrev(nome){const y=new Date().getFullYear();return `${esc(ROOT())} › ${y} › <b style="color:var(--ink);margin-left:4px">${pad(nextNum(y))}-${esc(safeN(nome))||'…'}</b>`}
 function mqPrev(){const q=Math.max(0,Math.min(200,parseInt($('#mq')?.value||'0',10)||0)),x=$('#mx')?.value||'M-';const v=$('#mqv');if(v)v.textContent=q?`${x}${pad(1)} … ${x}${pad(q)}`:'Nenhum marco'}
 const numero=t=>{t=String(t??'').trim();if(t.includes(',')&&t.includes('.'))t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,''):t.replace(/,/g,'');return parseFloat(t.replace(',','.'))};
 /* com ";" ou tabulação, a vírgula é decimal; só com vírgulas, ela separa as colunas */
 function parsePts(txt){
   return txt.replace(/^\ufeff/,'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(/[;\t]/.test(l)?/[;\t]/:',').map(x=>x.trim().replace(/^"|"$/g,''))).filter(c=>c.length>=3&&c[0]&&isFinite(numero(c[1]))&&isFinite(numero(c[2]))).map(c=>({n:c[0].slice(0,40),E:numero(c[1]),N:numero(c[2]),z:numero(c[3])||0,loc:false}));
+}
+
+/* ---------- KML, KMZ e CSV ---------- */
+async function abreKmz(b){
+  const u=new Uint8Array(b),v=new DataView(b);let i=u.length-22;while(i>=0&&v.getUint32(i,true)!==0x06054b50)i--;if(i<0)throw new Error('kmz');
+  let p=v.getUint32(i+16,true);const td=new TextDecoder(),L=[];
+  for(let k=v.getUint16(i+10,true);k>0;k--){const n=v.getUint16(p+28,true);L.push({nome:td.decode(u.subarray(p+46,p+46+n)),mt:v.getUint16(p+10,true),tam:v.getUint32(p+20,true),em:v.getUint32(p+42,true)});p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
+  const K=L.filter(x=>/\.kml$/i.test(x.nome)),f=K.find(x=>/^doc\.kml$/i.test(x.nome))||K[0];if(!f)throw new Error('kmz');
+  const o=f.em+30+v.getUint16(f.em+26,true)+v.getUint16(f.em+28,true),d=u.subarray(o,o+f.tam);
+  return f.mt===0?td.decode(d):new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+}
+const nomesUnicos=L=>{const s=new Set();L.forEach(p=>{let n=p.n,i=2;while(s.has(n.toLowerCase()))n=`${p.n.slice(0,36)}-${i++}`;p.n=n;s.add(n.toLowerCase())});return L};
+function parseKml(x){
+  const d=new DOMParser().parseFromString(x.replace(/^\ufeff/,'').replace(/<(\/?)[A-Za-z][\w.-]*:/g,'<$1').replace(/\s[A-Za-z][\w.-]*:[\w.-]+\s*=\s*("[^"]*"|'[^']*')/g,''),'text/xml');if(d.querySelector('parsererror'))throw new Error('kml');
+  const pts=[],linhas=[],T=(e,n)=>[...e.getElementsByTagNameNS('*',n)],co=e=>(T(e,'coordinates')[0]?.textContent||'').trim().split(/\s+/).map(c=>c.split(',').map(parseFloat)).filter(c=>Math.abs(c[0])<=180&&Math.abs(c[1])<=90);
+  T(d,'Placemark').forEach(p=>{const nome=([...p.children].find(e=>e.localName==='name')?.textContent||'').replace(/\s+/g,' ').trim().slice(0,40),G=T(p,'Point');
+    G.forEach(g=>{const c=co(g)[0];if(c)pts.push({n:nome,lo:c[0],la:c[1],z:c[2]||0,loc:false})});
+    [...T(p,'LineString'),...T(p,'LinearRing')].forEach(g=>{const c=co(g);if(c.length>1)linhas.push(c.map(q=>[q[0],q[1]]))})});
+  return{pts,linhas};
+}
+async function leArquivo(f){
+  if(f.size>30e6)throw new Error('grande');const b=await f.arrayBuffer(),h=new Uint8Array(b.slice(0,2)),x=h[0]===0x50&&h[1]===0x4b?await abreKmz(b):new TextDecoder().decode(b);
+  if(/<(\w+:)?kml[\s>]|<(\w+:)?Placemark[\s>]/i.test(x))return{kml:1,...parseKml(x)};
+  return{pts:nomesUnicos(parsePts(x)),linhas:[]};
+}
+/* nome para o que veio sem nome no KML */
+const daNome=(L,pre,usados=[])=>{const s=new Set([...usados,...L.map(p=>p.n)].map(n=>n.toLowerCase()));let i=1;L.forEach(p=>{if(p.n)return;let n;do n=pre+pad(i++);while(s.has(n.toLowerCase()));p.n=n});return nomesUnicos(L)};
+const fusoDe=L=>{const c=L.map(p=>p.lo).sort((a,b)=>a-b);return Math.max(18,Math.min(25,Math.floor((c[c.length>>1]+180)/6)+1))};
+const proj=(L,fuso)=>L.map(({la,lo,...p})=>{if(la==null)return p;const u=utm(la,lo,fuso);return{...p,E:+u.E.toFixed(3),N:+u.N.toFixed(3)}});
+const naFaixa=p=>p.E>1e5&&p.E<9e5&&p.N>1e6&&p.N<1.1e7;
+const temCoord=s=>s.pts.length||s.mar.some(m=>m.E!=null);
+const kmTrecho=T=>(T||[]).reduce((a,l)=>a+l.reduce((x,p,i)=>i?x+Math.hypot((p[0]-l[i-1][0])*111.32*Math.cos(p[1]*Math.PI/180),(p[1]-l[i-1][1])*110.574):0,0),0);
+/* menos vértices, para o trecho ficar leve no celular */
+function simplifica(T){
+  const dp=(l,tol)=>{const fica=new Uint8Array(l.length);fica[0]=fica[l.length-1]=1;const P=[[0,l.length-1]];while(P.length){const [a,b]=P.pop();let m=0,k=-1;const c=Math.cos(l[a][1]*Math.PI/180),dx=(l[b][0]-l[a][0])*c,dy=l[b][1]-l[a][1],q=dx*dx+dy*dy;for(let i=a+1;i<b;i++){const x=(l[i][0]-l[a][0])*c,y=l[i][1]-l[a][1],t=q?Math.max(0,Math.min(1,(x*dx+y*dy)/q)):0,d=Math.hypot(x-t*dx,y-t*dy);if(d>m){m=d;k=i}}if(m>tol){fica[k]=1;P.push([a,k],[k,b])}}return l.filter((_,i)=>fica[i])};
+  let R=T;for(let tol=2/111320;;tol*=2){R=T.map(l=>dp(l,tol));if(R.reduce((a,l)=>a+l.length,0)<=1500||tol>.01)break}
+  return R.slice(0,300).map(l=>l.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]));
+}
+let impMar=null;
+function marForm(){
+  const {nome,P,T,fuso,fora}=impMar,s=cur(),km=kmTrecho(T),n=P.length;
+  const op=(v,t,d)=>`<label class="chk" style="align-items:flex-start;padding:12px;margin-bottom:8px"><input type="radio" name="mt" value="${v}" style="margin-top:3px"><span>${t}<br><span class="sm mu" style="font-weight:600">${d}</span></span></label>`;
+  modal(`${mdh('Importar marcos',`${esc(nome)} · ${n} ${n===1?'ponto':'pontos'}${km?` · trecho de ${nf(km,1)} km`:''}`)}
+  ${n?`<h3 style="margin-top:0">Estes marcos são:</h3>${op('i','A implantar','Posição aproximada. A equipe acha o lugar, implanta e faz o rastreio.')}${op('g','Já georreferenciados','Coordenada definida. Aparecem em azul no mapa e vão para a coletora como apoio.')}
+  <p class="sm mu num" style="margin:10px 0">${P.slice(0,8).map(p=>esc(p.n)).join(' · ')}${n>8?` … e mais ${n-8}`:''}</p>`:''}
+  ${km?`<label class="chk"><input type="checkbox" id="mtr" checked>Mostrar o trecho no mapa da equipe${kmTrecho(s.mods.tra)?' (troca o atual)':''}</label>`:''}
+  ${fuso!==(s.fuso||21)?`<p class="sm mu" style="margin:10px 0 0">O serviço passa do fuso ${s.fuso||21} para o ${fuso}, que é o do arquivo.</p>`:''}${fora?`<p class="erro" style="margin:10px 0 0">${fora} ${fora===1?'ponto ficou':'pontos ficaram'} de fora: longe demais do fuso ${fuso}.</p>`:''}
+  <div class="mdf"><button class="b" data-a="close">Cancelar</button><button class="b bp" data-a="impmar">${ic('check',18)} Importar</button></div>`);
 }
 
 /* ---------- nuvem ---------- */
@@ -796,6 +850,7 @@ function R(){
   if(same&&$('#pg'))$('#pg').scrollTop=y;R.last=state.pg+state.svc+state.tab;save();
 }
 /* ---------- ações ---------- */
+const novoMarco=s=>{let n=aImpl(s).length+1;while(s.mar.some(m=>m.n===`M-${pad(n)}`))n++;s.mar.push(marco(`M-${pad(n)}`));return`M-${pad(n)}`};
 const marco=n=>({n,E:null,N:null,st:'pend',op:null,h0:'',h1:'',dif:'',tipo:'',fa:null,fb:null,eqn:'',ser:'',mot:'',obs:'',t:0,tf:0});
 function arquivo(v){const [k,id]=v.split('|'),s=cur(),o=opBy(id),n={imp:'implantacao.csv',lev:'levantamento.csv',loc:'pontos_locados.csv',cm:'coordenadas_marcos.csv',pts:'pontos.csv',kml:`${s.pasta}.kml`}[k],sub=SUB(s),dir={imp:sub[0],lev:sub[1]}[k]||sub[2];return{n,o,txt:csvFor(k,s,o),onde:o?`${s.pasta} › ${oFold(s,o)} › ${dir}`:`${s.pasta} › ${dir}`}}
 const A={
@@ -812,7 +867,14 @@ const A={
   lerdados:()=>{semDados.delete(state.svc);R()},
   sst:v=>{if(v==='and'&&semDrive())return;const s=cur();if(v==='and'&&s.st==='con')return reabre(s);s.st=v;state.feed.unshift(ev(Date.now(),null,s.id,v==='and'?'Serviço liberado para a equipe':v==='con'?'Serviço concluído pelo escritório':'Serviço reaberto','clip'));R();toast(v==='and'?`${s.nome} liberado para a equipe`:v==='con'?`${s.nome} concluído.${ligado()?' Os registros vão para o Drive e saem do servidor.':''}`:`${s.nome} reaberto`)},
   tog:v=>{const s=cur(),i=s.ops.indexOf(v),o=opBy(v);if(i<0){s.ops.push(v);onum(s,v)}else s.ops.splice(i,1);R();toast(i<0?`${s.nome} liberado para ${o.nome} · pasta ${oFold(s,o)}`:`${s.nome} retirado de ${o.nome}`)},
-  addmar:()=>{const s=cur();let n=s.mar.length+1;while(s.mar.some(m=>m.n===`M-${pad(n)}`))n++;s.mar.push(marco(`M-${pad(n)}`));s.mods.mar=s.mar.length;R();toast(`M-${pad(n)} adicionado`)},
+  addmar:()=>{const s=cur(),n=novoMarco(s);s.mods.mar=aImpl(s).length;R();toast(`${n} adicionado`)},
+  impmar:()=>{const s=cur(),{P,T,fuso}=impMar,tp=document.querySelector('[name=mt]:checked')?.value,tra=$('#mtr')?.checked;if(P.length&&!tp)return toast('Diga se os marcos são a implantar ou já georreferenciados');if(!P.length&&!tra)return closeM();
+    s.fuso=fuso;let novos=0,feitos=0;P.forEach(p=>{let m=s.mar.find(m=>m.n.toLowerCase()===p.n.toLowerCase());if(!m){m=marco(p.n);s.mar.push(m);novos++}m.E=p.E;m.N=p.N;if(m.st!=='pend'&&tp==='g'){feitos++;return}if(tp==='g'){m.g=1;m.z=p.z||null}else{delete m.g;delete m.z}});
+    if(tra)s.mods.tra=simplifica(T);s.mods.mar=aImpl(s).length;impMar=null;junta();closeM();R();
+    toast([P.length&&`${P.length} ${P.length===1?'marco importado':'marcos importados'}${novos<P.length?` (${P.length-novos} já existiam e foram atualizados)`:''}`,tra&&'trecho no mapa',feitos&&`${feitos} já em rastreio: continuam como implantação`].filter(Boolean).join(' · '))},
+  tipomar:v=>{const s=cur(),m=s.mar.find(m=>m.n===v);if(!m||m.st!=='pend')return;if(m.g){delete m.g;delete m.z}else{if(m.E==null)return toast(`${m.n} ainda não tem coordenada`);m.g=1;m.z=null}s.mods.mar=aImpl(s).length;R();toast(`${m.n}: ${sitMar(m).toLowerCase()}`)},
+  delmar:v=>{const s=cur(),m=s.mar.find(m=>m.n===v);if(!m||m.st!=='pend'||!confirm(`Excluir o marco ${m.n} deste serviço?`))return;s.mar=s.mar.filter(x=>x!==m);s.mods.mar=aImpl(s).length;R();toast(`${m.n} excluído`)},
+  deltra:()=>{delete cur().mods.tra;R();toast('Trecho retirado do mapa')},
   photo:async v=>{const [op,id,n]=v.split('|'),s=cur();modal(`${mdh(esc(n),esc(cpath(s,opBy(op))))}<div id="fv" class="card empty" style="min-height:240px;display:grid;place-items:center">Abrindo a foto…</div>`,true);
     try{const u=URLS[id]||(URLS[id]=URL.createObjectURL(await foto(s,op,{id}))),x=$('#fv');if(x)x.outerHTML=`<img src="${u}" alt="${esc(n)}" style="display:block;width:100%;border-radius:14px"><div class="mdf"><a class="b bp" href="${u}" download="${esc(n)}">Baixar foto</a></div>`}
     catch(e){console.error(e);const x=$('#fv');if(x)x.textContent='Não foi possível abrir a foto. Tente de novo.'}},
@@ -826,15 +888,15 @@ const A={
     const ano=new Date().getFullYear(),num=nextNum(ano),pasta=`${pad(num)}-${safeN(nome)}`;
     const q=$('#mm').checked?Math.max(0,Math.min(200,parseInt($('#mq').value,10)||0)):0,x=$('#mx').value||'M-',ops=[...document.querySelectorAll('[data-sop]:checked')].map(i=>i.value);
     const si=$('#si').value?new Date($('#si').value+'T08:00').getTime():Date.now(),sz=$('#sz').value?new Date($('#sz').value+'T18:00').getTime():Date.now()+15*24*H;
-    const id=crypto.randomUUID(),quer=$('#sl').checked;
-    const s={id,nome,ano,num,pasta,onum:Object.fromEntries(ops.map((o,i)=>[o,i+1])),apoio:[],cli:$('#sc').value.trim(),mun:$('#sm').value.trim(),tipo:$('#st').value,fuso:+$('#sf').value,st:$('#sl').checked&&ligado()?'and':'pla',mods:{pts:$('#mp').checked&&impPts?impPts.length:0,mar:q,lev:$('#ml').checked?$('#mc').value:null,fotos:$('#mf').checked},ops,ini:si,prazo:sz,criado:Date.now(),items:[],reg:[],
-      pts:$('#mp').checked&&impPts?impPts:[],mar:Array.from({length:q},(_,k)=>marco(`${x}${pad(k+1)}`))};
+    const id=crypto.randomUUID(),quer=$('#sl').checked,pp=$('#mp').checked&&impPts?proj(impPts,+$('#sf').value).filter(naFaixa):[];
+    const s={id,nome,ano,num,pasta,onum:Object.fromEntries(ops.map((o,i)=>[o,i+1])),apoio:[],cli:$('#sc').value.trim(),mun:$('#sm').value.trim(),tipo:$('#st').value,fuso:+$('#sf').value,st:$('#sl').checked&&ligado()?'and':'pla',mods:{pts:pp.length,mar:q,lev:$('#ml').checked?$('#mc').value:null,fotos:$('#mf').checked,...(impTra?{tra:impTra}:{})},ops,ini:si,prazo:sz,criado:Date.now(),items:[],reg:[],
+      pts:pp,mar:Array.from({length:q},(_,k)=>marco(`${x}${pad(k+1)}`))};
     state.svcs.unshift(s);state.feed.unshift(ev(Date.now(),null,id,`Serviço criado · pasta ${ano} › ${pasta}`,'fold'));closeM();state.pg='servico';state.svc=id;state.tab='resumo';R();if(quer&&s.st==='pla')semDrive();else toast(`${pasta} criado${s.st==='and'?' e liberado para a equipe':' como planejado'}`)},
   updsvc:()=>{const s=cur(),nome=$('#sn').value.trim();if(!nome){toast('Digite o nome do serviço');return}
     Object.assign(s,{nome,cli:$('#sc').value.trim(),mun:$('#sm').value.trim(),tipo:$('#st').value,fuso:+$('#sf').value,ops:[...document.querySelectorAll('[data-sop]:checked')].map(i=>i.value)});s.ops.forEach(id=>onum(s,id));
     s.mods.lev=$('#ml').checked?$('#mc').value:null;s.mods.fotos=$('#mf').checked;
-    const q=Math.max(s.mar.length,parseInt($('#mq').value,10)||0);while($('#mm').checked&&s.mar.length<q)s.mar.push(marco(`M-${pad(s.mar.length+1)}`));
-    s.mods.mar=$('#mm').checked?s.mar.length:0;if(impPts){s.pts=impPts;s.mods.pts=impPts.length}junta();closeM();R();toast('Serviço atualizado')},
+    const q=Math.min(200,parseInt($('#mq').value,10)||0);while($('#mm').checked&&aImpl(s).length<q)novoMarco(s);
+    s.mods.mar=$('#mm').checked?aImpl(s).length:0;if(impPts){s.pts=proj(impPts,s.fuso).filter(naFaixa);s.mods.pts=s.pts.length}if(impTra)s.mods.tra=impTra;junta();closeM();R();toast('Serviço atualizado')},
   delsvc:()=>{const s=cur(),gd=!!state.nuvem?.guardados?.[s.id],n=gd?1:s.reg.length,f=s.reg.reduce((a,c)=>a+(c.t==='item'?(c.d.fotos||[]):c.t==='mar'?Object.values(c.d.f||{}):[]).filter(Boolean).length,0),nv=state.nuvem,lig=nv&&nv.estado==='ok',ras=s.mar.filter(m=>m.st==='ras'||m.st==='fim').length;
     modal(`${mdh(`Excluir ${esc(s.pasta)}?`,'Não dá para desfazer.')}
     <p class="mu">O serviço sai do Gerenciador e do celular da equipe. O número ${pad(s.num)} não será usado de novo em ${s.ano}. ${gd?'Os registros e as fotos do campo já estão só no Drive. Se a pasta também for apagada lá, não sobra cópia.':n?`Também são apagados do servidor <b>${n} registro${n>1?'s':''} do campo</b> e o que ainda não foi para o Drive, de um total de <b>${f} foto${f===1?'':'s'}</b>.`:'Ainda não há registros do campo neste serviço.'} O que estiver em um celular sem sinal e ainda não chegou aqui será perdido.</p>
@@ -879,10 +941,18 @@ document.addEventListener('input',e=>{const t=e.target;
 });
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.imp||!t.files[0])return;
 
-  const P=parsePts(await t.files[0].text());t.value='';if(!P.length){toast('Não encontrei coordenadas. Use uma linha por ponto: nome;E;N;cota');return}
-  if(t.dataset.imp==='new'){impPts=P;$('#mpn').textContent=`${P.length} pontos lidos (${P[0].n} … ${P[P.length-1].n})`;$('#mp').checked=true}
-  else if(t.dataset.imp==='mar'){const s=cur();let novos=0;P.forEach(p=>{let m=s.mar.find(m=>m.n.toLowerCase()===p.n.toLowerCase());if(!m){m=marco(p.n);s.mar.push(m);novos++}m.E=p.E;m.N=p.N});s.mods.mar=s.mar.length;junta();R();toast(`${P.length} coordenadas importadas${novos?` · ${novos} ${novos>1?'marcos novos':'marco novo'}`:''}`)}
-  else{const s=cur();s.pts=P;s.mods.pts=P.length;junta();R();toast(`${P.length} pontos importados`)}});
+  const f=t.files[0],para=t.dataset.imp;let A;try{A=await leArquivo(f)}catch(e){console.error(e);t.value='';return toast(e.message==='grande'?'Arquivo grande demais (máximo 30 MB).':'Não consegui ler este arquivo. Salve de novo como KML no Google Earth e tente outra vez.')}
+  t.value='';let P=A.pts;const T=A.linhas,s=para==='new'?null:cur();
+  if(!P.length&&!T.length)return toast(A.kml?'Este KML não tem pontos nem linhas.':'Não encontrei coordenadas. Use uma linha por ponto: nome;E;N;cota');
+  if(P.length>5000)return toast(`O arquivo tem ${P.length} pontos. Separe em arquivos de até 5000.`);
+  if(!P.length&&para!=='mar')return toast('Este KML só tem linhas. Para mostrar o trecho no mapa, importe na aba Marcos.');
+  if(A.kml)daNome(P,para==='mar'?'M-':'P-',s&&para==='mar'?s.mar.map(m=>m.n):[]);
+  const tx=T.length?` · trecho de ${nf(kmTrecho(T),1)} km no mapa`:'';
+  if(para==='new'){impPts=P;impTra=T.length?simplifica(T):null;if(A.kml)$('#sf').value=fusoDe(P);$('#mpn').textContent=`${P.length} pontos lidos (${P[0].n} … ${P[P.length-1].n})${tx}`;$('#mp').checked=true;return}
+  const fuso=A.kml&&P.length&&!temCoord(s)?fusoDe(P):s.fuso||21,n=P.length;P=proj(P,fuso);if(A.kml)P=P.filter(naFaixa);
+  if(n&&!P.length)return toast(`Os pontos do arquivo estão longe demais do fuso ${fuso}. Confira o fuso do serviço em Editar.`);
+  if(para==='mar'){impMar={nome:f.name,P,T,fuso,fora:n-P.length};return marForm()}
+  s.fuso=fuso;s.pts=P;s.mods.pts=P.length;if(T.length)s.mods.tra=simplifica(T);junta();R();toast(`${P.length} pontos importados${tx}${n>P.length?` · ${n-P.length} fora do fuso ${fuso}`:''}`)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#md').hidden)closeM()});
 $('#md').addEventListener('click',e=>{if(e.target.id==='md')closeM()});
 
