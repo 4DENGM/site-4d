@@ -199,8 +199,48 @@ async function mostra(rola){
   return`<tr${r.dup?' class="dup"':''}><th scope="row"><input value="${esc(r.id)}" data-i="${i}" aria-label="Nome do marco" spellcheck="false"></th><td>${r.falta?'–':gms(r.lat,'N','S')}</td><td>${r.falta?'–':gms(r.lon,'L','O')}</td><td>${br(r.falta?r.e.N:r.N)}</td><td>${br(r.sN)}</td><td>${br(r.falta?r.e.E:r.E)}</td><td>${br(r.sE)}</td><td>${br(r.h,r.fixo?2:3)}</td><td>${br(r.sZ)}</td><td>${x(r.g)}</td><td><b>${x(r.H,r.fixo?2:3)}</b></td><td class="so">${r.e.src}</td><td class="so"><button type="button" data-tira="${i}" aria-label="Tirar ${esc(r.id)} da planilha">×</button></td></tr>`}).join('')}</tbody>`;
  if(foco!=null)$(`#g-tab [data-i="${foco}"]`)?.focus();
  const n=linhas.length;$('#g-status').textContent=tem?`${n} ${n===1?'marco':'marcos'} na planilha${mc.length===1&&!pend?` · fuso ${fusoDe(mc[0],linhas[0].lat)}`:''}`:erros.length?'Nenhum marco lido.':'';
- $('#g-baixa').disabled=!n||pend;
+ $('#g-baixa').disabled=$('#g-kml').disabled=!n||pend;
+ escreve(!n||pend);
  if(rola&&tem)$('#g-status').scrollIntoView({block:'start'})}
+
+/* ---------- 5b. Texto do relatório, montado com os dados dos marcos ---------- */
+const dt=s=>s.replace(/^(\d{4})\/(\d\d)\/(\d\d) (\d\d:\d\d).*/,'$3/$2/$1 $4'),ms=s=>Date.parse(s.replace(/^(\d{4})\/(\d\d)\/(\d\d) (\d\d:\d\d:\d\d).*/,'$1-$2-$3T$4Z'));
+const minutos=e=>{const m=Math.round((ms(e.fim||'')-ms(e.ini||''))/6e4);return m>0?m:0},hm=m=>`${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`,dur=e=>minutos(e)?hm(minutos(e)):'–';
+const unicos=l=>[...new Set(l.filter(Boolean))],eE=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l.at(-1);
+const nomeMod=m=>m.replace(/^(hgeoHNOR\d+)_(\w)(\w*)$/,(_,a,b,c)=>`${a} (${b}${c.toLowerCase()})`);
+function relatorio(){
+ const L=linhas,I=L.filter(r=>r.e.src!=='CSV'),C=L.filter(r=>r.e.src==='CSV'),p=[],um=L.length===1;
+ const quais=l=>l.length===L.length?(um?`do marco ${l[0].id}`:`dos ${l.length} marcos`):l.length===1?`do marco ${l[0].id}`:l.length<=12?`dos marcos ${eE(l.map(r=>r.id))}`:`de ${l.length} marcos`;
+ const fx=unicos(L.map(r=>`fuso ${fusoDe(r.mc,r.lat)} (meridiano central ${Math.abs(r.mc)}° O)`));
+ p.push(`As coordenadas ${quais(L)} estão referenciadas ao SIRGAS 2000${C.length?'':', época 2000,4'}, com projeção UTM, ${eE(fx)}.`);
+ if(I.length){const d=unicos(I.map(r=>dt(r.e.ini).slice(0,10)).sort((a,b)=>a.split('/').reverse().join().localeCompare(b.split('/').reverse().join()))),t=I.map(r=>minutos(r.e)).filter(Boolean),t0=Math.min(...t),t1=Math.max(...t);
+  const an=unicos(I.map(r=>r.e.ant.replace(/ NONE$/,''))),ob=unicos(I.map(r=>r.e.orb.toLowerCase()));
+  p.push(`Os rastreios ${quais(I)} foram feitos com GNSS no modo estático${d.length?d.length===1?`, em ${d[0]}`:`, entre ${d[0]} e ${d.at(-1)}`:''}${t.length?t0===t1?`, com ${hm(t0)} de duração`:`, com duração de ${hm(t0)} a ${hm(t1)}`:''}${an.length?` e antena ${eE(an)}`:''}. O processamento foi feito pelo serviço IBGE-PPP${ob.length?`, com órbita ${eE(ob)}`:''}${C.length?', e o resultado está na época 2000,4':''}.`)}
+ if(C.length)p.push(`As coordenadas ${quais(C)} foram obtidas por [informe o método, o programa e as estações de referência].`);
+ const md=unicos(L.map(r=>r.mod)),ic=L.map(r=>r.inc).filter(v=>v!=null&&isFinite(v)),i0=br(Math.min(...ic)),i1=br(Math.max(...ic));
+ if(md.length)p.push(`${um?'A altitude normal foi obtida':'As altitudes normais foram obtidas'} pela diferença entre a altitude geométrica e o fator de conversão do modelo ${eE(md.map(nomeMod))}, do IBGE.${ic.length?` A incerteza do modelo ${um?'neste marco':'nestes marcos'} ${i0===i1?`é de ${i0} m`:`vai de ${i0} m a ${i1} m`}.`:''}`);
+ const pr=$('#g-prec').value,temS=C.some(r=>[r.sN,r.sE,r.sZ].some(isFinite)),q=[];
+ if(I.length)q.push(C.length?'As precisões do IBGE-PPP têm nível de confiança de 95%':'As precisões informadas têm nível de confiança de 95%');
+ if(temS)q.push(pr?(I.length?'as demais também estão em 95%':'As precisões informadas têm nível de confiança de 95%'):(I.length?'as demais têm':'As precisões informadas têm')+' nível de confiança de [informe: 68% ou 95%]');
+ if(q.length)p.push(q.join('; ')+'.');
+ return p.join('\n\n')}
+let base='';
+const cresce=()=>{const t=$('#g-texto');t.style.height='auto';if(t.scrollHeight)t.style.height=t.scrollHeight+4+'px'};
+function avisaTexto(){const t=$('#g-texto').value,velho=t!==base&&t!==base0;
+ $('#g-refaz').hidden=t===base;$('#g-taviso').textContent=velho&&mudou?'Você ajustou o texto e depois os dados mudaram. Confira o texto ou refaça.':/\[[^\]]+\]/.test(t)?'Complete os trechos entre colchetes: o arquivo não traz essa informação.':''}
+let base0='',mudou=false;
+function escreve(vazio){ // o ajuste feito pela pessoa não é apagado quando os dados mudam
+ const t=$('#g-texto'),n=vazio?'':relatorio();
+ if(t.value===base||!itens.length){t.value=n;mudou=false}else if(n!==base)mudou=true;
+ base0=base;base=n;$('.g-rel').hidden=vazio;avisaTexto();cresce()}
+
+/* ---------- 5c. KML para o Google Earth ---------- */
+function kml(){
+ const serv=$('#g-serv').value.trim(),t='Marcos'+(serv?' - '+serv:exemplo?' - exemplo':'');
+ const lin=(a,b)=>`<tr><td><b>${a}</b></td><td>${X(b)}</td></tr>`;
+ const doc=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${X(t)}</name><Style id="marco"><IconStyle><color>ff2a7af0</color><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/triangle.png</href></Icon></IconStyle><LabelStyle><scale>1</scale></LabelStyle></Style>\n${linhas.map(r=>`<Placemark><name>${X(r.id)}</name><styleUrl>#marco</styleUrl><description><![CDATA[<table>${lin('Latitude',gms(r.lat,'N','S'))}${lin('Longitude',gms(r.lon,'L','O'))}${lin('Norte',br(r.N)+' m')}${lin('Este',br(r.E)+' m')}${lin('Fuso',fusoDe(r.mc,r.lat))}${lin('Alt.Geo',br(r.h,r.fixo?2:3)+' m')}${lin('Geoide 2025',r.g==null?'–':br(r.g)+' m')}${lin('Alt.Normal',r.H==null?'–':br(r.H,r.fixo?2:3)+' m')}${lin('Origem',r.e.src)}</table><p>SIRGAS 2000. 4D Agrimensura</p>]]></description><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${r.lon.toFixed(9)},${r.lat.toFixed(9)},${(r.H??r.h).toFixed(3)}</coordinates></Point></Placemark>`).join('\n')}\n</Document></kml>`;
+ return{nome:arquivo(t)+'.kml',blob:new Blob([doc],{type:'application/vnd.google-earth.kml+xml'})}}
+const arquivo=s=>s.replace(/[\\/:*?"<>|]+/g,'-').slice(0,80).trim();
 
 /* ---------- 6. Excel (.xlsx montado aqui mesmo, sem programa de fora) ---------- */
 const CRC=Uint32Array.from({length:256},(_,i)=>{for(let k=8;k--;)i=i&1?i>>>1^0xEDB88320:i>>>1;return i>>>0});
@@ -228,14 +268,14 @@ function excel(){
   ['Precisões (σ)',[temP?'IBGE-PPP: 95% de confiança':'',temCSV?'CSV: '+(pr==='95'?'95% de confiança':pr==='68'?'convertidas de 68% para 95% (× 1,96)':'como informadas no arquivo'):''].filter(Boolean).join('; ')],
   ['Gerada em',new Date().toLocaleDateString('pt-BR')+' por 4D Agrimensura'+(exemplo?' (DADOS DE EXEMPLO)':'')]];
  const c2=['ID','Origem','Arquivo','Início','Fim','Tempo','Antena','Alt. antena','Órbita','Incerteza geoide'],b=notas.length+2;
- const dt=s=>s.replace(/^(\d{4})\/(\d\d)\/(\d\d) (\d\d:\d\d).*/,'$3/$2/$1 $4'),ms=s=>Date.parse(s.replace(/^(\d{4})\/(\d\d)\/(\d\d) (\d\d:\d\d:\d\d).*/,'$1-$2-$3T$4Z')),dur=e=>{const m=Math.round((ms(e.fim)-ms(e.ini))/6e4);return m>0?`${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`:'–'};
+ const par=$('#g-texto').value.split(/\n+/).map(s=>s.trim()).filter(Boolean),pt=b+linhas.length+2;
  const s2=folha([20,12,24,18,18,10,24,12,14,17],notas.map(([k,v],i)=>`<row r="${i+1}">${T(0,i+1,k,8)}${T(1,i+1,v,9)}</row>`).join('')+`<row r="${b}" ht="21" customHeight="1">${c2.map((c,i)=>T(i,b,c,1)).join('')}</row>`+linhas.map((r,i)=>{const n=b+1+i,z=i%2,t=2+z,e=r.e,p=e.src!=='CSV';
-  return`<row r="${n}">${T(0,n,r.id,t)}${T(1,n,e.src,t)}${T(2,n,e.arq,t)}${T(3,n,p?dt(e.ini):'–',t)}${T(4,n,p?dt(e.fim):'–',t)}${T(5,n,p?dur(e):'–',t)}${T(6,n,p&&e.ant||'–',t)}${p&&isFinite(e.alt)?V(7,n,e.alt,4+z):T(7,n,'–',t)}${T(8,n,p&&e.orb?e.orb.charAt(0)+e.orb.slice(1).toLowerCase():'–',t)}${V(9,n,r.inc,4+z)}</row>`}).join(''),'','>');
+  return`<row r="${n}">${T(0,n,r.id,t)}${T(1,n,e.src,t)}${T(2,n,e.arq,t)}${T(3,n,p?dt(e.ini):'–',t)}${T(4,n,p?dt(e.fim):'–',t)}${T(5,n,p?dur(e):'–',t)}${T(6,n,p&&e.ant||'–',t)}${p&&isFinite(e.alt)?V(7,n,e.alt,4+z):T(7,n,'–',t)}${T(8,n,p&&e.orb?e.orb.charAt(0)+e.orb.slice(1).toLowerCase():'–',t)}${V(9,n,r.inc,4+z)}</row>`}).join('')+(par.length?`<row r="${pt}">${T(0,pt,'Texto para o relatório',8)}</row>`+par.map((s,i)=>`<row r="${pt+1+i}" ht="${Math.min(400,Math.ceil(s.length/150)*16+6)}" customHeight="1">${T(0,pt+1+i,s,10)}</row>`).join(''):''),par.length?`<mergeCells count="${par.length}">${par.map((_,i)=>`<mergeCell ref="A${pt+1+i}:J${pt+1+i}"/>`).join('')}</mergeCells>`:'','>');
  const ft=(b,c)=>`<font>${b?'<b/>':''}<sz val="11"/><color rgb="FF${c}"/><name val="Aptos Narrow"/><family val="2"/></font>`,fl=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`;
  const xf=(n,f,p,al='center')=>`<xf numFmtId="${n}" fontId="${f}" fillId="${p}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="${al}" vertical="center"/></xf>`;
- const est=`${CAB}<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="0.000"/></numFmts><fonts count="3">${ft(0,'000000')}${ft(1,'FFFFFF')}${ft(1,'000000')}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fl('156082')}${fl('C0E6F5')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(0,1,2)}${xf(49,0,3)}${xf(49,0,0)}${xf(164,0,3)}${xf(164,0,0)}${xf(164,2,3)}${xf(164,2,0)}${xf(0,2,0,'left')}${xf(0,0,0,'left')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ const est=`${CAB}<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="0.000"/></numFmts><fonts count="3">${ft(0,'000000')}${ft(1,'FFFFFF')}${ft(1,'000000')}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fl('156082')}${fl('C0E6F5')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(0,1,2)}${xf(49,0,3)}${xf(49,0,0)}${xf(164,0,3)}${xf(164,0,0)}${xf(164,2,3)}${xf(164,2,0)}${xf(0,2,0,'left')}${xf(0,0,0,'left')}<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
  const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',PR='http://schemas.openxmlformats.org/package/2006/relationships',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
- return{nome:`Planilha de marcos${serv?' - '+serv.replace(/[\\/:*?"<>|]+/g,'-').slice(0,60).trim():exemplo?' - exemplo':''}.xlsx`,blob:zip([
+ return{nome:arquivo(`Planilha de marcos${serv?' - '+serv:exemplo?' - exemplo':''}`)+'.xlsx',blob:zip([
   ['[Content_Types].xml',`${CAB}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`],
   ['_rels/.rels',`${CAB}<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
   ['xl/workbook.xml',`${CAB}<workbook ${NS} xmlns:r="${R}"><sheets><sheet name="Marcos" sheetId="1" r:id="rId1"/><sheet name="Processamento" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Marcos!$1:$1</definedName></definedNames></workbook>`],
@@ -259,9 +299,14 @@ $('#g-tab').addEventListener('click',e=>{const b=e.target.closest('[data-tira]')
 $('#g-avisos').addEventListener('click',e=>{const b=e.target.closest('[data-fica]');if(!b)return;const x=new Set(linhas.filter(r=>r.dup&&r.e.src!==b.dataset.fica).map(r=>r.e));itens=itens.filter(y=>!x.has(y));erros=[];mostra()});
 $('#g-fuso').addEventListener('change',()=>mostra());$('#g-prec').addEventListener('change',()=>mostra());
 $('#g-baixa').addEventListener('click',()=>{const x=excel();salva(x.blob,x.nome);$('#g-status').textContent='Planilha pronta. Procure na pasta de downloads.'});
+$('#g-kml').addEventListener('click',()=>{const x=kml();salva(x.blob,x.nome);$('#g-status').textContent='KML pronto. Abra no Google Earth.'});
+$('#g-texto').addEventListener('input',()=>{avisaTexto();cresce()});addEventListener('resize',cresce);
+$('#g-refaz').addEventListener('click',()=>{$('#g-texto').value=base;mudou=false;avisaTexto();cresce()});
+$('#g-copia').addEventListener('click',async()=>{const t=$('#g-texto');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch{t.select();try{ok=document.execCommand('copy')}catch{}}
+ $('#g-copia').textContent=ok?'Texto copiado':'Selecione e copie';setTimeout(()=>$('#g-copia').textContent='Copiar texto',2500)});
 $('#g-limpa').addEventListener('click',()=>{itens=[];erros=[];exemplo=false;$('#g-serv').value='';$('#g-fuso').value='';$('#g-prec').value='';mostra();$('#g-caixa').scrollIntoView({block:'center'})});
 $('#g-exemplo').addEventListener('click',()=>{itens=[];erros=[];exemplo=true;junta(leCSV(EX,'modelo.csv').out);mostra(true)});
 $('#g-modelo').addEventListener('click',()=>salva(new Blob(['\uFEFF'+EX],{type:'text/csv'}),'modelo-marcos.csv'));
 $('#g-fuso').insertAdjacentHTML('beforeend',[18,19,20,21,22,23,24,25].map(z=>`<option value="${z*6-183}">Fuso ${z} (meridiano ${183-z*6}° O)</option>`).join(''));
-window.__plan={utm,geo,geoide,carregaMalha,leCSV,leIBGE,recebe,excel,dados:()=>linhas};
+window.__plan={utm,geo,geoide,carregaMalha,leCSV,leIBGE,recebe,excel,kml,dados:()=>linhas};
 }

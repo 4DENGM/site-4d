@@ -330,3 +330,5 @@ textarea{min-height:120px;resize:vertical}
 .oc{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:620px){#g-caixa.cheia #g-solta{grid-template-columns:minmax(0,1fr)}.ger .btn{width:100%}#g-solta b{justify-content:center}}
+.g-rel{display:grid;gap:14px;max-width:62em;margin-top:22px;padding-top:30px;border-top:1px solid var(--line)}.g-rel[hidden],.g-rel [hidden]{display:none}
+.g-rel h2{font-size:clamp(22px,2.2vw,28px)}.g-rel>p{color:var(--mute)}#g-texto{min-height:200px;line-height:1.6;overflow:hidden;resize:none}#g-taviso{color:#ffd9c2;font-weight:700}#g-taviso:empty{display:none}

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=11">
+<link rel="stylesheet" href="assets/site.css?v=12">
 </head>
 <body data-pagina="aplicativos.html">
 <header id="topo"></header>
@@ -33,7 +33,7 @@
  <div id="g-inicio">
   <ul class="pontos">
    <li><b>ZIP do IBGE-PPP</b>O arquivo que o IBGE devolve depois do processamento. Traz as coordenadas, as precisões, o geoide e a altitude normal. <a href="https://www.ibge.gov.br/geociencias/informacoes-sobre-posicionamento-geodesico/servicos-para-posicionamento-geodesico/16334-servico-online-para-pos-processamento-de-dados-gnss-ibge-ppp.html" target="_blank" rel="noopener">Abrir o IBGE-PPP</a></li>
-   <li><b>CSV do seu programa</b>Para os marcos que não passaram pelo PPP. Precisa ter nome, coordenadas e altitude geométrica. O geoide é calculado aqui, com a malha hgeoHNOR2025 do IBGE.</li>
+   <li><b>CSV do seu programa</b>Para os marcos que não passaram pelo PPP. Precisa ter nome, coordenadas em SIRGAS 2000 e altitude geométrica. O geoide é calculado aqui, com a malha hgeoHNOR2025 do IBGE.</li>
   </ul>
   <div class="acoes"><button class="btn" type="button" id="g-exemplo">Ver um exemplo</button><button class="btn" type="button" id="g-modelo">Baixar modelo de CSV</button></div>
  </div>
@@ -45,13 +45,19 @@
    <label for="g-prec" id="g-precbox" hidden>Precisão do CSV<select id="g-prec"><option value="">Usar como está no arquivo</option><option value="95">Já está em 95%, igual ao IBGE</option><option value="68">Está em 68% (1 sigma): converter para 95%</option></select></label>
   </div>
   <div class="g-rola" tabindex="0" role="region" aria-label="Prévia da planilha"><table id="g-tab"></table></div>
-  <div class="acoes"><button class="btn or" type="button" id="g-baixa">Baixar Excel</button><button class="btn" type="button" id="g-limpa">Começar de novo</button></div>
-  <p class="fino">Alt.Normal é a Alt.Geo menos o geoide do IBGE de 2025. A segunda aba do Excel traz o referencial, o modelo usado e os dados de cada rastreio. Confira os valores com os relatórios oficiais antes de entregar.</p>
+  <div class="acoes"><button class="btn or" type="button" id="g-baixa">Baixar Excel</button><button class="btn or" type="button" id="g-kml">Baixar KML</button><button class="btn" type="button" id="g-limpa">Começar de novo</button></div>
+  <div class="g-rel">
+   <h2>Texto para o relatório</h2>
+   <p>Preenchido com os dados dos seus marcos. Confira, ajuste o que precisar e copie. O texto também vai na segunda aba do Excel.</p>
+   <textarea id="g-texto" aria-label="Texto para o relatório" rows="12"></textarea>
+   <p id="g-taviso" role="status"></p>
+   <div class="acoes"><button class="btn" type="button" id="g-copia">Copiar texto</button><button class="btn" type="button" id="g-refaz" hidden>Refazer com os dados atuais</button></div>
+  </div>
  </div>
 </div></section>
 
 <footer id="rodape"></footer>
-<script src="assets/site.js?v=11"></script>
-<script src="assets/planilha.js?v=11"></script>
+<script src="assets/site.js?v=12"></script>
+<script src="assets/planilha.js?v=12"></script>
 </body>
 </html>

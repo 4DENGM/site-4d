@@ -27,6 +27,7 @@ window.CATALOGO=[
  frase:'Coloque os ZIPs do IBGE-PPP, sem abrir, e baixe a planilha com todos os marcos.',
  faz:[['Vários marcos de uma vez','Lê coordenadas, precisões e altitudes de cada ZIP e monta uma tabela só, em ordem.'],
   ['Altitude normal','Usa a malha hgeoHNOR2025 do IBGE, também nos marcos que vêm de um CSV.'],
+  ['KML e texto do relatório','Baixa os marcos para o Google Earth e deixa o texto do relatório preenchido, para você conferir.'],
   ['Conferência antes de baixar','Avisa nome repetido, fuso diferente e resultado feito com geoide antigo.'],
   ['Nada fica no site','Os arquivos são lidos no seu aparelho e o Excel é salvo nele.']],
  abrir:'planilha',botao:'Abrir o gerador',nota:'Funciona no computador e no celular, pelo navegador. Não precisa de cadastro.'},

@@ -7,7 +7,7 @@ const PR={
  estradas:{arq:'faixa',t:'Levantamento de faixa para estrada vicinal',k:'Estrada Exemplo',p:'Eixo estaqueado, perfil longitudinal e seções transversais do terreno, com o bueiro cadastrado na estaca certa.',d:[['Extensão','360 m'],['Estacas','a cada 20 m'],['Faixa','30 m']],wa:'levantamento para estrada'},
  obras:{arq:'locacao',t:'Locação topográfica de obra',k:'Galpão Exemplo',p:'Eixos e pilares do projeto do cliente marcados em campo a partir de duas estações, com quadro de coordenadas e conferência pelas diagonais.',d:[['Pontos locados','20 pilares'],['Entre eixos','30 × 20 m'],['Apoio','2 estações']],wa:'locação topográfica de obra'},
  drone:{arq:'aerofotogrametria',t:'Aerofotogrametria e cálculo de volumes',k:'Jazida Exemplo',p:'Ortomosaico com pontos de controle em solo, modelo digital de superfície, perfil e o volume de cada pilha de material.',d:[['Área mapeada','8,21 ha'],['Volume','9.797 m³'],['Controle em solo','6 pontos']],wa:'levantamento com drone'}};
-const $=s=>document.querySelector(s),src=a=>`assets/pranchas/${a}.svg?v=11`;
+const $=s=>document.querySelector(s),src=a=>`assets/pranchas/${a}.svg?v=12`;
 const dl=d=>d.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
 const bt=(id,lazy)=>`<button class="folha" type="button" data-ver="${id}" aria-label="Ampliar a prancha: ${PR[id].t}"><img src="${src(PR[id].arq)}" width="1260" height="891"${lazy?' loading="lazy"':''} alt="${PR[id].t}, exemplo com dados fictícios"><span class="amp">Ampliar</span></button>`;
 
