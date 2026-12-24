@@ -220,9 +220,9 @@ function relatorio(){
  const md=unicos(L.map(r=>r.mod)),ic=L.map(r=>r.inc).filter(v=>v!=null&&isFinite(v)),i0=br(Math.min(...ic)),i1=br(Math.max(...ic));
  if(md.length)p.push(`${um?'A altitude normal foi obtida':'As altitudes normais foram obtidas'} pela diferença entre a altitude geométrica e o fator de conversão do modelo ${eE(md.map(nomeMod))}, do IBGE.${ic.length?` A incerteza do modelo ${um?'neste marco':'nestes marcos'} ${i0===i1?`é de ${i0} m`:`vai de ${i0} m a ${i1} m`}.`:''}`);
  const pr=$('#g-prec').value,temS=C.some(r=>[r.sN,r.sE,r.sZ].some(isFinite)),q=[];
- if(I.length)q.push(C.length?'As precisões do IBGE-PPP têm nível de confiança de 95%':'As precisões informadas têm nível de confiança de 95%');
- if(temS)q.push(pr?(I.length?'as demais também estão em 95%':'As precisões informadas têm nível de confiança de 95%'):(I.length?'as demais têm':'As precisões informadas têm')+' nível de confiança de [informe: 68% ou 95%]');
- if(q.length)p.push(q.join('; ')+'.');
+ if(I.length)q.push(`As precisões (σ) ${quais(I)} são as do relatório do IBGE-PPP, com nível de confiança de 95%.`);
+ if(temS)q.push(`As precisões (σ) ${quais(C)} são as informadas pelo programa de processamento${pr==='68'?', convertidas para o nível de confiança de 95%':pr==='95'?', com nível de confiança de 95%':''}.`);
+ if(q.length)p.push(q.join(' '));
  return p.join('\n\n')}
 let base='';
 const cresce=()=>{const t=$('#g-texto');t.style.height='auto';if(t.scrollHeight)t.style.height=t.scrollHeight+4+'px'};
@@ -305,7 +305,7 @@ $('#g-refaz').addEventListener('click',()=>{$('#g-texto').value=base;mudou=false
 $('#g-copia').addEventListener('click',async()=>{const t=$('#g-texto');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch{t.select();try{ok=document.execCommand('copy')}catch{}}
  $('#g-copia').textContent=ok?'Texto copiado':'Selecione e copie';setTimeout(()=>$('#g-copia').textContent='Copiar texto',2500)});
 $('#g-limpa').addEventListener('click',()=>{itens=[];erros=[];exemplo=false;$('#g-serv').value='';$('#g-fuso').value='';$('#g-prec').value='';mostra();$('#g-caixa').scrollIntoView({block:'center'})});
-$('#g-exemplo').addEventListener('click',()=>{itens=[];erros=[];exemplo=true;junta(leCSV(EX,'modelo.csv').out);mostra(true)});
+$('#g-exemplo').addEventListener('click',()=>{itens=[];erros=[];exemplo=true;junta(leCSV(EX,'modelo.csv').out.map((e,i)=>({...e,src:'IBGE-PPP',arq:e.id+'.26o',ini:`2026/05/1${i} 08:0${i}:00`,fim:`2026/05/1${i} 14:1${i*2}:00`,proc:'2026/05/20',ant:'CHCIBASE NONE',alt:1.5+i/10,orb:'FINAL'})));mostra(true)});
 $('#g-modelo').addEventListener('click',()=>salva(new Blob(['\uFEFF'+EX],{type:'text/csv'}),'modelo-marcos.csv'));
 $('#g-fuso').insertAdjacentHTML('beforeend',[18,19,20,21,22,23,24,25].map(z=>`<option value="${z*6-183}">Fuso ${z} (meridiano ${183-z*6}° O)</option>`).join(''));
 window.__plan={utm,geo,geoide,carregaMalha,leCSV,leIBGE,recebe,excel,kml,dados:()=>linhas};
