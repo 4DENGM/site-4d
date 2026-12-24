@@ -74,8 +74,8 @@ window.STATUS_APP={teste:'Em teste',venda:'Disponível',projeto:'Em projeto'};
 
 /* Logo de cada aplicativo: imagem pronta ou [cor de fundo, desenho em 48 × 48] */
 window.LOGO_APP={
- agrimensor:'assets/app-agrimensor.png',
- gerenciador:'assets/app-gerenciador.png',
+ agrimensor:'assets/app-agrimensor.webp',
+ gerenciador:'assets/app-gerenciador.webp',
  'planilha-marcos':'assets/app-planilha-marcos.webp',
  'memorial':'assets/app-memorial.webp',
  'ppp':'assets/app-ppp.webp',
