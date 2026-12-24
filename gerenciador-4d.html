@@ -654,7 +654,7 @@ const sitMar=m=>m.g?'Georreferenciado':marSt[m.st][0];
 const marSt={pend:['A implantar',''],ras:['Rastreando','p-wa'],fim:['Tempo concluído','p-er'],ok:['Concluído','p-ok']};
 function tMarcos(s){
   const km=kmTrecho(s.mods.tra);
-  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1;min-width:240px">Os marcos aparecem no mapa do celular da equipe, com aviso ao chegar perto. Importe um KML ou KMZ do Google Earth, ou um CSV com <span class="num">nome;E;N;cota</span> (fuso ${s.fuso||21}).</p><label class="b bp">${ic('up',18)} Importar marcos<input type="file" accept=".kml,.kmz,.csv,.txt" data-imp="mar" hidden></label><button class="b" data-a="addmar">${ic('plus',18)} Adicionar marco</button></div>
+  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1;min-width:240px">Os marcos aparecem no mapa do celular da equipe, com aviso ao chegar perto. Importe um KML ou KMZ do Google Earth, ou um CSV com <span class="num">nome;E;N;cota</span>.</p><label class="b bp">${ic('up',18)} Importar marcos<input type="file" accept=".kml,.kmz,.csv,.txt" data-imp="mar" hidden></label><button class="b" data-a="addmar">${ic('plus',18)} Adicionar marco</button></div>
   ${km?`<div class="card" style="margin-bottom:12px;padding:10px 14px;display:flex;gap:10px;align-items:center"><span style="flex:1"><b>Trecho no mapa da equipe</b> <span class="mu num">· ${nf(km,1)} km</span></span><button class="lk" data-a="deltra">Tirar do mapa</button></div>`:''}
   ${s.mar.length?'':'<div class="card empty">Nenhum marco ainda. Importe o arquivo ou adicione um marco.</div>'}
   <div class="tw" ${s.mar.length?'':'hidden'}><table><thead><tr><th>Marco</th><th>Situação</th><th>Operador</th><th>Altura início / fim</th><th>Dif.</th><th>Tipo de medida</th><th>Fotos</th><th>Horário</th></tr></thead><tbody>${s.mar.map(m=>{const o=opBy(m.op);return `<tr><td><b>${esc(m.n)}</b><br><span class="sm mu num">${m.E==null?'sem coordenada':`E ${nf(m.E,3)} · N ${nf(m.N,3)}${m.g&&m.z!=null?` · cota ${nf(m.z,3)}`:''}`}</span></td><td><span class="pill ${m.g?'p-bl':marSt[m.st][1]}">${sitMar(m)}</span>${m.st==='pend'?`<br><button class="lk sm" data-a="tipomar" data-v="${esc(m.n)}" title="Trocar o tipo deste marco">${m.g?'Mudar para a implantar':'Mudar para georreferenciado'}</button> <span class="mu sm">·</span> <button class="lk sm" data-a="delmar" data-v="${esc(m.n)}">Excluir</button>`:''}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'<span class="mu">—</span>'}</td><td class="num">${m.h0?`${m.h0} / ${m.h1||'…'} m`:'—'}</td><td class="num">${m.dif!==''?(m.dif>state.cfg.tol?`<span class="pill p-er">${m.dif} mm</span>`:`${m.dif} mm`)+(m.mot?`<br><span class="sm mu">${esc(m.mot)}</span>`:''):'—'}</td><td class="sm">${esc(m.tipo)||'—'}${m.eqn?`<br><span class="mu">${esc(m.eqn)}</span>`:''}</td><td class="sm num">${[['A',m.fa],['B',m.fb]].filter(x=>x[1]).map(([k,f])=>bFoto(m.op,f,nomeMar(m,k),`${esc(m.n)}_${k}`)).join(' · ')||'—'}</td><td class="sm num">${m.t?`${dmy(m.t)} ${hm(m.t)}`:'—'}</td></tr>`}).join('')}</tbody></table></div>`;
@@ -669,7 +669,7 @@ function tPts(s){
   const loc=s.pts.filter(p=>p.loc).length;
   return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1">${s.pts.length} pontos · ${loc} locados. Na aba Arquivos, baixe o CSV para a coletora e o KML para navegar.</p><label class="b">${ic('up',18)} Importar pontos<input type="file" accept=".kml,.kmz,.csv,.txt" data-imp="pts" hidden></label></div>
   <div class="tw"><table><thead><tr><th>Ponto</th><th>E</th><th>N</th><th>Cota</th><th>Situação</th></tr></thead><tbody>${[...s.pts].sort((a,b)=>!!b.loc-!!a.loc).slice(0,200).map(p=>`<tr><td><b>${esc(p.n)}</b></td><td class="num">${nf(p.E,3)}</td><td class="num">${nf(p.N,3)}</td><td class="num">${nf(p.z,3)}</td><td>${p.loc?`<span class="pill p-ok">Locado</span> <span class="sm mu">${esc(opBy(p.loc)?.nome||'')}</span>`:'<span class="pill">A locar</span>'}</td></tr>`).join('')}</tbody></table></div>${s.pts.length>200?'<p class="sm mu" style="margin:8px 0 0">Mostrando 200. A lista completa está nos arquivos.</p>':''}
-  <p class="sm mu" style="margin-top:8px">Formato aceito: uma linha por ponto, <span class="num">nome;E;N;cota</span> (SIRGAS 2000 / UTM, fuso ${s.fuso||21}). Também aceita vírgula ou tabulação, e arquivos KML e KMZ.</p>`;
+  <p class="sm mu" style="margin-top:8px">Formato aceito: uma linha por ponto, <span class="num">nome;E;N;cota</span> (SIRGAS 2000 / UTM). Também aceita vírgula ou tabulação, e arquivos KML e KMZ.</p>`;
 }
 function tArq(s){
   const ops=quemFez(s),sub=SUB(s),env=envFiles(s);
@@ -802,13 +802,13 @@ function simplifica(T){
 }
 let impMar=null;
 function marForm(){
-  const {nome,P,T,fuso,fora}=impMar,s=cur(),km=kmTrecho(T),n=P.length;
+  const {nome,P,T,fuso,fora,kml}=impMar,s=cur(),km=kmTrecho(T),n=P.length;
   const op=(v,t,d)=>`<label class="chk" style="align-items:flex-start;padding:12px;margin-bottom:8px"><input type="radio" name="mt" value="${v}" style="margin-top:3px"><span>${t}<br><span class="sm mu" style="font-weight:600">${d}</span></span></label>`;
   modal(`${mdh('Importar marcos',`${esc(nome)} · ${n} ${n===1?'ponto':'pontos'}${km?` · trecho de ${nf(km,1)} km`:''}`)}
   ${n?`<h3 style="margin-top:0">Estes marcos são:</h3>${op('i','A implantar','Posição aproximada. A equipe acha o lugar, implanta e faz o rastreio.')}${op('g','Já georreferenciados','Coordenada definida. Aparecem em azul no mapa e vão para a coletora como apoio.')}
   <p class="sm mu num" style="margin:10px 0">${P.slice(0,8).map(p=>esc(p.n)).join(' · ')}${n>8?` … e mais ${n-8}`:''}</p>`:''}
   ${km?`<label class="chk"><input type="checkbox" id="mtr" checked>Mostrar o trecho no mapa da equipe${kmTrecho(s.mods.tra)?' (troca o atual)':''}</label>`:''}
-  ${fuso!==(s.fuso||21)?`<p class="sm mu" style="margin:10px 0 0">O serviço passa do fuso ${s.fuso||21} para o ${fuso}, que é o do arquivo.</p>`:''}${fora?`<p class="erro" style="margin:10px 0 0">${fora} ${fora===1?'ponto ficou':'pontos ficaram'} de fora: longe demais do fuso ${fuso}.</p>`:''}
+  ${!n?'':kml?`<p class="sm mu" style="margin:10px 0 0">Coordenadas em UTM, fuso ${fuso} Sul.</p>`:`<label class="f" style="margin:12px 0 0">Fuso das coordenadas do arquivo<select class="in" id="mfu">${[18,19,20,21,22,23,24,25].map(f=>`<option value="${f}"${f===fuso?' selected':''}>${f} Sul</option>`).join('')}</select><span class="hint">O CSV não traz o fuso. Confira antes de importar.</span></label>`}${fora?`<p class="erro" style="margin:10px 0 0">${fora} ${fora===1?'ponto ficou':'pontos ficaram'} de fora: longe demais do fuso ${fuso}.</p>`:''}
   <div class="mdf"><button class="b" data-a="close">Cancelar</button><button class="b bp" data-a="impmar">${ic('check',18)} Importar</button></div>`);
 }
 
@@ -868,7 +868,8 @@ const A={
   sst:v=>{if(v==='and'&&semDrive())return;const s=cur();if(v==='and'&&s.st==='con')return reabre(s);s.st=v;state.feed.unshift(ev(Date.now(),null,s.id,v==='and'?'Serviço liberado para a equipe':v==='con'?'Serviço concluído pelo escritório':'Serviço reaberto','clip'));R();toast(v==='and'?`${s.nome} liberado para a equipe`:v==='con'?`${s.nome} concluído.${ligado()?' Os registros vão para o Drive e saem do servidor.':''}`:`${s.nome} reaberto`)},
   tog:v=>{const s=cur(),i=s.ops.indexOf(v),o=opBy(v);if(i<0){s.ops.push(v);onum(s,v)}else s.ops.splice(i,1);R();toast(i<0?`${s.nome} liberado para ${o.nome} · pasta ${oFold(s,o)}`:`${s.nome} retirado de ${o.nome}`)},
   addmar:()=>{const s=cur(),n=novoMarco(s);s.mods.mar=aImpl(s).length;R();toast(`${n} adicionado`)},
-  impmar:()=>{const s=cur(),{P,T,fuso}=impMar,tp=document.querySelector('[name=mt]:checked')?.value,tra=$('#mtr')?.checked;if(P.length&&!tp)return toast('Diga se os marcos são a implantar ou já georreferenciados');if(!P.length&&!tra)return closeM();
+  impmar:()=>{const s=cur(),{T}=impMar;let {P,fuso}=impMar;const tp=document.querySelector('[name=mt]:checked')?.value,tra=$('#mtr')?.checked;if(P.length&&!tp)return toast('Diga se os marcos são a implantar ou já georreferenciados');if(!P.length&&!tra)return closeM();
+    const fa=+$('#mfu')?.value||fuso;if(fa!==fuso){if(temCoord(s))P=P.map(p=>{if(!naFaixa(p))return p;const g=utmInv(p.E,p.N,fa),u=utm(g.lat,g.lon,fuso);return{...p,E:+u.E.toFixed(3),N:+u.N.toFixed(3)}});else fuso=fa}
     s.fuso=fuso;let novos=0,feitos=0;P.forEach(p=>{let m=s.mar.find(m=>m.n.toLowerCase()===p.n.toLowerCase());if(!m){m=marco(p.n);s.mar.push(m);novos++}m.E=p.E;m.N=p.N;if(m.st!=='pend'&&tp==='g'){feitos++;return}if(tp==='g'){m.g=1;m.z=p.z||null}else{delete m.g;delete m.z}});
     if(tra)s.mods.tra=simplifica(T);s.mods.mar=aImpl(s).length;impMar=null;junta();closeM();R();
     toast([P.length&&`${P.length} ${P.length===1?'marco importado':'marcos importados'}${novos<P.length?` (${P.length-novos} já existiam e foram atualizados)`:''}`,tra&&'trecho no mapa',feitos&&`${feitos} já em rastreio: continuam como implantação`].filter(Boolean).join(' · '))},
@@ -951,8 +952,8 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.imp|
   if(para==='new'){impPts=P;impTra=T.length?simplifica(T):null;if(A.kml)$('#sf').value=fusoDe(P);$('#mpn').textContent=`${P.length} pontos lidos (${P[0].n} … ${P[P.length-1].n})${tx}`;$('#mp').checked=true;return}
   const fuso=A.kml&&P.length&&!temCoord(s)?fusoDe(P):s.fuso||21,n=P.length;P=proj(P,fuso);if(A.kml)P=P.filter(naFaixa);
   if(n&&!P.length)return toast(`Os pontos do arquivo estão longe demais do fuso ${fuso}. Confira o fuso do serviço em Editar.`);
-  if(para==='mar'){impMar={nome:f.name,P,T,fuso,fora:n-P.length};return marForm()}
-  s.fuso=fuso;s.pts=P;s.mods.pts=P.length;if(T.length)s.mods.tra=simplifica(T);junta();R();toast(`${P.length} pontos importados${tx}${n>P.length?` · ${n-P.length} fora do fuso ${fuso}`:''}`)});
+  if(para==='mar'){impMar={nome:f.name,P,T,fuso,fora:n-P.length,kml:A.kml};return marForm()}
+  s.fuso=fuso;s.pts=P;s.mods.pts=P.length;if(T.length)s.mods.tra=simplifica(T);junta();R();toast(`${P.length} pontos importados · fuso ${fuso}${tx}${n>P.length?` · ${n-P.length} fora do fuso ${fuso}`:''}`)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#md').hidden)closeM()});
 $('#md').addEventListener('click',e=>{if(e.target.id==='md')closeM()});
 
