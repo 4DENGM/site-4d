@@ -254,7 +254,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vistoria.js?v=7"></script>
 <script src="app/mapa.js?v=8"></script>
-<script src="assets/voo.js?v=6"></script>
+<script src="assets/voo.js?v=7"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -942,8 +942,8 @@ function batDe(A){const s=cur(),n=A.pts.length+A.linhas.length;if(!n)return toas
 /* ---------- caderneta da base: preenchida no celular ---------- */
 function tCad(s){
   if(!s.cads.length)return '<div class="card empty">Nenhuma base registrada ainda. A equipe informa no celular o marco da base, a altura da antena e o ponto de conferência.</div>';
-  return `<div class="vb"><p class="mu" style="margin:0;flex:1;min-width:220px">Onde cada base foi montada, com qual altura e o que conferiu os dados.</p><button class="b bs" data-a="csv" data-v="cad|">${ic('doc',16)} Baixar caderneta</button></div>
-  <div class="tw"><table><thead><tr><th>Marco da base</th><th>Altura da antena</th><th>No fim</th><th>Conferência dos dados</th><th>Trabalhos</th><th>Horário</th><th>Equipe</th></tr></thead><tbody>${s.cads.map(c=>{const d=VOO.difC(c);return `<tr><td><b>${esc(c.mar)}</b>${c.obs?`<br><span class="sm mu">${esc(c.obs)}</span>`:''}</td><td class="num"><b>${esc(c.h0)} m</b><br><span class="sm mu">${esc(c.tipo)}</span></td><td class="num">${c.h1?`${esc(c.h1)} m<br>${d>state.cfg.tol?`<span class="pill p-er">${d} mm</span>${c.mot?` <span class="sm mu">${esc(c.mot)}</span>`:''}`:`<span class="sm mu">${d} mm</span>`}`:'<span class="pill p-wa">Base ligada</span>'}</td><td class="sm">${VOO.confC(c).map(esc).join('<br>')||'<span class="mu">Não informado</span>'}</td><td class="sm">${VOO.usoC(c).map(esc).join('<br>')||'—'}</td><td class="sm num">${dmy(c.ini)}<br>${hm(c.ini)}${c.st==='ok'?` às ${hm(c.fim)}`:''}</td><td class="sm">${esc(c.quem)}</td></tr>`}).join('')}</tbody></table></div>`}
+  return `<div class="vb"><p class="mu" style="margin:0;flex:1;min-width:220px">Onde cada base foi montada, para que foi usada, com qual altura e o que conferiu os dados.</p><button class="b bs" data-a="csv" data-v="cad|">${ic('doc',16)} Baixar caderneta</button></div>
+  <div class="tw"><table><thead><tr><th>Marco da base</th><th>Usada para</th><th>Dia e horário</th><th>Altura da antena</th><th>No fim</th><th>Conferência dos dados</th><th>Equipe</th></tr></thead><tbody>${s.cads.map(c=>{const d=VOO.difC(c);return `<tr><td><b>${esc(c.mar)}</b>${c.obs?`<br><span class="sm mu">${esc(c.obs)}</span>`:''}</td><td><b>${VOO.usoC(c).map(esc).join('<br>')||'<span class="mu">Não informado</span>'}</b></td><td class="sm num">${dmy(c.ini)}<br>${hm(c.ini)}${c.st==='ok'?` às ${hm(c.fim)}`:''}</td><td class="num"><b>${esc(c.h0)} m</b><br><span class="sm mu">${esc(c.tipo)}</span></td><td class="num">${c.h1?`${esc(c.h1)} m<br>${d>state.cfg.tol?`<span class="pill p-er">${d} mm</span>${c.mot?` <span class="sm mu">${esc(c.mot)}</span>`:''}`:`<span class="sm mu">${d} mm</span>`}`:'<span class="pill p-wa">Base ligada</span>'}</td><td class="sm">${VOO.confC(c).map(esc).join('<br>')||'<span class="mu">Não informado</span>'}</td><td class="sm">${esc(c.quem)}</td></tr>`}).join('')}</tbody></table></div>`}
 
 /* ---------- drone: só o que o escritório manda para a equipe, tudo opcional ---------- */
 let ANX=false;
