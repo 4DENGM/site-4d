@@ -191,7 +191,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="md" hidden></div>
 <div id="falha" role="alert" hidden><span>A mudança ainda não foi salva.</span><button class="b bs" data-a="tenta">Tentar de novo</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="assets/vistoria.js?v=2"></script>
+<script src="assets/vistoria.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -317,7 +317,7 @@ const mexendo=()=>!$('#md').hidden||/INPUT|SELECT|TEXTAREA/.test(document.active
 /* a cada 20 s, com a página à vista, busca o que mudou no campo */
 async function busca(){
   if(document.hidden||state.r!=='main'||buscando)return;buscando=true;const lic=state.lic;
-  try{const {data,error}=await db.from('operadores').select('*');if(error)throw error;let mud=await leCampo();if(state.pg==='nuvem'||state.pg==='painel')mud=await leNuvem()||mud;
+  try{const {data,error}=await db.from('operadores').select('*');if(error)throw error;let mud=await leCampo();if(state.pg==='nuvem'||state.pg==='painel'||state.pg==='servico'&&cur()&&!noDrive(cur()))mud=await leNuvem()||mud;
     if(state.lic!==lic||state.r!=='main')return;
     for(const o of data){const n=doOp(o),i=state.ops.findIndex(x=>x.id===o.id),k='operadores:'+o.id;
       if(i>=0){if(gravado.get(k)!==JSON.stringify(LINHAS.operadores()[i])||JSON.stringify(state.ops[i])===JSON.stringify(n))continue;state.ops[i]=n}else state.ops.push(n);
@@ -345,19 +345,33 @@ async function concluiNuvem(){
   catch(e){console.error(e);modal(`${mdh('Não foi possível conectar')}<p class="mu">${NERR[e.erro]||'Confira a internet e tente de novo.'}</p><div class="mdf"><button class="b" data-a="close">Fechar</button><button class="b bp" data-a="conn">Conectar de novo</button></div>`)}
   state.ligando=false;await leNuvem();R()}
 
+/* pastas no Drive: o servidor guarda o endereço de cada uma quando cria */
+const drv=id=>`https://drive.google.com/drive/folders/${encodeURIComponent(id)}`,ligado=()=>state.nuvem?.estado==='ok';
+const noDrive=s=>state.nuvem&&state.nuvem.estado!=='desligada'?state.nuvem.pastas?.[s.id]:null;
+const bDrive=(s,cls='')=>{const p=noDrive(s);return p?`<a class="b ${cls}" href="${drv(p[0])}" target="_blank" rel="noopener" title="Conta ${esc(state.nuvem.conta)}">${ic('ext',18)} Abrir pasta no Drive</a>`:''};
+
 /* ---------- fotos ---------- */
 const URLS={};
 async function foto(s,op,f){const p=`${state.lic.id}/${s.id}/${op}/${f.id}.jpg`;const {data,error}=await db.storage.from('fotos').download(p);if(error)throw error;return data}
 const nomeMar=(m,k)=>`${m.n}_${k}.jpg`,nomeIt=(x,i)=>`${x.id}_${i+1}_${fts(x.fs[i].t)}.jpg`;
 
 /* ---------- vistoria: planilha Excel com as fichas de toda a equipe ---------- */
-const VIS=window.VIS,visDe=s=>VIS?s.items.filter(VIS.e):[];
-const planVis=(s,pega,anda)=>VIS.planilha({itens:visDe(s).map(x=>({...x,tipo:x.tip,fotos:x.fs,quem:opBy(x.op)?.nome||''})),serv:s.nome,mun:s.mun||'',cli:s.cli||'',fuso:s.fuso||21,foto:pega||((x,f)=>f.up?foto(s,x.op,f):null),anda});
+const VIS=window.VIS,visDe=(s,op)=>VIS?s.items.filter(x=>VIS.ficha(x)&&(!op||x.op===op)):[];
+const planVis=(s,pega,anda,op)=>VIS.planilha({itens:visDe(s,op).map(x=>({...x,tipo:x.tip,fotos:x.fs,quem:opBy(x.op)?.nome||''})),serv:s.nome,mun:s.mun||'',cli:s.cli||'',fuso:s.fuso||21,foto:pega||((x,f)=>f.up?foto(s,x.op,f):null),anda});
 let montando=false;
 async function baixaVis(){
   if(montando)return;montando=true;const s=cur(),b=$('#bv'),diz=t=>{if(b?.isConnected)b.lastChild.textContent=t};
   try{const r=await planVis(s,null,(a,t)=>diz(` Foto ${a} de ${t}`));baixaArq(r.blob,r.nome);toast(r.faltou?`Planilha baixada. ${r.faltou} ${r.faltou===1?'foto ainda não chegou':'fotos ainda não chegaram'} do celular.`:'Planilha baixada')}
-  catch(e){console.error(e);toast('Não foi possível montar a planilha. Confira a internet e tente de novo.')}finally{montando=false;diz(' Planilha de vistoria (Excel)')}}
+  catch(e){console.error(e);toast('Não foi possível montar a planilha. Confira a internet e tente de novo.')}finally{montando=false;diz(' Baixar planilha (Excel)')}}
+/* a planilha vai para a pasta do serviço no Drive; a que já estiver lá é substituída */
+function salvaVis(){const p=noDrive(cur());if(p?.[1])return ask('Atualizar a planilha no Drive?','Já existe uma planilha deste serviço no Drive. Ela será trocada por uma nova, com o que veio do campo até agora. Se você corrigiu algo nela, baixe uma cópia antes.','Atualizar',enviaVis);enviaVis()}
+async function enviaVis(){
+  if(montando)return;montando=true;const s=cur(),b=$('#bd'),diz=t=>{if(b?.isConnected)b.lastChild.textContent=t};
+  try{const r=await planVis(s,null,(a,t)=>diz(` Foto ${a} de ${t}`));diz(' Enviando…');
+    const {data:{session}}=await db.auth.getSession(),q=await fetch(`${SB}/functions/v1/nuvem?acao=planilha&servico=${s.id}&nome=${r.nome.startsWith('Cadastro')?'cadastro':'vistoria'}`,{method:'POST',headers:{apikey:PUB,Authorization:`Bearer ${session?.access_token||PUB}`,'Content-Type':r.blob.type||'application/octet-stream'},body:r.blob}),d=await q.json().catch(()=>({}));
+    if(!q.ok)throw Object.assign(new Error(d.erro||q.status),{erro:d.erro});
+    toast(r.faltou?`Planilha salva no Drive. ${r.faltou} ${r.faltou===1?'foto ainda não chegou':'fotos ainda não chegaram'} do celular.`:'Planilha salva na pasta do serviço, no Drive');montando=false;await leNuvem();R()}
+  catch(e){console.error(e);toast(e.erro==='pasta'?'A pasta deste serviço não está mais no Drive. Ela volta no próximo envio do campo.':NERR[e.erro]||'Não foi possível salvar no Drive. Tente de novo.')}finally{montando=false;diz(noDrive(s)?.[1]?' Atualizar no Drive':' Salvar no Drive')}}
 
 /* ---------- ZIP sem compressão (fotos já são comprimidas) ---------- */
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xEDB88320:n>>>1;return n>>>0});
@@ -378,11 +392,12 @@ async function baixaTudo(){
   try{
     L.push([`${raiz}00-Consolidado/implantacao.csv`,bom+csvFor('imp',s)],[`${raiz}00-Consolidado/levantamento.csv`,bom+csvFor('lev',s)],[`${raiz}00-Consolidado/pontos_locados.csv`,bom+csvFor('loc',s)]);
     for(const o of ops){const dir=`${raiz}${oFold(s,o)}/`,M=marDe(s,o),I=s.items.filter(x=>x.op===o.id);sub.forEach(x=>L.push([`${dir}${x}/`,'']));
-      if(M.length)L.push([`${dir}${sub[0]}/implantacao.csv`,bom+csvFor('imp',s,o)]);if(I.length)L.push([`${dir}${sub[1]}/levantamento.csv`,bom+csvFor('lev',s,o)]);
+      if(M.length)L.push([`${dir}${sub[0]}/implantacao.csv`,bom+csvFor('imp',s,o)]);if(I.some(x=>!VIS?.ficha(x)))L.push([`${dir}${sub[1]}/levantamento.csv`,bom+csvFor('lev',s,o)]);
       env.forEach(f=>L.push([`${dir}${sub[2]}/${f.n}`,(f.a==='kml'?'':bom)+csvFor(f.a,s)]));if(s.reg.some(c=>c.t==='loc'&&c.d.loc&&c.op===o.id))L.push([`${dir}${sub[2]}/pontos_locados.csv`,bom+csvFor('loc',s,o)]);
       for(const [n,f] of [...fotosMar(M).map(([n,f])=>[`${dir}${sub[0]}/${n}`,f]),...I.flatMap(x=>x.fs.map((f,i)=>[`${dir}${sub[1]}/${nomeIt(x,i)}`,f]))])f.up?F.push([n,o.id,f]):falta++}
     let i=0,ok=0,erro=0;await Promise.all([0,1,2,3].map(async()=>{while(i<F.length){const [n,op,f]=F[i++];try{L.push([n,await foto(s,op,f)]);ok++}catch(e){console.error(e);erro++}if(b.isConnected)b.lastChild.textContent=` Fotos ${ok} de ${F.length}`}}));
-    if(visDe(s).length)try{const M=new Map(L.filter(x=>x[1] instanceof Blob)),r=await planVis(s,(x,f)=>{const o=opBy(x.op);return o&&M.get(`${raiz}${oFold(s,o)}/${sub[1]}/${nomeIt(s.items.find(y=>y.id===x.id&&y.op===x.op),x.fotos.indexOf(f))}`)});L.push([`${raiz}00-Consolidado/${r.nome}`,r.blob])}catch(e){console.error(e);L.push([`${raiz}LEIA - planilha de vistoria.txt`,'A planilha de vistoria não pôde ser montada. Baixe na aba Levantamento.'])}
+    if(visDe(s).length)try{const M=new Map(L.filter(x=>x[1] instanceof Blob)),pg=(x,f)=>{const o=opBy(x.op);return o&&M.get(`${raiz}${oFold(s,o)}/${sub[1]}/${nomeIt(s.items.find(y=>y.id===x.id&&y.op===x.op),x.fotos.indexOf(f))}`)},qv=ops.filter(o=>visDe(s,o.id).length);if(b.isConnected)b.lastChild.textContent=' Montando a planilha…';
+      const r=await planVis(s,pg);L.push([`${raiz}${r.nome}`,r.blob]);for(const o of qv){const p=qv.length>1?await planVis(s,pg,null,o.id):r;L.push([`${raiz}${oFold(s,o)}/${sub[1]}/${p.nome.replace(/\.xlsx$/,` - ${safeN(o.nome)}.xlsx`)}`,p.blob])}}catch(e){console.error(e);L.push([`${raiz}LEIA - planilha de vistoria.txt`,'A planilha de vistoria não pôde ser montada. Baixe na aba Levantamento.'])}
     if(erro)L.push([`${raiz}LEIA - fotos que faltaram.txt`,`${erro} foto(s) não puderam ser baixadas. Baixe o arquivo de novo.`]);
     baixaArq(await zip(L),`${s.pasta}.zip`);toast(erro?`ZIP baixado, mas ${erro} foto(s) falharam. Tente de novo.`:falta?`ZIP baixado. ${falta} foto(s) ainda não chegaram do celular.`:'ZIP baixado')
   }catch(e){console.error(e);toast('Não foi possível montar o ZIP. Tente de novo.')}finally{zipando=false;if(b.isConnected)b.lastChild.textContent=' Baixar tudo (ZIP)'}}
@@ -592,7 +607,7 @@ function vServico(){
   return `<button class="lk" data-a="go" data-v="servicos" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:10px">${ic('back',16)} Serviços</button>
   <div class="ph"><div><h1>${esc(s.nome)}</h1><p class="mu" style="margin:0">${[s.tipo,s.mun,s.cli&&`cliente ${s.cli}`].filter(Boolean).map(esc).join(' · ')} · pasta <b class="num">${s.ano} › ${esc(s.pasta)}</b></p></div>
     ${stPill(s)}${s.st==='pla'?`<button class="b bp" data-a="sst" data-v="and">Liberar para a equipe</button>`:s.st==='and'?`<button class="b" data-a="sst" data-v="con">${ic('check',18)} Concluir serviço</button>`:`<button class="b" data-a="sst" data-v="and">Reabrir</button>`}
-    <button class="b" data-a="editsvc">Editar</button><button class="b bd" data-a="delsvc">Excluir</button></div>
+    ${bDrive(s)}<button class="b" data-a="editsvc">Editar</button><button class="b bd" data-a="delsvc">Excluir</button></div>
   <div class="tabs">${T.map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-current="${state.tab===k}">${t}</button>`).join('')}</div>
   <div id="tabc">${({resumo:tResumo,equipe:tEquipe,marcos:tMarcos,lev:tLev,pts:tPts,arq:tArq})[state.tab](s)}</div>`;
 }
@@ -623,7 +638,7 @@ function tMarcos(s){
 function tLev(s){
   if(!s.items.length)return `<div class="card empty">Nenhum item levantado ainda. Eles aparecem aqui quando a equipe registrar no app.</div>`;
   const nv=visDe(s).length;
-  return `${nv?`<div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">${nv} ${nv===1?'vistoria':'vistorias'}</h3><span class="sm mu">Uma ficha por página, a lista para ajustar e as fotos dos problemas. Corrija na aba Lista: as fichas mudam sozinhas.</span></div><button class="b bp" id="bv" data-a="vist">${ic('doc',18)}<span> Planilha de vistoria (Excel)</span></button></div>`:''}<div class="tw"><table><thead><tr><th>Item</th><th>Tipo</th><th>Estado</th><th>Operador</th><th>E / N</th><th>Cota cel.</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op);return `<tr><td><b class="num">${esc(x.id)}</b><br><span class="sm mu">${dmy(x.t)} ${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td>${VIS?.e(x)?((g,t)=>`<span class="pill ${{Bom:'p-ok',Regular:'p-wa',Ruim:'p-er',Parcial:'p-bl'}[g]||''}">${esc(g)}</span>${t!==g?`<br><span class="sm mu">${esc(t.slice(g.length+2))}</span>`:''}`)(VIS.geral({...x,tipo:x.tip}),VIS.resumo({...x,tipo:x.tip,fotos:x.fs})):!x.est?'—':x.est==='Bom'?'<span class="pill p-ok">Bom</span>':`<span class="pill p-wa">${esc(x.est)}</span>`}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${x.E==null?'sem coordenada':`${nf(x.E,1)}<br>${nf(x.N,1)}<br><span class="mu">±${esc(x.acc)} m</span>`}</td><td class="num">${x.z==null?'—':nf(x.z,1)}</td><td class="num sm">${x.fs.map((f,i)=>bFoto(x.op,f,nomeIt(x,i),VIS?.e(x)?esc(VIS.nomeFoto({...x,tipo:x.tip,fotos:x.fs},f)):`Foto ${i+1}`)).join('<br>')||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}</tbody></table></div>
+  return `${nv?`<div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Planilha com ${nv} ${nv===1?'ficha':'fichas'}</h3><span class="sm mu">Uma ficha por página, a lista para ajustar e as fotos dos problemas. Corrija na aba Lista: as fichas mudam sozinhas.</span></div><button class="b bp" id="bv" data-a="vist">${ic('doc',18)}<span> Baixar planilha (Excel)</span></button>${ligado()&&noDrive(s)?`<button class="b" id="bd" data-a="visd">${ic('up',18)}<span> ${noDrive(s)[1]?'Atualizar no Drive':'Salvar no Drive'}</span></button>`:''}</div>`:''}<div class="tw"><table><thead><tr><th>Item</th><th>Tipo</th><th>Estado</th><th>Operador</th><th>E / N</th><th>Cota cel.</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op);return `<tr><td><b class="num">${esc(x.id)}</b><br><span class="sm mu">${dmy(x.t)} ${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td>${VIS?.e(x)?((g,t)=>`<span class="pill ${{Bom:'p-ok',Regular:'p-wa',Ruim:'p-er',Parcial:'p-bl'}[g]||''}">${esc(g)}</span>${t!==g?`<br><span class="sm mu">${esc(t.slice(g.length+2))}</span>`:''}`)(VIS.geral({...x,tipo:x.tip}),VIS.resumo({...x,tipo:x.tip,fotos:x.fs})):!x.est?'—':x.est==='Bom'?'<span class="pill p-ok">Bom</span>':`<span class="pill p-wa">${esc(x.est)}</span>`}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${x.E==null?'sem coordenada':`${nf(x.E,1)}<br>${nf(x.N,1)}<br><span class="mu">±${esc(x.acc)} m</span>`}</td><td class="num">${x.z==null?'—':nf(x.z,1)}</td><td class="num sm">${x.fs.map((f,i)=>bFoto(x.op,f,nomeIt(x,i),VIS?.e(x)?esc(VIS.nomeFoto({...x,tipo:x.tip,fotos:x.fs},f)):`Foto ${i+1}`)).join('<br>')||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}</tbody></table></div>
   <p class="sm mu" style="margin-top:8px">A cota do celular serve para localizar o item. A cota de projeto vem do ponto medido com o GNSS.</p>`;
 }
 function tPts(s){
@@ -639,7 +654,7 @@ function tArq(s){
   const more=(L,n)=>L.slice(0,n).map(f=>file(f)).join('')+(L.length>n?`<div class="tr f2 sm mu">… e mais ${L.length-n}</div>`:'');
   return `<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Arquivos para o campo</h3><span class="sm mu">Gerados com os marcos e pontos deste serviço. Toque em “ver” para conferir e baixar.</span></div></div>
     <div class="tree">${env.length?env.map(f=>file(f.n,f.a?`${f.a}|`:'',f.apoio?'apoio':'gerado')).join(''):'<p class="sm mu" style="margin:0">Nada ainda. Cadastre marcos ou importe pontos.</p>'}</div></div>
-  <div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Tudo o que veio do campo</h3><span class="sm mu num">${esc(s.pasta)}.zip com uma pasta por operador, as fotos e o 00-Consolidado com todos juntos.</span></div><button class="b bp" id="bz" data-a="tudo">${ic('fold',18)}<span> Baixar tudo (ZIP)</span></button></div>
+  <div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 2px">Tudo o que veio do campo</h3><span class="sm mu num">${esc(s.pasta)}.zip com a planilha de fichas (Excel), uma pasta por operador e as fotos. Os arquivos .csv são só dados, para importar em outro programa.</span></div><button class="b bp" id="bz" data-a="tudo">${ic('fold',18)}<span> Baixar tudo (ZIP)</span></button>${bDrive(s)}</div>
   <div class="grid g2">
   ${ops.map(o=>{const mm=marDe(s,o),mf=fotosMar(mm).map(x=>x[0]),bi=s.items.filter(x=>x.op===o.id),bf=bi.flatMap(x=>x.fs.map((f,i)=>nomeIt(x,i)));
     const hasImp=mm.length>0,hasLev=bi.length>0,hasLoc=s.reg.some(c=>c.t==='loc'&&c.d.loc&&c.op===o.id);
@@ -735,7 +750,7 @@ function vNuvem(){
     :`<div class="card"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${G}<div style="flex:1;min-width:180px"><b style="font-size:17px">Google Drive</b><br><span class="sm mu" style="overflow-wrap:anywhere">${esc(N.conta)}</span></div><span class="pill ${ruim?'p-er':'p-ok'}">${ruim?'Parado':'Conectado'}</span></div>
       <table style="margin-top:10px"><tbody><tr><td class="mu">Último envio</td><td class="num">${N.ultimo?`${dmy(N.ultimo)} às ${hm(N.ultimo)}`:'Ainda não houve'}</td></tr><tr><td class="mu">Situação</td><td>${N.faltam?`${N.faltam} serviço${N.faltam>1?'s':''} com novidades para enviar`:'Tudo enviado'}</td></tr></tbody></table>
       ${ruim||N.erro?`<p class="erro" role="alert" style="margin:10px 0 0">${NERR[ruim?'reconectar':N.erro]||NERR.servidor}</p>`:''}
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${ruim?`<button class="b bp" data-a="conn">Conectar de novo</button>`:`<a class="b bp" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener">${ic('ext',18)} Abrir o Drive</a>`}<button class="b" data-a="desliga">Desconectar</button></div></div>`;
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${ruim?`<button class="b bp" data-a="conn">Conectar de novo</button>`:`<a class="b bp" href="${N.raiz?drv(N.raiz):'https://drive.google.com/drive/my-drive'}" target="_blank" rel="noopener">${ic('ext',18)} Abrir a pasta no Drive</a>`}<button class="b" data-a="desliga">Desconectar</button></div></div>`;
   return `<div class="ph"><div><h1>Nuvem da empresa</h1><p class="mu" style="margin:0">As fotos e os dados de cada serviço liberado vão sozinhos para o Google Drive da empresa.</p></div></div>
   <div class="grid g2"><div class="grid" style="align-content:start">${card}<div class="card"><b>Microsoft 365 (OneDrive)</b><br><span class="sm mu">Ainda não está pronto. Enquanto isso, baixe o ZIP em cada serviço, na aba Arquivos.</span></div></div>${how}</div>`;
 }
@@ -781,7 +796,7 @@ const A={
   photo:async v=>{const [op,id,n]=v.split('|'),s=cur();modal(`${mdh(esc(n),esc(cpath(s,opBy(op))))}<div id="fv" class="card empty" style="min-height:240px;display:grid;place-items:center">Abrindo a foto…</div>`,true);
     try{const u=URLS[id]||(URLS[id]=URL.createObjectURL(await foto(s,op,{id}))),x=$('#fv');if(x)x.outerHTML=`<img src="${u}" alt="${esc(n)}" style="display:block;width:100%;border-radius:14px"><div class="mdf"><a class="b bp" href="${u}" download="${esc(n)}">Baixar foto</a></div>`}
     catch(e){console.error(e);const x=$('#fv');if(x)x.textContent='Não foi possível abrir a foto. Tente de novo.'}},
-  tudo:()=>baixaTudo(),vist:()=>baixaVis(),
+  tudo:()=>baixaTudo(),vist:()=>baixaVis(),visd:()=>salvaVis(),
   csv:v=>{const a=arquivo(v);modal(`${mdh(`${esc(a.n)}${a.o?` · ${esc(a.o.nome)}`:''}`,esc(a.onde))}<pre class="pre">${esc(a.txt)}</pre><p class="sm mu" style="margin:0">${/kml$/.test(a.n)?'Abre no Google Earth, no Google Maps e na maioria das coletoras. Coordenadas em graus (SIRGAS 2000).':'Separador “;” e vírgula decimal: abre direto no Excel.'}</p><div class="mdf"><button class="b" data-a="close">Fechar</button><button class="b bp" data-a="baixa" data-v="${esc(v)}">Baixar</button></div>`,true)},
   baixa:v=>{const a=arquivo(v);baixaArq(new Blob([(/csv$/.test(a.n)?'\ufeff':'')+a.txt],{type:/kml$/.test(a.n)?'application/vnd.google-earth.kml+xml':'text/csv;charset=utf-8'}),a.n)},
   newsvc:()=>{pastaTouched=false;svcForm()},
