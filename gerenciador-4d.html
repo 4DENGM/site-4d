@@ -80,7 +80,7 @@ html.sol .lg{filter:invert(1)}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .g2{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
 .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}.pn>.grid{display:contents}.pn .o2{order:2}.pn .o3{order:3}.pn .o4{order:4}.pn .o5{order:5}}
 @media(max-width:700px){.g3{grid-template-columns:1fr}}
 .kpi b{display:block;font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
 .kpi span{font-size:13px;color:var(--mu);font-weight:700}
@@ -134,8 +134,8 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .fd .tx small{display:block;color:var(--mu);font-size:12px;font-weight:700}
 .fd.new{animation:fl 2.4s ease}
 @keyframes fl{0%{background:color-mix(in srgb,var(--or) 22%,transparent)}100%{background:transparent}}
-.mg{position:relative;height:460px;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--ln)}
-@media(max-width:700px){.mg{height:400px}}
+.mg{position:relative;height:350px;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--ln)}
+@media(max-width:700px){.mg{height:330px}}
 .mg .cv,.mg .maplibregl-canvas-container{position:absolute;inset:0}
 .mg .cv{overflow:hidden}
 .mg .maplibregl-canvas{position:absolute;left:0;top:0;outline:0}
@@ -153,7 +153,17 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .mgb{position:absolute;right:10px;top:10px;display:grid;gap:6px}
 .mgb button{min-width:44px;height:44px;padding:0 8px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #0004}
 .mgb button.g{font-size:22px;line-height:1}
-.mgc{position:absolute;left:10px;bottom:30px;width:min(360px,calc(100% - 20px));max-height:calc(100% - 50px);overflow:auto;background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:12px;box-shadow:0 4px 16px #0006}
+.mgb button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:var(--on)}
+.mgf{position:absolute;left:10px;top:10px;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:5px 10px;font-size:13px;font-weight:800;box-shadow:0 2px 8px #0004;pointer-events:none}
+.svs{max-height:350px;overflow-y:auto;margin:0 -6px}
+.sv{border-radius:12px;border:1px solid transparent}.sv+.sv{margin-top:2px}
+.sv.on{background:var(--bg);border-color:var(--ln)}
+.svb{display:flex;gap:11px;align-items:center;width:100%;min-height:50px;padding:7px 8px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer}
+.svb:hover{background:var(--s2)}.sv.on .svb:hover{background:none}
+.svb i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1px #0007}
+.svb .tx{flex:1;min-width:0}.svb .tx b{display:block;font-size:14px}.svb .tx span{display:block;font-size:13px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svb .pg{flex:none;width:64px;text-align:right;font-size:12px;font-weight:700;color:var(--mu)}
+.svd{padding:0 10px 10px 34px}
 .mga{position:absolute;left:0;right:0;bottom:0;padding:3px 10px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mga a{color:inherit}
 .lgm{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:700;margin-top:12px}
@@ -215,7 +225,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="falha" role="alert" hidden><span>A mudança ainda não foi salva.</span><button class="b bs" data-a="tenta">Tentar de novo</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vistoria.js?v=5"></script>
-<script src="app/mapa.js?v=2"></script>
+<script src="app/mapa.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -299,7 +309,7 @@ function fts(t){const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth(
 const SB='https://beafoncnslytvliffygk.supabase.co',PUB='sb_publishable_hLlE8cq9K_PFo8XNUZAgUA_k2Uf0qRV',KEY='ger4d-tela';
 const CFG={tol:3,tempo:60,raiz:'4D Agrimensura'};
 let ui={};try{ui=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const state={r:'abrindo',pg:'painel',svc:null,tab:'resumo',fil:'all',q:'',sol:!!ui.sol,user:null,conn:null,ops:[],svcs:[],feed:[],lic:null,cfg:{...CFG},merged:{}};
+const state={r:'abrindo',pg:'painel',svc:null,tab:'resumo',fil:'all',q:'',sol:!!ui.sol,malha:!!ui.malha,msel:null,user:null,conn:null,ops:[],svcs:[],feed:[],lic:null,cfg:{...CFG},merged:{}};
 const HX=new URLSearchParams(location.hash.slice(1)),convite=HX.get('convite');let volta=HX.has('nuvem')?{pedido:HX.get('nuvem'),codigo:HX.get('cod')}:null,infoConv=null,aviso='',lidoEm=0;
 const db=window.supabase?.createClient(SB,PUB,{auth:{storageKey:'ger4d-login'}});
 const LINHAS={
@@ -464,12 +474,12 @@ function grava(){return fila=fila.then(async()=>{
     if(['23505','23514','42501'].includes(e.code)){ // número repetido, limite do plano ou licença bloqueada: volta ao que está no servidor
       mostraEstado('ok');closeM();await abre();toast(e.code==='23505'?'Outra pessoa criou um serviço ao mesmo tempo. Cadastre de novo.':e.code==='23514'?'O plano não permite mais operadores. Fale com a 4D para ampliar.':'O servidor não aceitou a mudança.')}
     else{mostraEstado('erro');toast(navigator.onLine?'O servidor não respondeu. Tente de novo.':'Sem internet: a mudança ainda não foi salva.')}}})}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({sol:state.sol}))}catch{}if(state.r==='main')grava()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({sol:state.sol,malha:state.malha}))}catch{}if(state.r==='main')grava()}
 let td;const saveDepois=()=>{clearTimeout(td);td=setTimeout(save,800)};
 addEventListener('beforeunload',e=>{if(mudou().length)e.preventDefault()});
 addEventListener('online',()=>{if(estado==='erro')grava()});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||state.r!=='main'||Date.now()-lidoEm<6e4||!$('#md').hidden||/INPUT|SELECT/.test(document.activeElement?.tagName)||mudou().length)return;abre(true)});
-const limpa=()=>{fimMapaG();state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;state.nuvem=undefined;regs.clear();lidos.clear();semDados.clear();visto=null;Object.keys(URLS).forEach(k=>{URL.revokeObjectURL(URLS[k]);delete URLS[k]});state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
+const limpa=()=>{fimMapaG();state.msel=null;state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;state.nuvem=undefined;regs.clear();lidos.clear();semDados.clear();visto=null;Object.keys(URLS).forEach(k=>{URL.revokeObjectURL(URLS[k]);delete URLS[k]});state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
 const vai=(r,av='')=>{state.r=r;aviso=av;R()};
 async function abre(quieto){
   if(!db)return vai('login','Não foi possível abrir o login. Confira a internet e recarregue a página.');
@@ -581,14 +591,15 @@ function vPainel(){
     
     <button class="b bp" data-a="newsvc">${ic('plus')} Novo serviço</button></div>
   <div class="grid g4" id="kpi">${kpis()}</div>
-  <div class="card" style="margin-top:14px"><h3>Mapa dos serviços</h3>${mapaPainel()}</div>
-  <div class="grid g2" style="margin-top:14px">
+  <div class="grid g2 pn" style="margin-top:14px">
     <div class="grid" style="align-content:start">
-      <div class="card"><h3>Equipe</h3><div id="ops">${opsNow()}</div></div>
+      <div class="card"><h3>Mapa dos serviços</h3>${mapaPainel()}</div>
+      <div class="card o4"><h3>Equipe</h3><div id="ops">${opsNow()}</div></div>
     </div>
     <div class="grid" style="align-content:start">
-      <div class="card"><h3>Precisa de atenção</h3><div id="alerts">${alerts()}</div></div>
-      <div class="card"><h3>Atividade em campo</h3><div id="feed">${feedList(atividade().slice(0,12))}</div></div>
+      <div class="card o2"><h3>Serviços</h3><div class="svs" id="svs">${listaServ()}</div></div>
+      <div class="card o3"><h3>Precisa de atenção</h3><div id="alerts">${alerts()}</div></div>
+      <div class="card o5"><h3>Atividade em campo</h3><div id="feed">${feedList(atividade().slice(0,12))}</div></div>
     </div>
   </div>`;
 }
@@ -638,11 +649,20 @@ function sitEq(s,U=ultimos()){
 }
 const noMapa=()=>state.svcs.filter(s=>s.st!=='con').map(s=>({s,c:centro(s)}));
 function mapaPainel(){
-  const L=noMapa(),U=ultimos(),q={ok:0,wa:0,er:0},sem=L.filter(x=>!x.c);L.forEach(x=>{if(x.c)q[sitEq(x.s,U).k]++});
-  const falta=sem.length?`<p class="mu sm" style="margin:10px 0 0">Ainda sem lugar no mapa: ${sem.slice(0,12).map(x=>`<button class="lk sm" data-a="mapmar" data-v="${x.s.id}">${esc(x.s.nome)}</button>`).join(' · ')}${sem.length>12?` e mais ${sem.length-12}`:''}. Importe os marcos ou os pontos do serviço.</p>`:'';
-  if(sem.length===L.length)return `<p class="mu sm" style="margin:0">Os serviços aparecem aqui quando tiverem marcos ou pontos com coordenadas.</p>${falta}`;
-  return `<div id="map"></div><div class="lgm">${Object.keys(SIT).map(k=>`<span class="m-${k}"><i></i>${SIT[k]} <span class="mu num">${q[k]}</span></span>`).join('')}</div>${falta}`;
+  const L=noMapa().filter(x=>x.c),U=ultimos(),q={ok:0,wa:0,er:0};L.forEach(x=>q[sitEq(x.s,U).k]++);
+  if(!L.length)return '<p class="mu sm" style="margin:0">Os serviços aparecem aqui quando tiverem marcos ou pontos com coordenadas.</p>';
+  return `<div id="map"></div><div class="lgm">${Object.keys(SIT).map(k=>`<span class="m-${k}"><i></i>${SIT[k]} <span class="mu num">${q[k]}</span></span>`).join('')}</div>`;
 }
+/* os dados dos serviços ao lado do mapa: tocar aqui ou na bolinha dá no mesmo */
+function listaServ(){
+  const U=ultimos(),L=noMapa().map(x=>({...x,q:sitEq(x.s,U)})).sort((a,b)=>'ok wa er'.indexOf(a.q.k)-'ok wa er'.indexOf(b.q.k)||b.s.ano-a.s.ano||b.s.num-a.s.num);
+  if(!L.length)return '<p class="mu sm" style="margin:0 6px">Nenhum serviço aberto.</p>';
+  return L.map(({s,c,q})=>{const on=s.id===state.msel;return `<div class="sv m-${q.k}${on?' on':''}"><button class="svb" data-a="mgs" data-v="${s.id}" aria-expanded="${on}"><i></i><span class="tx"><b>${esc(s.nome)}</b><span>${q.k==='er'?'Sem equipe':`${esc(q.L[0].nome)}${q.L.length>1?` +${q.L.length-1}`:''} · ${q.k==='ok'?'em campo':'aguardando chegar'}`}${c?'':' · sem lugar no mapa'}</span></span><span class="pg num">${Math.round(prog(s)*100)}%<span class="bar" style="display:block;margin-top:4px"><i style="width:${prog(s)*100}%;height:100%;border:0;box-shadow:none;border-radius:7px;background:var(--or)"></i></span></span></button>${on?`<div class="svd">
+    <p class="mu sm" style="margin:0 0 4px">${[ST[s.st][0],s.mun&&esc(s.mun),s.prazo&&`prazo ${dmy(s.prazo)}`].filter(Boolean).join(' · ')}</p>
+    ${q.L.map(o=>`<div class="li" style="padding:7px 0">${avatar(o,'sm')}<div class="tx"><b>${esc(o.nome)}</b><span>${q.campo.includes(o)?`Em campo · último registro ${rel(U[o.id].at)}`:o.st==='pend'?'Ainda não ativou o celular':'Sem registro aqui hoje'}</span></div></div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="b bp bs" data-a="svc" data-v="${s.id}">Abrir serviço</button>${q.L.length?'':`<button class="b bs" data-a="mapeq" data-v="${s.id}">Liberar equipe</button>`}${c?'':`<button class="b bs" data-a="mapmar" data-v="${s.id}">Importar marcos</button>`}</div></div>`:''}</div>`}).join('');
+}
+function poeLista(leva){const e=$('#svs');if(!e)return;const y=e.scrollTop;e.innerHTML=listaServ();e.scrollTop=y;const on=leva&&e.querySelector('.sv.on');if(on){const a=on.getBoundingClientRect(),b=e.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)e.scrollTop+=a.top-b.top-4}}
 /* o mapa vive fora do redesenho da página: não perde a posição quando chegam dados do campo */
 let MG=null;
 function fimMapaG(){if(!MG)return;const x=MG;MG=null;x.api?.fim();x.el.remove()}
@@ -650,11 +670,11 @@ function mapaG(){
   const lugar=state.r==='main'&&state.pg==='painel'&&$('#map');if(!lugar)return;
   if(!MG){
     const el=document.createElement('div');el.className='mg';
-    el.innerHTML=`<div class="cv"></div><div class="mgb"><button class="g" data-a="mgz" data-v="1" aria-label="Aproximar">+</button><button class="g" data-a="mgz" data-v="-1" aria-label="Afastar">−</button><button data-a="mgt">Tudo</button></div><div class="mgc" hidden></div><div class="mga">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></div>`;
-    lugar.append(el);const x=MG={el,sol:state.sol,sel:null,marc:new Map(),arr:0};
+    el.innerHTML=`<div class="cv"></div><div class="mgb"><button class="g" data-a="mgz" data-v="1" aria-label="Aproximar">+</button><button class="g" data-a="mgz" data-v="-1" aria-label="Afastar">−</button><button data-a="mgt">Tudo</button><button data-a="mgm" title="Malha UTM com os fusos">Malha</button></div><div class="mgf" hidden></div><div class="mga">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></div>`;
+    lugar.append(el);const x=MG={el,sol:state.sol,marc:new Map(),arr:0};
     el.addEventListener('pointerdown',()=>{x.mao=true});
     Promise.resolve().then(()=>MAPA.cria(el.querySelector('.cv'),{sol:x.sol,dados:{pontos:[],trecho:[]},toque(){}})).then(api=>{
-      if(MG!==x)return api.fim();x.api=api;api.m.on('dragend',()=>{x.arr=Date.now()});poeMapa(true)})
+      if(MG!==x)return api.fim();x.api=api;api.m.on('dragend',()=>{x.arr=Date.now()});api.m.on('move',poeFuso);poeMalha();poeMapa(true)})
     .catch(e=>{console.warn('mapa',e.message);if(MG!==x)return;MG=null;el.innerHTML='<p class="mu sm" style="padding:16px;margin:0">O mapa não abriu. Confira a internet e atualize a página.</p>'});
     return}
   lugar.append(MG.el);
@@ -662,8 +682,11 @@ function mapaG(){
 }
 ['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{if(MG)MG.mao=false}));
 const mostraTudo=ja=>{const P=noMapa().flatMap(({s,c})=>c?[[c.lo,c.la],...(s.mods.tra||[]).flat()]:[]);enquadra(P,11,ja)};
-function enquadra(P,z,ja){if(!P.length||!MG?.api)return;const x=P.map(p=>p[0]),y=P.map(p=>p[1]),w=MG.el.clientWidth,ct=MG.el.querySelector('.mgc'),lado=MG.sel&&w>800; // o cartão não cobre os marcos
-  MG.api.m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:{top:40,bottom:MG.sel&&!lado?Math.min(ct.offsetHeight+45,MG.el.clientHeight-150):50,left:lado?ct.offsetWidth+40:36,right:w>600?170:110},maxZoom:z,duration:ja?0:700})}
+function enquadra(P,z,ja){if(!P.length||!MG?.api)return;const x=P.map(p=>p[0]),y=P.map(p=>p[1]);
+  MG.api.m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:{top:44,bottom:46,left:34,right:MG.el.clientWidth>480?165:110},maxZoom:z,duration:ja?0:700})}
+/* malha UTM, como no Google Earth Pro: fusos de longe, linhas em metros de perto */
+function poeMalha(){if(!MG?.api)return;MG.api.malha(state.malha?{utm,inv:utmInv}:null);MG.el.querySelector('[data-a=mgm]').setAttribute('aria-pressed',state.malha);MG.el.querySelector('.mgf').hidden=!state.malha;poeFuso()}
+function poeFuso(){if(state.malha&&MG?.api)MG.el.querySelector('.mgf').textContent='Fuso '+MG.api.fuso()}
 /* marcos (ou, sem marcos, os pontos) do serviço escolhido, e a última posição da equipe nele */
 function detalhes(s){
   const M=s.mar.map(m=>({m,g:geo(s,m)})).filter(x=>x.g).map(({m,g})=>({...g,k:'mar',n:m.n,i:m.g?'tri-ap':m.st==='ok'?'tri-ok':m.st==='ras'||m.st==='fim'?'tri-ras':'tri-impl',o:3}));
@@ -671,25 +694,15 @@ function detalhes(s){
   return[...P,...sitEq(s).campo.filter(o=>o.pos&&o.svc===s.id).map(o=>({la:o.pos[0],lo:o.pos[1],k:'op',n:o.nome,i:'cir-ap',o:4}))];
 }
 function poeMapa(ja){
-  const x=MG,L=noMapa().filter(v=>v.c),U=ultimos(),M=window.maplibregl;if(x.sel&&!L.some(v=>v.s.id===x.sel))x.sel=null;
+  const x=MG,L=noMapa().filter(v=>v.c),U=ultimos(),M=window.maplibregl,sid=state.msel;
   for(const [id,v] of x.marc)if(!L.some(w=>w.s.id===id)){v.remove();x.marc.delete(id)}
   L.forEach(({s,c})=>{let v=x.marc.get(s.id);const q=sitEq(s,U),nome=q.L[0]?.nome||'Sem equipe';
     if(!v){const b=document.createElement('button');b.type='button';b.dataset.a='mgs';b.dataset.v=s.id;v=new M.Marker({element:b,anchor:'left',offset:[-9,0]}).setLngLat([c.lo,c.la]).addTo(x.api.m);x.marc.set(s.id,v)}
-    v.setLngLat([c.lo,c.la]);const b=v.getElement();['ok','wa','er'].forEach(k=>b.classList.toggle('m-'+k,k===q.k));b.classList.add('mk');b.classList.toggle('on',s.id===x.sel);
+    v.setLngLat([c.lo,c.la]);const b=v.getElement();['ok','wa','er'].forEach(k=>b.classList.toggle('m-'+k,k===q.k));b.classList.add('mk');b.classList.toggle('on',s.id===sid);
     b.setAttribute('aria-label',`${s.nome}. ${SIT[q.k]}${q.L[0]?`: ${nome}`:''}`);const h=`<i></i><span><b>${esc(s.nome)}</b>${esc(nome)}</span>`;if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}});
-  const sel=L.find(v=>v.s.id===x.sel)?.s,dd={pontos:sel?detalhes(sel):[],trecho:L.flatMap(v=>v.s.mods.tra||[])},kd=JSON.stringify(dd);if(x.kd!==kd){x.kd=kd;x.api.dados(dd)}
-  cartaoMapa(sel,U);
+  const sel=L.find(v=>v.s.id===sid)?.s,dd={pontos:sel?detalhes(sel):[],trecho:L.flatMap(v=>v.s.mods.tra||[])},kd=JSON.stringify(dd);if(x.kd!==kd){x.kd=kd;x.api.dados(dd)}
   const k=L.map(v=>v.s.id+(v.c.la.toFixed(3)+v.c.lo.toFixed(3))).sort().join();if(x.k!==k){x.k=k;if(!sel)mostraTudo(ja)}
 }
-function cartaoMapa(s,U){
-  const e=MG.el.querySelector('.mgc');if(!s){e.hidden=true;e.innerHTML='';return}
-  const q=sitEq(s,U),y=e.scrollTop;
-  e.innerHTML=`<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b style="font-size:16px">${esc(s.nome)}</b><div class="lgm" style="margin:2px 0 0"><span class="m-${q.k}"><i></i>${SIT[q.k]}</span></div></div><button class="b bs" data-a="mgt" aria-label="Fechar">✕</button></div>
-  ${q.L.map(o=>`<div class="li" style="padding:8px 0">${avatar(o,'sm')}<div class="tx"><b>${esc(o.nome)}</b><span>${q.campo.includes(o)?`Em campo · último registro ${rel(U[o.id].at)}`:o.st==='pend'?'Ainda não ativou o celular':'Sem registro aqui hoje'}</span></div></div>`).join('')||'<p class="mu sm" style="margin:8px 0">Nenhum operador liberado neste serviço.</p>'}
-  <div style="display:flex;gap:8px;margin-top:8px"><button class="b bp bs" data-a="svc" data-v="${s.id}">Abrir serviço</button>${q.L.length?'':`<button class="b bs" data-a="mapeq" data-v="${s.id}">Liberar equipe</button>`}</div>`;
-  e.hidden=false;e.scrollTop=y;
-}
-
 /* ---------- serviços ---------- */
 function vServicos(){
   const c={and:0,pla:0,con:0};state.svcs.forEach(s=>c[s.st]++);
@@ -929,9 +942,9 @@ function vConta(){
 /* ---------- render ---------- */
 function R(){
   document.documentElement.classList.toggle('sol',state.sol);
-  const pg=$('#pg'),y=pg?pg.scrollTop:0,same=R.last===state.pg+state.svc+state.tab;
+  const pg=$('#pg'),y=pg?pg.scrollTop:0,ys=$('#svs')?.scrollTop||0,same=R.last===state.pg+state.svc+state.tab;
   $('#app').innerHTML=state.r!=='main'?vLogin():shell(({painel:vPainel,servicos:vServicos,servico:vServico,equipe:vEquipe,nuvem:vNuvem,conta:vConta})[state.pg]());
-  if(same&&$('#pg'))$('#pg').scrollTop=y;R.last=state.pg+state.svc+state.tab;mapaG();save();
+  if(same&&$('#pg'))$('#pg').scrollTop=y;if(ys&&$('#svs'))$('#svs').scrollTop=ys;R.last=state.pg+state.svc+state.tab;mapaG();save();
 }
 /* ---------- ações ---------- */
 const novoMarco=s=>{let n=aImpl(s).length+1;while(s.mar.some(m=>m.n===`M-${pad(n)}`))n++;s.mar.push(marco(`M-${pad(n)}`));return`M-${pad(n)}`};
@@ -947,8 +960,11 @@ const A={
   tab:v=>{state.tab=v;R()},
   mapmar:v=>{A.svc(v);A.tab('marcos')},mapeq:v=>{A.svc(v);A.tab('equipe')},
   mgz:v=>{const m=MG?.api?.m;if(m)m.easeTo({zoom:m.getZoom()+ +v,duration:250})},
-  mgt:()=>{if(!MG?.api)return;MG.sel=null;poeMapa();mostraTudo()},
-  mgs:v=>{if(!MG?.api||Date.now()-MG.arr<200)return;MG.sel=v;poeMapa();const s=svBy(v),c=centro(s);enquadra([...detalhes(s).map(p=>[p.lo,p.la]),...(s.mods.tra||[]).flat(),[c.lo,c.la]],15)},
+  mgt:()=>{state.msel=null;poeLista();if(MG?.api){poeMapa();mostraTudo()}},
+  mgm:()=>{state.malha=!state.malha;poeMalha();save()},
+  mgs:(v,el)=>{const s=svBy(v),lista=el?.classList.contains('svb');if(!lista&&Date.now()-(MG?.arr||0)<200)return;
+    if(lista&&state.msel===v)return A.mgt();
+    state.msel=v;poeLista(true);if(!MG?.api)return;poeMapa();const c=centro(s);if(c)enquadra([...detalhes(s).map(p=>[p.lo,p.la]),...(s.mods.tra||[]).flat(),[c.lo,c.la]],15)},
   fil:v=>{state.fil=v;R()},
   alert:v=>{const [k,id]=v.split('|');if(k==='svc')A.svc(id);else A.go(id)},
   irnuvem:()=>{closeM();A.go('nuvem')},
