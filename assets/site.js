@@ -20,7 +20,7 @@ const MENU=[
  ['contato.html','Contato']];
 
 /* ---------- 3. ENDEREÇOS DOS APLICATIVOS ---------- */
-const APPS={campo:'https://4dengm.github.io/4d-agrimensor-app/',gerenciador:'gerenciador-4d.html',planilha:'planilha-marcos.html'};
+const APPS={campo:'https://app.4dagrimensura.com.br/',gerenciador:'gerenciador-4d.html',planilha:'planilha-marcos.html'};
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const WA=SITE.whatsapp;
@@ -70,7 +70,7 @@ function march(fn,W,H,nx,ny,step,major){const dx=W/nx,dy=H/ny,v=[];for(let j=0;j
 function paint(svg,r,lab,fs){svg.insertAdjacentHTML('afterbegin',`<path class="mi" d="${r.mi}"/><path class="ma" d="${r.ma}"/>`+(lab?r.labs.map(l=>`<text x="${l.x.toFixed(0)}" y="${l.y.toFixed(0)}" font-size="${fs}" fill="#f07a2a" text-anchor="middle" stroke="${lab}" stroke-width="4" paint-order="stroke">${l.L}m</text>`).join(''):''))}
 
 /* ---------- cabeçalho e rodapé ---------- */
-const page=(location.pathname.split('/').pop()||'index.html');
+const page=(location.pathname.split('/').pop()||'index').replace(/\.html$/,'')+'.html';
 const cur=document.body.dataset.pagina||page;
 const links=()=>MENU.map(([h,t])=>`<a href="${h}"${h===cur?' aria-current="page"':''}>${t}</a>`).join('');
 const marca=`<a class="marca" href="index.html" aria-label="4D ${SITE.nome}, início"><span class="logo">${LOGO.full}</span><span>${SITE.nome}</span></a>`;
