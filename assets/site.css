@@ -332,3 +332,35 @@ textarea{min-height:120px;resize:vertical}
 @media(max-width:620px){#g-caixa.cheia #g-solta{grid-template-columns:minmax(0,1fr)}.ger .btn{width:100%}#g-solta b{justify-content:center}}
 .g-rel{display:grid;gap:14px;max-width:62em;margin-top:22px;padding-top:30px;border-top:1px solid var(--line)}.g-rel[hidden],.g-rel [hidden]{display:none}
 .g-rel h2{font-size:clamp(22px,2.2vw,28px)}.g-rel>p{color:var(--mute)}#g-texto{min-height:200px;line-height:1.6;overflow:hidden;resize:none}#g-taviso{color:#ffd9c2;font-weight:700}#g-taviso:empty{display:none}
+/* ---------- Empresa: responsável técnico e formação ---------- */
+.resp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,6vw,96px);align-items:start;margin-top:clamp(28px,3vw,44px)}
+.resp h3{font-size:clamp(24px,2.2vw,30px)}
+.resp .cargo{color:var(--or2);font-weight:600;margin-top:6px}
+.resp .cargo+p{margin-top:18px;max-width:34em}
+.curso h4{font-size:15px;font-weight:600;color:var(--mute);margin:0}
+.curso ul{list-style:none;padding:0;margin:8px 0 30px}
+.curso li{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);font-weight:600}
+.curso li::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--or);background:var(--or)}
+.curso .anda li::before{background:none}
+.curso ul:last-child{margin-bottom:0}
+@media(max-width:860px){.resp{grid-template-columns:minmax(0,1fr)}}
+/* ---------- Treinamento: equipamentos e ganhos do sistema ---------- */
+.papel .equip p{color:var(--pmute)}.papel .equip svg{stroke:var(--orp)}
+.equip.tres{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,4vw,56px);margin-bottom:clamp(44px,5vw,72px)}
+@media(max-width:760px){.equip.tres{grid-template-columns:minmax(0,1fr)}}
+.ganhos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 clamp(24px,3vw,44px);margin-top:clamp(40px,5vw,68px);padding:0;list-style:none}
+.ganhos li{grid-column:span 2;padding:22px 0 26px;border-top:1px solid var(--line)}
+.ganhos li:nth-child(-n+2){grid-column:span 3}.ganhos li:nth-child(-n+2) h3{font-size:clamp(22px,2vw,27px)}
+.ganhos p{color:var(--mute);margin-top:8px;max-width:32em}
+@media(max-width:860px){.ganhos li,.ganhos li:nth-child(-n+2){grid-column:1/-1}}
+.papel .ideias p{color:var(--pmute)}.papel .ideias li{border-color:var(--pline)}
+/* desenhos do mesmo tamanho nos dois lados e links depois da lista no celular */
+@media(min-width:861px){.pj article:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}}
+@media(max-width:860px){
+.grupo,.lado:has(.casos){display:flex;flex-wrap:wrap;gap:0 24px}
+.grupo>div:first-child,.lado:has(.casos)>div:first-child{display:contents}
+.grupo>div:first-child>:not(.seta),.lado:has(.casos)>div:first-child>:not(.seta),.grupo>div:last-child,.lado>.casos{width:100%}
+.grupo>div:first-child>p,.lado:has(.casos)>div:first-child>p{margin-top:12px}
+.grupo>div:last-child,.lado>.casos{margin-top:18px}
+.grupo .seta,.lado:has(.casos) .seta{order:3;margin-top:12px}
+}

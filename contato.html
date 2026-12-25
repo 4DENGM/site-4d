@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=13">
+<link rel="stylesheet" href="assets/site.css?v=14">
 </head>
 <body>
 <header id="topo"></header>
@@ -29,28 +29,28 @@
    <div><dt>E-mail</dt><dd><a data-mail></a></dd></div>
    <div><dt>Instagram</dt><dd><a data-insta></a></dd></div>
    <div><dt>Atendimento</dt><dd>Todo o Brasil</dd></div>
-   <div><dt>Base</dt><dd>Campo Grande – MS</dd></div>
   </dl>
  </div>
  <form id="form">
   <label for="f-nome">Seu nome<input id="f-nome" autocomplete="name"></label>
   <label for="f-serv">Serviço<select id="f-serv">
-   <option data-incra="Georreferenciamento de imóvel rural (SIGEF/INCRA)">Georreferenciamento de imóvel rural</option><option>Levantamento planialtimétrico cadastral</option><option>Desmembramento ou unificação</option><option>Retificação de área ou usucapião</option><option>Implantação de marcos geodésicos</option><option>Levantamento para estrada, bueiros ou galerias</option><option>Locação topográfica de obra</option><option>Levantamento com drone (RPA)</option><option>Cálculo de volumes</option><option>Perícia ou assistência técnica</option><option>Aplicativos de campo</option><option>Treinamento para equipe</option><option>Software sob medida</option><option>Outro serviço</option>
+   <option value="">Selecione o serviço</option><option data-incra="Georreferenciamento de imóvel rural (SIGEF/INCRA)">Georreferenciamento de imóvel rural</option><option>Levantamento planialtimétrico cadastral</option><option>Desmembramento ou unificação</option><option>Retificação de área ou usucapião</option><option>Implantação de marcos geodésicos</option><option>Cadastro Ambiental Rural (CAR)</option><option>Levantamento para estradas e drenagem</option><option>Locação topográfica de obra</option><option>Levantamento com drone (RPA)</option><option>Cálculo de volumes</option><option>Perícia ou assistência técnica</option><option>Aplicativos de campo</option><option>Treinamento para equipes</option><option>Software sob medida</option><option>Outro serviço</option>
   </select></label>
-  <label for="f-cid">Cidade ou região do imóvel<input id="f-cid"></label>
+  <label for="f-cid">Cidade ou região<input id="f-cid"></label>
   <label for="f-msg">Detalhes<textarea id="f-msg" placeholder="Tamanho da área, prazo, para que precisa"></textarea></label>
-  <a class="btn pt" id="f-send" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+  <a class="btn or" id="f-send" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
  </form>
 </div></section>
 
 <footer id="rodape"></footer>
-<script src="assets/site.js?v=14"></script>
+<script src="assets/site.js?v=15"></script>
 <script>
 {
 const {wa}=window.__4d,$=i=>document.getElementById(i),C=['f-nome','f-serv','f-cid','f-msg'];
 const guarda=v=>{try{if(v)sessionStorage.setItem('contato4d',JSON.stringify(v));else return JSON.parse(sessionStorage.getItem('contato4d')||'[]')}catch{return[]}};
 (guarda()||[]).forEach((v,i)=>{if(v&&$(C[i]))$(C[i]).value=v});
-const monta=()=>{const [n,s,c,m]=C.map(i=>$(i).value.trim());$('f-send').href=wa(`Olá, 4D!${n?' Meu nome é '+n+'.':''} Preciso de: ${s}.${c?' Local: '+c+'.':''}${m?' '+m:''}`)};
+if($('f-serv').selectedIndex<0)$('f-serv').selectedIndex=0;
+const monta=()=>{const [n,s,c,m]=C.map(i=>$(i).value.trim());$('f-send').href=wa(`Olá, 4D!${n?' Meu nome é '+n+'.':''} ${s?'Preciso de: '+s:'Gostaria de um orçamento'}.${c?' Local: '+c+'.':''}${m?' '+m:''}`)};
 $('form').addEventListener('input',()=>{monta();guarda(C.map(i=>$(i).value))});
 $('form').addEventListener('submit',e=>e.preventDefault());
 monta();

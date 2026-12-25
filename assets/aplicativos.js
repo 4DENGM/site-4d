@@ -6,7 +6,7 @@ const lista=$('#lista'),painel=$('#painel');let atual=null;
 
 const li=a=>`<li><button type="button" data-id="${a.id}" aria-expanded="false" aria-controls="painel">${logo(a.id)}<span><b>${esc(a.nome)}</b><span>${esc(a.resumo)}</span></span></button></li>`;
 const prontos=C.filter(a=>a.status!=='projeto'),proj=C.filter(a=>a.status==='projeto');
-lista.innerHTML=`<h2>Já dá para testar</h2><ul>${prontos.map(li).join('')}</ul><h2>Em projeto</h2><ul>${proj.map(li).join('')}</ul>`;
+lista.innerHTML=`<h2>Disponíveis para teste</h2><ul>${prontos.map(li).join('')}</ul><h2>Em projeto</h2><ul>${proj.map(li).join('')}</ul>`;
 
 const ul=l=>`<ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 function html(a){
