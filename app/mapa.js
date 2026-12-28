@@ -50,6 +50,14 @@ const SOBRA=/^(mato|cidade|agua|rio|pred|trilha|trem|[bv]\d)$/;
 function estilo(sol,d,eu,ma,al,de,sat){const E=desenha(sol&&!sat,d,eu,ma,al,de);
   if(sat){E.sources.sat={type:'raster',tiles:[window.MAPA.sat],tileSize:256,maxzoom:19};E.layers=E.layers.filter(l=>!SOBRA.test(l.id));E.layers.splice(1,0,{id:'sat',type:'raster',source:'sat'})}
   return E}
+/* no escritório o mapa mostra o serviço inteiro: linhas finas, símbolos que diminuem de longe e o voo escolhido em destaque.
+   s: 1 = escolhido, a: 1 = apagado */
+function afina(E){const z=(a,b,c)=>['interpolate',['linear'],['zoom'],8,a,13,b,17,c],s=(a,b)=>['case',['has','s'],a,b],q=id=>E.layers.find(l=>l.id===id),p=(id,o)=>Object.assign(q(id).paint,o),hal=q('des-cb').paint['line-color'],o=(...v)=>['match',['get','o'],1,v[0],2,v[1],v[2]],pin=[.42,.62,.9];
+  p('tra-b',{'line-width':z(2.4,4,6),'line-opacity':.5});p('tra',{'line-width':z(1.2,1.9,2.8)});p('voos-b',{'line-width':z(3,5,8)});p('voos',{'line-width':z(1.8,2.8,4.5)});
+  p('des-z',{'line-color':hal==='#ffffff'?PT.impl:'#fff','line-width':z(13,17,22),'line-opacity':.35});p('des-cb',{'line-color':s(hal==='#ffffff'?'#1b1d22':'#fff',hal),'line-width':z(s(5.4,3),s(6.8,4.6),s(9,7.5)),'line-opacity':['case',['has','a'],0,.75]});p('des-c',{'line-width':z(s(3.2,1.7),s(4.2,2.6),s(6,4.4)),'line-opacity':['case',['has','a'],.35,1]});
+  p('des-s',{'line-width':1.3});p('des-d',{'circle-radius':z(1.8,4,5.5),'circle-stroke-width':z(1,2,3)});q('des-q').minzoom=10;p('des-b',{'line-width':5.5,'line-opacity':.8});p('des-l',{'line-width':3});p('des-e',{'line-width':2});p('des-v',{'line-width':2});
+  q('pts-n').layout['icon-size']=['interpolate',['linear'],['zoom'],8,o(.22,.3,pin[0]),11,o(.32,.5,pin[1]),14,o(.5,.8,pin[2])];q('des-m').layout['icon-size']=['interpolate',['linear'],['zoom'],8,pin[0],11,pin[1],14,pin[2]];q('des-r').layout['text-size']=['interpolate',['linear'],['zoom'],8,10.5,12,13];q('pts-t').layout['text-size']=['interpolate',['linear'],['zoom'],8,11,13,14];
+  return E}
 function desenha(sol,d,eu,ma,al,de){
   const C=COR[sol?'sol':'noite'],V=[['motorway','trunk'],['primary','secondary'],['tertiary'],['minor','service','busway']],W=[larg(1.4,4,20),larg(.9,3.2,16),larg(.5,2.2,13),larg(.1,1.1,9)],B=[larg(2.2,5.6,23),larg(1.4,4.6,19),larg(.8,3.4,16),larg(.1,1.9,11.5)];
   const via=c=>['all',['==','$type','LineString'],['in','class',...c]],r={'line-cap':'round','line-join':'round'},nm=['coalesce',['get','name:pt'],['get','name:latin'],['get','name']],negr=['Noto Sans Bold'],norm=['Noto Sans Regular'],L=(id,sl,o)=>({id,source:'est','source-layer':sl,...o});
@@ -154,8 +162,8 @@ function malhaUTM(m,cv){
   return fc(f);
 }
 async function cria(el,o){
-  const M=await carrega();let sol=o.sol,d=o.dados,g=monta(d),eu=euGeo(null),cv=null,ma=null,al=null,de=null,sat=!!o.sat&&!!window.MAPA.sat;
-  const m=new M.Map({container:el,style:estilo(sol,g,eu,null,null,null,sat),center:[-53,-15],zoom:3.4,minZoom:3,maxZoom:19,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,fadeDuration:0,renderWorldCopies:false,...(o.cam||{})});
+  const M=await carrega();let sol=o.sol,d=o.dados,g=monta(d),eu=euGeo(null),cv=null,ma=null,al=null,de=null,sat=!!o.sat&&!!window.MAPA.sat;const est=()=>{const E=estilo(sol,g,eu,ma,al,de,sat);return o.fino?afina(E):E};
+  const m=new M.Map({container:el,style:est(),center:[-53,-15],zoom:3.4,minZoom:3,maxZoom:19,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,fadeDuration:0,renderWorldCopies:false,...(o.cam||{})});
   m.touchZoomRotate.disableRotation();m.keyboard.disableRotation();
   m.on('styleimagemissing',e=>{if(/^(tri|cir|qua|alv|pin)-/.test(e.id)&&!m.hasImage(e.id))m.addImage(e.id,figura(e.id),{pixelRatio:2})});
   m.on('error',e=>console.warn('mapa',e.error?.message||e.error));
@@ -173,10 +181,10 @@ async function cria(el,o){
     vai(p,z=15){m.easeTo({center:[p.lo,p.la],zoom:Math.max(m.getZoom(),z),duration:700})},
     tudo(ja){const L=[...d.pontos.map(p=>[p.lo,p.la]),...(d.trecho||[]).flat(),...(d.voo||[]).filter(v=>/^(area|bt|ex|v.)$/.test(v.c)).flatMap(v=>v.g)];if(!L.length)return false;const x=L.map(p=>p[0]),y=L.map(p=>p[1]);
       m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:{top:70,bottom:130,left:44,right:70},maxZoom:15.5,duration:ja?0:700});return true},
-    tema(s){sol=s;m.setStyle(estilo(sol,g,eu,ma,al,de,sat),{diff:false});m.once('style.load',poe)},
-    satelite(s){sat=!!s&&!!window.MAPA.sat;m.setStyle(estilo(sol,g,eu,ma,al,de,sat),{diff:false});m.once('style.load',poe)},
-    /* o que está sendo desenhado: [{t:'l' linha | 'e' até o cursor | 'v' prévia | 'p' vértice | 'c' voo colorido | 's' trecho sobreposto | 'q' vértice do voo | 'r' nome | 'd' divisa | 'm' início de voo marcado | 'z' destaque do voo escolhido, g, n: nome, i: número do vértice, c: cor}] */
-    des(L){de=fc(L.map(({t,g,n,i,c})=>({type:'Feature',geometry:{type:/[pqrdm]/.test(t)?'Point':'LineString',coordinates:g},properties:{t,...(n?{n}:{}),...(c?{c}:{}),...(i!=null?{i}:{})}})));F('des',de)},
+    tema(s){sol=s;m.setStyle(est(),{diff:false});m.once('style.load',poe)},
+    satelite(s){sat=!!s&&!!window.MAPA.sat;m.setStyle(est(),{diff:false});m.once('style.load',poe)},
+    /* o que está sendo desenhado: [{t:'l' linha | 'e' até o cursor | 'v' prévia | 'p' vértice | 'c' voo colorido | 's' trecho sobreposto | 'q' vértice do voo | 'r' nome | 'd' divisa | 'm' início de voo marcado | 'z' destaque do voo escolhido, g, n: nome, i: número do vértice, c: cor, s: 1 escolhido, a: 1 apagado}] */
+    des(L){de=fc(L.map(({t,g,n,i,c,s,a})=>({type:'Feature',geometry:{type:/[pqrdm]/.test(t)?'Point':'LineString',coordinates:g},properties:{t,...(n?{n}:{}),...(c?{c}:{}),...(i!=null?{i}:{}),...(s?{s}:{}),...(a?{a}:{})}})));F('des',de)},
     malha(c){cv=c||null;ma=cv?malhaUTM(m,cv):fc([]);F('malha',ma)},
     fuso(){const c=m.getCenter();return fuso(c.lng,c.lat)},
     cam:()=>({center:m.getCenter().toArray(),zoom:m.getZoom()}),

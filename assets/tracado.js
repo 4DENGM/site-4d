@@ -1,4 +1,4 @@
-/* Voos de uma estrada, organizados por base: divide o traçado principal pelo raio de alcance da base, faz os voos dos outros traçados, numera V-001, V-002… e escreve os KML.
+/* Voos de uma estrada, organizados por base: divide o traçado principal pelo raio de alcance da base, faz os voos dos outros traçados, numera V-001, V-002….
    Só o Gerenciador usa. Entram [longitude, latitude] em graus; as medidas saem em metros, no elipsoide GRS80. */
 (()=>{
 const TOTAL=30000,LINHAS=300,DESVIO=10; // o que cabe sem travar o computador nem o celular da equipe
@@ -131,16 +131,7 @@ function plano(T,W,o){const K=+o.k*1000,s=+o.s,n=+o.n,h=s/2,min=Math.max(s,60);l
 function maisUm(P,g){const y=regua(g);let w={d:.5};P.forEach(p=>{const r=y.perto(p);if(r.d>w.d)w={d:r.d,s:r.s,p}});if(!w.p){let i=1;for(let j=2;j<g.length;j++)if(y.D[j]-y.D[j-1]>y.D[i]-y.D[i-1])i=j;w.s=(y.D[i-1]+y.D[i])/2;w.p=y.onde(w.s)}
   let i=y.D.findIndex(d=>d>w.s);if(i<1)i=g.length-1;return[...g.slice(0,i),[...w.p],...g.slice(i)]}
 const nome=i=>'V-'+String(i).padStart(3,'0');
-/* uma cor para cada voo. Verde e vermelho ficam de fora: no mapa, são concluído e refazer */
-function cor(i){const h=(i*.61803399+.78)%1*220,H=h<45?15+h:h+125,s=.82,l=[.5,.62,.42][i%3],a=s*Math.min(l,1-l),f=n=>{const k=(n+H/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)}
 /* identifica de qual desenho e de quais números os voos saíram */
 const marca=(...o)=>{let h=2166136261;const t=JSON.stringify(o);for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return(h>>>0).toString(36)+t.length.toString(36)};
-/* ---------- KML: a cor vai como transparência, azul, verde e vermelho ---------- */
-const X=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),pos=p=>`${p[0].toFixed(7)},${p[1].toFixed(7)},0`;
-const linha=(n,d,g,c,w)=>`<Placemark><name>${X(n)}</name>${d?`<description>${X(d)}</description>`:''}<Style><LineStyle><color>ff${c.slice(5,7)}${c.slice(3,5)}${c.slice(1,3)}</color><width>${w}</width></LineStyle></Style><LineString><tessellate>1</tessellate><coordinates>${g.map(pos).join(' ')}</coordinates></LineString></Placemark>\n`;
-const doc=(n,x)=>`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document><name>${X(n)}</name>\n${x}</Document>\n</kml>`;
-/* L: [{n, d: descrição, g, c: cor, b: base}]; eixo: as linhas desenhadas; B: [{n,p}] as bases */
-const kmlTudo=(n,L,eixo,B)=>doc(n,(eixo||[]).map((g,i,E)=>linha(E.length>1?`Traçado ${i+1}`:'Traçado','',g,'#ffffff',2)).join('')+[...new Set(L.map(f=>f.b||''))].map(b=>{const p=(B||[]).find(x=>x.n===b);return`<Folder><name>${X(b||'Voos')}</name>\n${p?`<Placemark><name>${X(b)}</name><Point><coordinates>${pos(p.p)}</coordinates></Point></Placemark>\n`:''}${L.filter(f=>(f.b||'')===b).map(f=>linha(f.n,f.d,f.g,f.c,5)).join('')}</Folder>\n`}).join(''));
-const kmlUm=f=>doc(f.n,linha(f.n,f.d,f.g,f.c,5));
-window.TRACADO={plano,alcance,maisLonge,maisUm,vertices,certa,desvio,regua,maisPerto,encontros,ordena,emenda,dist,DESVIO,cor,marca,nome,kmlTudo,kmlUm,TOTAL,LINHAS};
+window.TRACADO={plano,alcance,maisLonge,maisUm,vertices,certa,desvio,regua,maisPerto,encontros,ordena,emenda,dist,DESVIO,marca,nome,TOTAL,LINHAS};
 })();
