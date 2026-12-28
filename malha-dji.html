@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malha de altitude para DJI | 4D Agrimensura</title>
+<meta name="description" content="Gere de graça a malha hgeoHNOR2025 do IBGE para a área do seu projeto, no formato que o DJI Terra importa, e entregue a nuvem de pontos do drone na mesma altitude dos marcos.">
+<link rel="canonical" href="https://4dagrimensura.com.br/malha-dji">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/webp" href="assets/app-altitude.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--or:#f07a2a;--gr:#1d2024;--ink:#1d2024;--mute:#5a5e63;--argila:#f1f0ed;--li:#dcdad5;--link:#a8480b;--ok:#1f8a4c;--az:#2f7fd0;--lado:max(5vw,18px);--f:Archivo,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 var(--f);overflow-x:clip}
+h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.08;letter-spacing:-.028em;text-wrap:balance}
+h1{font-size:clamp(38px,5.2vw,68px);line-height:1.01}h2{font-size:clamp(31px,3.9vw,52px)}h3{font-size:clamp(23px,2vw,28px);letter-spacing:-.02em}h4{font-size:18px;letter-spacing:-.01em;line-height:1.3}
+p,dl,dd{margin:0;text-wrap:pretty}img,svg{display:block;max-width:100%}img{height:auto}ul,ol{margin:0;padding:0;list-style:none}a{color:inherit}button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:3px;border-radius:6px}
+.w{max-width:1260px;margin:0 auto}section{padding:clamp(56px,7.4vw,112px) var(--lado)}
+.lead{font-size:clamp(18px,1.55vw,21.5px);line-height:1.45;max-width:33em}.mut{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:999px;border:1.5px solid currentColor;font-weight:600;font-size:16.5px;text-decoration:none;white-space:nowrap;background:none;cursor:pointer}
+.btn.pr{background:var(--gr);border-color:var(--gr);color:#fff}.btn.pr:hover{background:#000}.btn.or{background:var(--or);border-color:var(--or);color:#1a0c02}.btn.or:hover{background:#ff9148}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+.lk{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--link);text-underline-offset:5px;text-decoration-thickness:1.5px}
+
+/* topo e menu */
+header{position:sticky;top:0;z-index:30;background:#fff}.bar{display:flex;align-items:center;gap:18px;min-height:72px;padding:0 var(--lado)}
+.marca{display:flex;align-items:center;gap:11px;font-weight:600;font-size:19px;letter-spacing:-.02em;text-decoration:none}.marca svg{width:50px;overflow:visible}.marca image{filter:invert(1)}
+nav{display:flex;margin-left:auto;gap:0}nav>*{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;font-weight:500;font-size:16px;text-decoration:none;background:none;border:0;cursor:pointer;white-space:nowrap}nav>:hover{color:var(--link)}nav [aria-current]{box-shadow:inset 0 -3px var(--or)}
+.bar .btn{min-height:44px;padding:0 19px;font-size:15.5px}.ch{width:10px;height:10px;border:solid currentColor;border-width:0 2.4px 2.4px 0;rotate:45deg;translate:0 -3px;transition:rotate .2s,translate .2s;flex:none}[aria-expanded=true]>.ch,[aria-expanded=true]>em>.ch{rotate:225deg;translate:0 3px}
+#ham{display:none;width:48px;height:48px;border:0;background:none;cursor:pointer;place-items:center;margin-right:-8px}#ham svg{width:28px}
+#menu{position:absolute;left:0;right:0;top:100%;background:#fff;border-top:1px solid var(--li);padding:26px var(--lado) 34px;box-shadow:0 40px 60px -30px rgba(29,32,36,.4);max-height:calc(100dvh - 72px);overflow:auto}
+.mp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 18px}.mp a{display:flex;align-items:center;gap:14px;padding:9px;border-radius:14px;text-decoration:none;font-weight:600;line-height:1.25}.mp a:hover{background:var(--argila)}.mp img{width:54px;flex:none}.mp small{display:block;font-weight:400;font-size:14.5px;color:var(--mute)}
+.ml{display:none}
+@media(max-width:1080px){nav{display:none}#ham{display:grid}.bar .btn{margin-left:auto}.mp{grid-template-columns:repeat(2,minmax(0,1fr))}.ml{display:grid;margin-top:18px;border-top:1px solid var(--li)}.ml a{display:flex;align-items:center;min-height:54px;border-bottom:1px solid var(--li);font-weight:600;font-size:18px;text-decoration:none}}
+@media(max-width:560px){.mp{gap:2px 6px}.mp a{gap:10px;padding:7px 4px;font-size:15px}.mp img{width:44px}.mp small{display:none}.bar{gap:8px}.bar .marca span{display:none}}
+
+
+.ger .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,76px);align-items:center}.ger{padding-top:clamp(26px,3.4vw,52px)}
+.nome{display:flex;align-items:center;gap:20px}.nome img{width:clamp(66px,6.6vw,92px)}.ger h1{font-size:clamp(32px,3.7vw,50px);line-height:1.04}.col{display:grid;gap:20px;justify-items:start}
+.esc{display:grid;gap:8px;width:100%;max-width:420px;font-weight:600}select{font:500 18px var(--f);color:var(--ink);width:100%;min-height:54px;padding:0 44px 0 16px;border:1.5px solid #8b8f94;border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231d2024' stroke-width='2'/%3E%3C/svg%3E") right 16px center/13px no-repeat;appearance:none;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}#aviso{font-weight:600}#aviso:empty{display:none}.info{color:var(--mute);font-size:16px}
+#quadro{background:var(--argila);border-radius:18px;padding:clamp(16px,2vw,26px);display:grid;gap:10px;transition:opacity .2s}#quadro.lendo{opacity:.45}#mapa{width:100%;height:clamp(300px,42vw,500px);display:block;cursor:crosshair}
+#leitura b{display:block;font-size:clamp(28px,2.8vw,38px);letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}#leitura span{color:var(--mute)}.leg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;color:var(--mute);font-size:15px}
+.como{background:var(--gr);color:#fff}.como ol{counter-reset:p;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px clamp(20px,2.6vw,40px);margin-top:clamp(26px,3vw,44px)}.como li{counter-increment:p;display:grid;gap:8px;align-content:start;border-top:1px solid #4a4e54;padding-top:16px}.como li::before{content:counter(p);font-weight:600;color:var(--or)}.como h3{font-size:20px}.como p{color:#c3c6ca}.como i{font-style:normal;color:#fff;font-weight:500}
+.fim .w{display:grid;gap:16px}.fim p{max-width:46em}
+@media(max-width:1000px){.como ol{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:860px){.ger .w{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.como ol{grid-template-columns:minmax(0,1fr)}.ger .btn{width:100%}#mapa{height:330px}}
+footer{background:var(--gr);color:#b9bdc2;padding:26px var(--lado) 34px;font-size:15.5px}footer .w{display:flex;flex-wrap:wrap;gap:22px 60px;justify-content:space-between;align-items:center}footer .marca{color:#fff}footer .marca image{filter:none}footer nav{display:flex;flex-wrap:wrap;margin:0 -12px}footer nav a{font-size:15.5px}footer nav a:hover{color:#fff}
+
+[hidden]{display:none!important}.esc input{font:500 18px var(--f);color:var(--ink);width:100%;min-height:54px;padding:0 16px;border:1.5px solid #8b8f94;border-radius:12px;background:#fff}.esc input::placeholder{color:#6b7076}
+.ger .seg{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:#e6e5e1;max-width:100%}.ger .seg button{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:none;color:inherit;font:600 16px var(--f);cursor:pointer;white-space:nowrap}.ger .seg [aria-pressed=true]{background:var(--gr);color:#fff}
+.acao{display:flex;flex-wrap:wrap;gap:12px;width:100%}.btn.ct{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);cursor:pointer;position:relative}.btn.ct input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.btn.ct:focus-within{outline:3px solid var(--or);outline-offset:3px}
+.topo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px}.fer{display:flex;gap:8px}.fer button{min-height:44px;padding:0 16px;border:1.5px solid #8b8f94;border-radius:99px;background:#fff;color:var(--ink);font:600 15px var(--f);cursor:pointer}
+.rua{position:relative;height:clamp(300px,42vw,500px);border-radius:12px;overflow:hidden;background:#f7f5f0}#rua{position:absolute;inset:0;overflow:hidden}#rua .maplibregl-canvas-container{position:absolute;inset:0}#rua .maplibregl-canvas{position:absolute;left:0;top:0;outline:0}#rua .maplibregl-canvas-container.maplibregl-interactive{touch-action:none;cursor:crosshair}#rua .maplibregl-control-container{display:none}
+.zm{position:absolute;right:10px;top:10px;display:grid;gap:6px}.zm button{width:44px;height:44px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:500 24px/1 var(--f);box-shadow:0 1px 5px #0004;cursor:pointer}.rua small{position:absolute;right:0;bottom:0;padding:3px 8px;background:#ffffffd9;font-size:12px;border-radius:8px 0 0}.rua small a{color:#33312c}
+@media(max-width:560px){.rua{height:340px}.acao .btn{width:100%}.ger .seg{display:flex;width:100%}.ger .seg button{flex:1;padding:0 8px}}
+@media(max-width:1080px){.bar .btn{display:inline-flex}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 565 529" overflow="visible"><path fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" d="M141.2 4.7L183.0 5.1M334.8 4.0L378.9 4.7M278.2 174.7L434.2 174.5M65.3 208.6L221.9 208.4M258.2 207.0L496.5 208.1M4.0 243.1L201.9 242.4M279.2 243.5L475.1 244.6M63.1 274.9L185.5 275.8M122.0 446.5L163.4 447.0M4.0 243.1L141.2 4.7M65.3 208.6L143.6 72.6M104.3 209.1L164.3 105.2M141.3 343.0L201.9 242.4M257.8 141.3L334.8 4.0M162.3 377.4L258.2 207.0M278.2 174.7L336.8 70.2M163.4 447.0L279.2 243.5M318.8 175.4L358.9 105.9M475.1 244.6L496.5 208.1M122.0 446.5L4.0 243.1M163.4 447.0L63.1 274.9M162.3 377.4L104.2 274.3M221.9 208.4L143.6 72.6M279.2 243.5L141.2 4.7M278.2 174.7L183.0 5.1M395.9 175.1L336.8 70.2M434.2 174.5L334.8 4.0M496.5 208.1L378.9 4.7"/></symbol></svg>
+<header><div class="bar"><a class="marca" href="./" aria-label="4D Agrimensura, início"><svg viewBox="0 0 565 529" aria-hidden="true"><use href="#logo"/><image href="logo-4d.png" x="241.5" y="296.7" width="319" height="228"/></svg><span>Agrimensura</span></a>
+ <nav aria-label="Principal"><a href="index.html#etapas">Programas</a><a href="index.html#servicos">Serviços</a><a href="index.html#responsabilidade">Responsabilidade técnica</a><a href="index.html#contato">Contato</a></nav>
+ <a class="btn pr" href="index.html#etapas">Ver programas</a></div></header>
+<main>
+<section class="ger"><div class="w"><div class="col">
+ <div class="nome"><img src="assets/app-altitude.webp" width="212" height="212" alt=""><h1>Malha de altitude para DJI</h1></div>
+ <p class="lead mut">Marque a área e baixe a malha pronta para o DJI Terra. A nuvem de pontos sai na mesma altitude dos marcos. Gratuito e sem cadastro.</p>
+ <div class="seg" role="group" aria-label="Tamanho da malha"><button type="button" data-modo="area">Área do projeto</button><button type="button" data-modo="uf">Estado inteiro</button></div>
+ <label class="esc" for="nome" data-so="area">Nome do projeto<input id="nome" maxlength="40" autocomplete="off" placeholder="Estrada do Exemplo"></label>
+ <label class="esc" for="uf" data-so="uf" hidden>Estado do trabalho<select id="uf"></select></label>
+ <div class="acao"><label class="btn ct" data-so="area">Abrir KML ou KMZ<input type="file" id="kml" accept=".kml,.kmz"></label><button type="button" class="btn or" id="baixa" disabled>Baixar a malha</button></div>
+ <p id="aviso" role="status"></p>
+ <p class="info">Modelo hgeoHNOR2025 do IBGE, datum <span id="datum">Imbituba</span>, em SIRGAS 2000. O arquivo é montado no seu computador e nada fica guardado no site.</p></div>
+ <div id="quadro"><div class="topo"><div id="leitura" aria-live="polite"></div><div class="fer" data-so="area"><button type="button" id="volta" hidden>Desfazer</button><button type="button" id="limpa" hidden>Limpar</button></div></div>
+  <div class="rua" data-so="area"><div id="rua" role="application" aria-label="Mapa para marcar a área"></div><div class="zm"><button type="button" id="mais" aria-label="Aproximar">+</button><button type="button" id="menos" aria-label="Afastar">−</button></div><small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></small></div>
+  <canvas id="mapa" data-so="uf" hidden role="img" aria-label="Mapa do fator de conversão no estado escolhido"></canvas>
+  <div class="leg"><span id="faixa"></span><span id="passo"></span></div><p class="info" data-so="area" id="dica"></p><p class="info" data-so="uf" hidden>Toque no mapa para ver o fator em outro ponto.</p></div></div></section>
+<section class="como"><div class="w"><h2>No DJI Terra</h2><ol>
+ <li><h3>Abra o sistema de coordenadas</h3><p>Clique no nome do sistema, no canto inferior esquerdo da tela.</p></li>
+ <li><h3>Escolha o horizontal</h3><p>Use o mesmo dos pontos de controle, como <i>SIRGAS 2000 / UTM</i> no fuso do trabalho.</p></li>
+ <li><h3>Importe a malha</h3><p>No campo <i>Geoid</i>, escolha <i>Import Geoid</i> e abra o arquivo <i>.tif</i>. Use só em voos dentro da área marcada.</p></li>
+ <li><h3>Confira antes de entregar</h3><p>Processe e compare a nuvem com um ponto de controle ou marco de altitude conhecida.</p></li></ol></div></section>
+<section class="fim"><div class="w"><h2>O que a malha faz</h2><p>O drone com RTK mede a altitude geométrica, referida ao elipsoide. A malha guarda o fator de conversão de cada ponto, e o DJI Terra subtrai esse fator para chegar à altitude normal, a que o IBGE adota.</p><p class="mut">Use a malha só com voo em altitude geométrica. Se a base do RTK já recebeu altitude normal, a correção seria aplicada duas vezes.</p></div></section>
+</main>
+<footer><div class="w"><a class="marca" href="./" aria-label="4D Agrimensura, início"><svg viewBox="0 0 565 529" aria-hidden="true"><use href="#logo"/><image href="logo-4d.png" x="241.5" y="296.7" width="319" height="228"/></svg><span>Agrimensura</span></a><nav aria-label="Rodapé"><a href="index.html#etapas">Programas</a><a href="servicos.html">Serviços</a><a href="planilha-marcos.html">Planilha de Marcos</a><a href="privacidade.html">Privacidade</a></nav></div></footer>
+<script src="assets/estados.js?v=1"></script>
+<script src="app/mapa.js?v=8"></script>
+<script src="assets/malha-dji.js?v=2"></script>
+</body>
+</html>
