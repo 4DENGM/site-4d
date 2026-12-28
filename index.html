@@ -3,135 +3,273 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>4D Agrimensura · Agrimensura na 4ª Dimensão</title>
-<meta name="claude:search" content="Site de uma empresa de topografia e agrimensura de Campo Grande, MS, que atende todo o Brasil. A página inicial abre com um terreno 3D em que X, Y, Z e a análise técnica (4D) descrevem um ponto, e mostra pranchas técnicas de exemplo, como a planta de uma fazenda georreferenciada. Leva a serviços, projetos, aplicativos, treinamento e contato.">
-<meta name="description" content="Agrimensura e topografia em Campo Grande e região, com atendimento em todo o Brasil. Georreferenciamento de imóveis rurais, levantamento planialtimétrico, locação de obras e drone.">
+<title>4D Agrimensura · A 4ª dimensão aplicada na prática</title>
+<meta name="claude:search" content="Site de uma empresa de topografia e agrimensura voltada a estradas, com atendimento em todo o Brasil. Mostra os programas para equipes de topografia (aplicativo de campo, gerenciador, planilha de marcos, plano de voo, malha de altitude, QGIS, Civil 3D e locação), os serviços de campo, a responsabilidade técnica e o contato.">
+<meta name="description" content="Programas e serviços de topografia para estradas: aplicativo para a equipe de campo, gerenciador, plugins e automações, levantamento topográfico e treinamento. Campo Grande e região, com atendimento em todo o Brasil.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://4dagrimensura.com.br/">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="4D Agrimensura">
-<meta property="og:description" content="Topografia, georreferenciamento de imóveis rurais, levantamento planialtimétrico, locação de obras, cálculo de volumes e aerofotogrametria com drone em todo o Brasil.">
+<meta property="og:title" content="4D Agrimensura · A 4ª dimensão aplicada na prática">
+<meta property="og:description" content="Conectando campo e escritório em tempo real com softwares, plugins e automações para topografia e projetos.">
+<meta property="og:image" content="https://4dagrimensura.com.br/assets/relevo-estrada.webp">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="canonical" href="https://4dagrimensura.com.br/">
-<meta name="theme-color" content="#0c0d0f">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=14">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"4D Agrimensura","url":"https://4dagrimensura.com.br/","image":"https://4dagrimensura.com.br/icon-192.png","email":"4d.agrimensura@gmail.com","description":"Agrimensura e topografia em Campo Grande e região, com atendimento em todo o Brasil. Georreferenciamento de imóveis rurais, levantamento planialtimétrico, locação de obras e aerofotogrametria.","address":{"@type":"PostalAddress","addressLocality":"Campo Grande","addressRegion":"MS","addressCountry":"BR"},"areaServed":{"@type":"Country","name":"Brasil"},"sameAs":["https://www.instagram.com/4d_agrimensura/"]}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--or:#f07a2a;--gr:#1d2024;--ink:#1d2024;--mute:#5a5e63;--argila:#f1f0ed;--li:#dcdad5;--link:#a8480b;--ok:#1f8a4c;--az:#2f7fd0;--lado:max(5vw,18px);--f:Archivo,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 var(--f);overflow-x:clip}
+h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.08;letter-spacing:-.028em;text-wrap:balance}
+h1{font-size:clamp(38px,5.2vw,68px);line-height:1.01}h2{font-size:clamp(31px,3.9vw,52px)}h3{font-size:clamp(23px,2vw,28px);letter-spacing:-.02em}h4{font-size:18px;letter-spacing:-.01em;line-height:1.3}
+p,dl,dd{margin:0;text-wrap:pretty}img,svg{display:block;max-width:100%}img{height:auto}ul,ol{margin:0;padding:0;list-style:none}a{color:inherit}button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:3px;border-radius:6px}
+.w{max-width:1260px;margin:0 auto}section{padding:clamp(56px,7.4vw,112px) var(--lado)}
+.lead{font-size:clamp(18px,1.55vw,21.5px);line-height:1.45;max-width:33em}.mut{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:999px;border:1.5px solid currentColor;font-weight:600;font-size:16.5px;text-decoration:none;white-space:nowrap;background:none;cursor:pointer}
+.btn.pr{background:var(--gr);border-color:var(--gr);color:#fff}.btn.pr:hover{background:#000}.btn.or{background:var(--or);border-color:var(--or);color:#1a0c02}.btn.or:hover{background:#ff9148}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+.lk{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--link);text-underline-offset:5px;text-decoration-thickness:1.5px}
+
+/* topo e menu */
+header{position:sticky;top:0;z-index:30;background:#fff}.bar{display:flex;align-items:center;gap:18px;min-height:72px;padding:0 var(--lado)}
+.marca{display:flex;align-items:center;gap:11px;font-weight:600;font-size:19px;letter-spacing:-.02em;text-decoration:none}.marca svg{width:50px;overflow:visible}.marca image{filter:invert(1)}
+nav{display:flex;margin-left:auto;gap:0}nav>*{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;font-weight:500;font-size:16px;text-decoration:none;background:none;border:0;cursor:pointer;white-space:nowrap}nav>:hover{color:var(--link)}nav [aria-current]{box-shadow:inset 0 -3px var(--or)}
+.bar .btn{min-height:44px;padding:0 19px;font-size:15.5px}.ch{width:10px;height:10px;border:solid currentColor;border-width:0 2.4px 2.4px 0;rotate:45deg;translate:0 -3px;transition:rotate .2s,translate .2s;flex:none}[aria-expanded=true]>.ch,[aria-expanded=true]>em>.ch{rotate:225deg;translate:0 3px}
+#ham{display:none;width:48px;height:48px;border:0;background:none;cursor:pointer;place-items:center;margin-right:-8px}#ham svg{width:28px}
+#menu{position:absolute;left:0;right:0;top:100%;background:#fff;border-top:1px solid var(--li);padding:26px var(--lado) 34px;box-shadow:0 40px 60px -30px rgba(29,32,36,.4);max-height:calc(100dvh - 72px);overflow:auto}
+.mp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 18px}.mp a{display:flex;align-items:center;gap:14px;padding:9px;border-radius:14px;text-decoration:none;font-weight:600;line-height:1.25}.mp a:hover{background:var(--argila)}.mp img{width:54px;flex:none}.mp small{display:block;font-weight:400;font-size:14.5px;color:var(--mute)}
+.ml{display:none}
+@media(max-width:1080px){nav{display:none}#ham{display:grid}.bar .btn{margin-left:auto}.mp{grid-template-columns:repeat(2,minmax(0,1fr))}.ml{display:grid;margin-top:18px;border-top:1px solid var(--li)}.ml a{display:flex;align-items:center;min-height:54px;border-bottom:1px solid var(--li);font-weight:600;font-size:18px;text-decoration:none}}
+@media(max-width:560px){.mp{gap:2px 6px}.mp a{gap:10px;padding:7px 4px;font-size:15px}.mp img{width:44px}.mp small{display:none}.bar{gap:8px}.bar .marca span{display:none}}
+
+/* abertura */
+.capa{padding:clamp(28px,3.6vw,54px) 0 0;overflow:hidden}
+.capa .t{padding:0 var(--lado);position:relative;z-index:2}.capa .t .w{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px clamp(30px,5vw,80px);align-items:end}.capa .t .d{display:grid;gap:22px;justify-items:start}.capa .lead{color:var(--mute)}
+.maq{position:relative;width:100%;min-width:1180px;left:50%;translate:-50%;aspect-ratio:2000/900;margin-top:-34px}.maq img{width:100%;max-width:none}
+.pin{position:absolute;translate:-50% -100%;display:grid;justify-items:center;text-decoration:none;color:var(--ink)}.pin b{background:#fff;border-radius:999px;padding:9px 17px;font-weight:600;font-size:16px;line-height:1.25;box-shadow:0 10px 26px -8px rgba(29,32,36,.42);white-space:nowrap}.pin:hover b{background:var(--or)}
+.pin i{width:2px;height:clamp(26px,3.4vw,52px);background:var(--or)}.pin::after{content:"";width:13px;height:13px;border-radius:50%;background:var(--or);border:3px solid #fff;margin-bottom:-6px;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+@media(max-width:860px){.capa .t .w{grid-template-columns:minmax(0,1fr)}.maq{min-width:860px;left:0;translate:-75px;margin-top:-8px}.pin b{padding:8px 12px;font-size:15px}}
+
+/* etapas com os ícones */
+.et{padding-top:clamp(14px,2vw,30px)}.et h2{margin-bottom:clamp(28px,3.4vw,46px)}
+.et ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:30px 26px}.et li{border-top:3px solid var(--gr);padding-top:16px;display:grid;gap:18px;align-content:start}
+.et a{display:grid;gap:3px;align-content:start;text-decoration:none;font-weight:600;line-height:1.3}.et a img{width:88px;margin-bottom:8px;transition:translate .2s}.et a:hover img{translate:0 -5px}.et a:hover{color:var(--link)}.et small{font-weight:400;font-size:15px;color:var(--mute)}
+@media(max-width:900px){.et ol{grid-template-columns:minmax(0,1fr);gap:26px}.et li{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.et li h3{grid-column:1/-1}.et a img{width:76px}}
+
+/* botão do programa: ícone, nome e explicação que recolhe */
+.apb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 20px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:0;cursor:pointer;letter-spacing:inherit}.apb img{width:clamp(72px,7vw,96px)}.apb b{display:block;font-weight:600;font-size:clamp(27px,2.9vw,40px);line-height:1.06;letter-spacing:-.028em}.apb small{display:block;font-weight:400;font-size:17px;line-height:1.35;letter-spacing:0;margin-top:6px;opacity:.78}
+.apb em{display:flex;align-items:center;gap:10px;font-style:normal;font-weight:600;font-size:15px;letter-spacing:0;min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid color-mix(in srgb,currentColor 32%,transparent)}.apb:hover em{border-color:currentColor}
+.loc .apb em{padding:0;width:44px;justify-content:center}.loc .apb em span{display:none}.peq .apb img{width:68px}.peq .apb b{font-size:clamp(23px,2vw,28px)}.peq .apb small{font-size:16px}
+@media(max-width:560px){.apb{gap:4px 14px}.apb em{padding:0;width:44px;justify-content:center}.apb em span{display:none}.apb img{width:64px}.peq .apb img{width:60px}}
+.exp{display:grid;gap:14px;max-width:44em}.exp ul{display:grid}.exp li{padding:12px 0;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);font-weight:500}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent);max-width:100%}.seg button{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:none;font-weight:600;font-size:16px;cursor:pointer;white-space:nowrap}.seg [aria-pressed=true]{background:var(--gr);color:#fff}
+
+.agr{background:var(--or);color:#1a0c02;padding-bottom:0;overflow:hidden}.agr .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(36px,5vw,76px);align-items:center}.col{display:grid;gap:24px;justify-items:start}.agr .col{padding-bottom:clamp(56px,7vw,100px)}
+.fones{display:grid;grid-template-columns:1fr 1.16fr 1fr;gap:clamp(12px,1.6vw,22px);align-self:end;align-items:end}.fone{border:clamp(5px,.55vw,8px) solid #17191c;border-bottom:0;border-radius:clamp(20px,2.4vw,34px) clamp(20px,2.4vw,34px) 0 0;overflow:hidden;background:#17191c;box-shadow:0 30px 60px -20px rgba(70,28,0,.65);aspect-ratio:585/1060}.fone img{width:100%;border-radius:clamp(15px,1.8vw,26px) clamp(15px,1.8vw,26px) 0 0}
+@media(max-width:900px){.agr .w{grid-template-columns:minmax(0,1fr);gap:34px}.agr .col{padding-bottom:0}}
+@media(max-width:640px){.fones{grid-template-columns:1fr 1.16fr}.fone:nth-child(3){display:none}}
+
+.ger{background:var(--gr);color:#fff}.ger .topo{display:grid;gap:22px;margin-bottom:clamp(28px,3.4vw,44px)}.ger .exp{color:#c3c6ca;max-width:none}.ger .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px clamp(22px,3vw,48px)}.ger h4{color:#fff;margin-bottom:4px}
+.jan{display:grid;grid-template-columns:346px minmax(0,1fr);background:#fff;color:var(--ink);border-radius:14px;overflow:hidden;box-shadow:0 40px 90px -30px #000}
+.jan .l{padding:24px;display:grid;grid-template-rows:auto auto 1fr;gap:16px}.jan .l h3{font-size:22px}.jan .l h3+p{color:var(--mute);font-size:15.5px;margin-top:4px}
+.pg{display:block;width:100%;text-align:left;padding:12px 12px 13px;border:0;border-top:1px solid var(--li);background:none;cursor:pointer}.pg:hover{background:var(--argila)}.pg[aria-pressed=true]{background:var(--gr);color:#fff;border-radius:10px;border-color:transparent}.pg[aria-pressed=true]+.pg{border-color:transparent}.pg[aria-pressed=true] span{color:#c3c6ca}.pg div{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:16px}.pg span{color:var(--mute);font-weight:500}.pg i{display:block;height:7px;border-radius:9px;background:var(--li);margin-top:8px;overflow:hidden}.pg i::before{content:"";display:block;height:100%;width:var(--p);background:var(--ok);border-radius:9px;transition:width .25s}
+.det{font-size:15px;line-height:1.35;min-height:8.6em;padding:0 12px;align-content:start;display:grid;gap:7px}.det li{display:grid;grid-template-columns:12px auto minmax(0,1fr);gap:9px;align-items:center}.det i{width:12px;height:12px;border-radius:50%}.det b{font-weight:600}.det span{color:var(--mute)}
+.mapa{width:100%;height:100%;min-height:440px;background:var(--argila)}.mapa text,.v text{font:600 17px var(--f);fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+@media(max-width:1140px){.jan{grid-template-columns:minmax(0,1fr)}.mapa{min-height:0;height:auto;aspect-ratio:930/580}.jan .mapa{order:-1}}@media(max-width:860px){.ger .f{grid-template-columns:minmax(0,1fr)}}
+
+.plan .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(34px,5vw,76px);align-items:center}
+.arq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.arq button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 15px;border-radius:10px;border:1.5px dashed #a5a49f;background:none;font-weight:600;font-size:15.5px;cursor:pointer}.arq [aria-pressed=true]{border:1.5px solid var(--ok);background:#e9f5ee}.arq [aria-pressed=true]::before{content:"";width:7px;height:13px;border:solid var(--ok);border-width:0 2.6px 2.6px 0;rotate:42deg;margin-right:3px;translate:0 -2px}
+.tab{border:1px solid var(--li);border-radius:14px;overflow-x:auto;box-shadow:0 26px 60px -36px rgba(29,32,36,.6)}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}th,td{padding:15px 16px;text-align:right;white-space:nowrap}th{font-weight:600;background:var(--gr);color:#fff;font-size:15px}td{border-top:1px solid var(--li)}th:first-child,td:first-child{text-align:left;font-weight:600}tr.v0 td{color:#a5a49f}
+@media(max-width:900px){.plan .w{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){th,td,th:first-child{padding:12px 7px;font-size:13.5px}.mapa text{font-size:30px;stroke-width:8px}.v text{font-size:26px;stroke-width:7px}}
+
+/* drone, projeto e locação */
+.dev{background:var(--argila)}.dev>.w{display:grid;gap:22px}.dev .cab{display:grid;gap:14px;margin-bottom:clamp(12px,2vw,26px)}
+.loc{background:#fff;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.loc .col{padding:clamp(22px,2.8vw,40px);align-content:center}.loc .exp,.card .exp{color:var(--mute)}.loc .exp li{color:var(--ink)}
+.c{background:var(--gr);color:#fff;padding:clamp(18px,2.2vw,30px);display:grid;gap:16px;align-content:center}
+.ler{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ler div{font-size:15px;color:#b9bdc2;line-height:1.3}.ler b{display:block;color:#fff;font-size:clamp(20px,2vw,27px);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.c svg.des{width:100%;height:auto}.des text{font:600 15px var(--f);fill:#fff}.des .m{fill:#b9bdc2;font-weight:500}.v .pc{font-size:13px;stroke-width:4px}@media(max-width:560px){.v .pc{font-size:23px}#conv{white-space:normal;line-height:1.25;padding:10px 18px}}.c .v{width:100%;height:auto;border-radius:12px;background:var(--argila)}
+.and{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;font-weight:600}.and input{width:100%;height:44px;margin:0;accent-color:var(--or);cursor:pointer}.and output{min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}.and button{min-height:44px;padding:0 17px;border-radius:99px;border:1.5px solid #6d7278;background:none;font-weight:600;cursor:pointer}.and button:hover{border-color:#fff}.nota{color:#b9bdc2;font-size:15px;line-height:1.4}
+@media(max-width:940px){.loc{grid-template-columns:minmax(0,1fr)}}@media(max-width:520px){.ler{grid-template-columns:repeat(2,minmax(0,1fr))}.and{grid-template-columns:minmax(0,1fr) auto}.and label{grid-column:1/-1;margin-bottom:-12px}.des text{font-size:30px}}
+.qua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.card{background:#fff;border-radius:18px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}.card .v{width:100%;height:auto;aspect-ratio:16/9;background:var(--argila)}.card .d{padding:22px clamp(20px,2.2vw,30px) 28px;display:grid;gap:16px;align-content:start;justify-items:start}
+.cam{display:flex;flex-wrap:wrap;gap:8px}.cam label{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 14px;border:1.5px solid var(--li);border-radius:99px;font-weight:600;font-size:15.5px;cursor:pointer}.cam input{width:18px;height:18px;margin:0;accent-color:var(--gr)}
+#cv .ln{stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset 1.1s ease}#cv.pts .ln{stroke-dashoffset:1}#cv circle{transition:stroke .5s}#cv.pts circle{stroke:#6d7278}#cv .cd{opacity:0}#cv.pts .cd{opacity:1}#cv.pts .nm{opacity:0}
+@media(max-width:760px){.qua{grid-template-columns:minmax(0,1fr)}}
+
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(26px,4vw,64px);margin-top:clamp(28px,3.6vw,48px)}.tri li{display:grid;gap:11px;align-content:start;justify-items:start;border-top:3px solid var(--gr);padding-top:20px}.tri p{color:var(--mute)}
+@media(max-width:820px){.tri{grid-template-columns:minmax(0,1fr)}}
+
+/* responsabilidade técnica */
+.rt1{padding-bottom:clamp(40px,5vw,70px)}.rt1 .w{display:grid;gap:20px}.rtp{background:var(--gr);color:#fff}.rtp .w{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(34px,5vw,80px)}.rtp .col{gap:14px;align-content:start}.rtp .col p{color:#c3c6ca}.rtp .cargo{font-size:20px;font-weight:600;color:var(--or)!important}
+.dad{display:grid;align-content:start}.dad div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;padding:14px 0;border-top:1px solid #45494f}.dad dt{color:#b9bdc2}.dad dd{font-weight:600}
+.atr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(26px,4vw,64px);margin-top:34px}.atr li{padding:15px 0;border-top:1px solid var(--li);font-weight:500}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:34px}.duo>div{background:#fff;border-radius:18px;padding:clamp(22px,2.6vw,36px)}.duo li{padding:11px 0;border-top:1px solid var(--li)}.duo h3{margin-bottom:16px}.base{margin-top:30px;max-width:52em;color:var(--mute)}
+@media(max-width:820px){.rtp .w,.duo{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.atr{grid-template-columns:minmax(0,1fr)}}
+
+/* contato e rodapé */
+.cont{background:var(--gr);color:#fff;padding-block:clamp(44px,5vw,72px)}.cont .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:30px clamp(30px,6vw,96px);align-items:center}.cont h2{font-size:clamp(28px,2.9vw,38px)}.cont .cab{display:grid;gap:12px;justify-items:start}.cont .cab p{color:#b9bdc2;font-size:17px}.cont .btn{min-height:46px;font-size:15.5px;padding:0 20px;margin-top:8px}
+.vias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,3vw,48px)}.vias a{display:flex;align-items:center;gap:15px;min-height:66px;border-top:1px solid #3d4147;text-decoration:none}.vias a:nth-last-child(-n+2){border-bottom:1px solid #3d4147}.vias svg{width:23px;height:23px;flex:none;color:var(--or)}.vias span{display:block;color:#9da2a8;font-size:14px;line-height:1.3}.vias b{display:block;font-weight:500;font-size:16.5px;line-height:1.35;overflow-wrap:anywhere}.vias a:hover b{color:var(--or)}
+@media(max-width:900px){.cont .w{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.vias{grid-template-columns:minmax(0,1fr)}.vias a{min-height:60px}.vias a:nth-last-child(2){border-bottom:0}}
+footer{background:var(--gr);color:#b9bdc2;padding:26px var(--lado) 34px;font-size:15.5px}footer .w{display:flex;flex-wrap:wrap;gap:22px 60px;justify-content:space-between;align-items:center}footer .marca{color:#fff}footer .marca image{filter:none}footer nav{display:flex;flex-wrap:wrap;margin:0 -12px}footer nav a{font-size:15.5px}footer nav a:hover{color:#fff}
+@media(max-width:1000px){.qua .apb em{padding:0;width:44px;justify-content:center}.qua .apb em span{display:none}}
+@media(max-width:380px){h1{font-size:33px}.seg button{padding:0 11px;font-size:14.5px}.apb,.peq .apb{gap:4px 11px}.apb img,.peq .apb img{width:54px}.apb b,.peq .apb b{font-size:22px}}
+@media(max-width:335px){.seg button{padding:0 7px;font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"4D Agrimensura","url":"https://4dagrimensura.com.br/","image":"https://4dagrimensura.com.br/icon-192.png","email":"4d.agrimensura@gmail.com","description":"Programas e serviços de topografia para estradas: aplicativo para a equipe de campo, gerenciador, plugins e automações, levantamento topográfico e treinamento. Campo Grande e região, com atendimento em todo o Brasil.","address":{"@type":"PostalAddress","addressLocality":"Campo Grande","addressRegion":"MS","addressCountry":"BR"},"areaServed":{"@type":"Country","name":"Brasil"},"sameAs":["https://www.instagram.com/4d_agrimensura/"]}</script>
 </head>
-<body data-terreno="capa">
-<header id="topo"></header>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 565 529" overflow="visible"><path id="lg" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/></symbol></svg>
+<header><div class="bar"><a class="marca" href="#inicio" aria-label="4D Agrimensura, início"><svg viewBox="0 0 565 529" aria-hidden="true"><use href="#logo"/><image href="logo-4d.png" x="241.5" y="296.7" width="319" height="228"/></svg><span>Agrimensura</span></a>
+ <nav aria-label="Principal"><button type="button" class="abm" aria-expanded="false" aria-controls="menu">Programas<i class="ch"></i></button><a href="#servicos">Serviços</a><a href="#responsabilidade">Responsabilidade técnica</a><a href="#contato">Contato</a><a href="gerenciador-4d.html">Entrar</a></nav>
+ <a class="btn pr" data-wa="Olá, 4D! Trabalho com estradas e gostaria de uma demonstração dos programas.">Demonstração</a>
+ <button type="button" class="abm" id="ham" aria-expanded="false" aria-controls="menu" aria-label="Abrir o menu"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 8h22M3 20h22"/></svg></button></div>
+ <div id="menu" hidden><div class="w"><div class="mp" id="mp"></div><div class="ml"><a href="#servicos">Serviços</a><a href="#responsabilidade">Responsabilidade técnica</a><a href="#contato">Contato</a><a href="gerenciador-4d.html">Entrar no Gerenciador</a></div></div></div></header>
 
-<section class="capa">
- <div class="cena" id="stage"><svg data-curvas="5"></svg><canvas id="c" aria-hidden="true"></canvas></div>
- <div class="txt">
-  <h1>Agrimensura na 4ª&nbsp;Dimensão</h1>
-  <p class="lead">X, Y e Z definem a posição no terreno. A 4ª dimensão é o domínio técnico: processar dados, interpretar resultados e aplicar IA para ganhar agilidade, com precisão e responsabilidade técnica.</p>
-  <ul class="dims" aria-label="As quatro dimensões de um ponto, com valores demonstrativos">
-   <li data-d="x"><b>X</b><span>Leste</span><output aria-live="off">750.040,00 m</output></li>
-   <li data-d="y"><b>Y</b><span>Norte</span><output aria-live="off">7.729.810,00 m</output></li>
-   <li data-d="z"><b>Z</b><span>Altitude</span><output aria-live="off">524,36 m</output></li>
-   <li data-d="ia"><b>4D</b><span>Análise técnica</span><output aria-live="off">Vegetação</output></li>
-  </ul>
-  <div class="acoes">
-   <a class="btn or" data-wa="Olá, 4D! Gostaria de um orçamento.">Solicitar orçamento</a>
-   <a class="btn" href="terreno-3d.html">Ver o terreno em 3D</a>
-  </div>
-  <p class="fino">Topografia, georreferenciamento e aerofotogrametria em todo o Brasil. Coordenadas demonstrativas.</p>
- </div>
-</section>
+<main id="v-home">
+<section class="capa" id="inicio"><div class="t"><div class="w"><h1>A 4ª&nbsp;dimensão aplicada na prática</h1><div class="d"><p class="lead">Conectando campo e escritório em tempo real com softwares, plugins e automações para topografia e projetos.</p><div class="acoes"><a class="btn pr" href="#etapas">Conhecer os programas</a><a class="btn" href="#servicos">Contratar levantamento</a></div></div></div></div>
+ <div class="maq"><img src="assets/relevo-estrada.webp" fetchpriority="high" width="2000" height="900" alt="Maquete de um relevo em curvas de nível, com grotas, córregos e uma estrada em corte e aterro"><div id="pinos"></div></div></section>
 
-<section class="faixa papel" id="servicos">
- <div class="wrap">
-  <div class="cab"><h2>Topografia e agrimensura</h2><p class="lead">Do levantamento em campo à planta pronta para <span data-incra="o cartório, o INCRA ou a obra">o cartório ou a obra</span>. Escolha um serviço e veja um exemplo do que você recebe.</p></div>
-  <div class="srvs">
-   <figure id="prancha"></figure>
-   <div class="itens">
-   <div class="srv on" data-id="regularizacao">
-    <h3><button type="button" aria-expanded="true" aria-controls="s-regularizacao">Georreferenciamento e regularização de imóveis</button></h3>
-    <div class="corpo" id="s-regularizacao"><p>Levantamento georreferenciado dos limites do imóvel com receptor GNSS e implantação de marcos, para <span data-incra="certificação no SIGEF/INCRA, desmembramento">desmembramento</span>, unificação ou retificação de área.</p><p class="recebe"><b>Entrega:</b> <span data-incra="planta, memorial descritivo, planilha para o SIGEF, relatório de processamento GNSS e TRT.">planta, memorial descritivo, quadro de vértices com coordenadas, relatório de processamento GNSS e TRT.</span></p><a class="seta" href="servicos.html#regularizacao">Ver detalhes</a></div>
-   </div>
-   <div class="srv" data-id="levantamentos">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-levantamentos">Levantamento planialtimétrico cadastral</button></h3>
-    <div class="corpo" id="s-levantamentos"><p>Divisas, edificações, vegetação, redes e relevo medidos em campo, como base técnica para projetos e licenciamento.</p><p class="recebe"><b>Entrega:</b> planta em DWG e PDF, curvas de nível, pontos cotados e modelo digital do terreno.</p><a class="seta" href="servicos.html#levantamentos">Ver detalhes</a></div>
-   </div>
-   <div class="srv" data-id="estradas">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-estradas">Levantamentos para estradas e drenagem</button></h3>
-    <div class="corpo" id="s-estradas"><p>Levantamento da faixa de domínio, estaqueamento do eixo e cadastro de bueiros e galerias, com foto e coordenada de cada um.</p><p class="recebe"><b>Entrega:</b> planta da faixa, perfil longitudinal, seções transversais e cadastro da drenagem.</p><a class="seta" href="servicos.html#estradas">Ver detalhes</a></div>
-   </div>
-   <div class="srv" data-id="obras">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-obras">Locação e controle topográfico de obras</button></h3>
-    <div class="corpo" id="s-obras"><p>Marcação em campo dos eixos, pilares, cotas e limites do projeto fornecido pelo cliente, com conferência durante a obra.</p><p class="recebe"><b>Entrega:</b> pontos locados, quadro de coordenadas e cotas, relatório de conferência e levantamento como construído (as built).</p><a class="seta" href="servicos.html#obras">Ver detalhes</a></div>
-   </div>
-   <div class="srv" data-id="drone">
-    <h3><button type="button" aria-expanded="false" aria-controls="s-drone">Aerofotogrametria e cálculo de volumes</button></h3>
-    <div class="corpo" id="s-drone"><p>Mapeamento com drone (RPA) e pontos de controle em solo, para grandes áreas, jazidas, pilhas e movimentação de terra.</p><p class="recebe"><b>Entrega:</b> ortomosaico, MDT, MDS, nuvem de pontos e relatório de volumes.</p><a class="seta" href="servicos.html#drone">Ver detalhes</a></div>
-   </div>
-   </div>
-  </div>
- </div>
-</section>
+<section class="et" id="etapas"><div class="w"><h2>Um programa para cada etapa da estrada</h2><ol id="etl"></ol></div></section>
 
-<section class="faixa">
- <div class="wrap lado">
-  <div>
-   <h2>Serviço por finalidade</h2>
-   <p class="lead">Escolha pela sua necessidade. O WhatsApp abre com o assunto preenchido.</p>
-   <a class="seta" href="contato.html">Outra finalidade</a>
-  </div>
-  <ul class="casos">
-   <li><a data-wa="Olá, 4D! Preciso de georreferenciamento de imóvel rural. Podem me ajudar?"><b>Georreferenciamento de imóvel rural</b><span>Para definir os limites e regularizar uma área rural</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso de desmembramento ou unificação de imóvel. Podem me ajudar?"><b>Desmembramento ou unificação</b><span>Para dividir um imóvel ou juntar matrículas</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso de retificação de área. Podem me ajudar?"><b>Retificação de área</b><span>Quando a área da matrícula não confere com o terreno</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso de levantamento planialtimétrico cadastral. Podem me ajudar?"><b>Levantamento planialtimétrico cadastral</b><span>Para construir, licenciar ou começar um projeto</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso de levantamento para estradas e drenagem. Podem me ajudar?"><b>Levantamento para estradas e drenagem</b><span>Base topográfica para projeto, recuperação ou cadastro</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso de locação topográfica de obra. Podem me ajudar?"><b>Locação topográfica de obra</b><span>Para marcar em campo um projeto já pronto</span></a></li>
-   <li><a data-wa="Olá, 4D! Preciso de perícia ou assistência técnica em agrimensura. Podem me ajudar?"><b>Perícia e assistência técnica</b><span>Quando há dúvida ou disputa sobre divisa, área ou medição</span></a></li>
-  </ul>
- </div>
-</section>
+<section class="agr" id="agrimensor"><div class="w"><div class="col"><h2 data-ap="agrimensor"></h2><div class="exp"><p class="lead">Mostra o que fazer, registra na hora certa e funciona sem sinal.</p><ul><li>Marcos com tempo de rastreio e altura da antena</li><li>Bueiros e drenagem com o mesmo critério de avaliação</li><li>Seções, batimetria e pontos prontos para a coletora</li><li>Voos com drone e pontos de controle</li></ul></div>
+ <a class="btn pr" href="https://app.4dagrimensura.com.br/" target="_blank" rel="noopener">Abrir no celular</a></div>
+ <div class="fones" id="fones"><div class="fone"><img src="assets/tela-bueiro.webp" loading="lazy" width="585" height="1200" alt="Vistoria de bueiro no celular"></div><div class="fone on"><img src="assets/tela-marco.webp" loading="lazy" width="585" height="1200" alt="Marco em rastreio, com contagem do tempo"></div><div class="fone"><img src="assets/tela-secoes.webp" loading="lazy" width="585" height="1200" alt="Lista de seções para medir"></div></div></div></section>
 
-<section class="faixa papel">
- <div class="wrap">
-  <h2>Etapas de execução</h2>
-  <ol class="passos">
-   <li><h3>Proposta técnica</h3><p>Definição do escopo, do prazo, do orçamento e dos documentos necessários.</p></li>
-   <li><h3>Levantamento de campo</h3><p>Coleta de dados com receptor GNSS, estação total ou drone (RPA), conforme o serviço.</p></li>
-   <li><h3>Processamento e desenho técnico</h3><p>Ajustamento, cálculos, peças gráficas e controle de qualidade dos dados.</p></li>
-   <li><h3>Entrega técnica</h3><p>Planta, memorial e arquivos digitais conferidos, prontos para <span data-incra="o projetista, o cartório ou o INCRA">o projetista ou o cartório</span>.</p></li>
-  </ol>
- </div>
-</section>
+<section class="ger" id="gerenciador"><div class="w"><div class="topo"><h2 data-ap="gerenciador"></h2><div class="exp"><div class="f"><div><h4>Libera para cada equipe</h4><p>Marcos, voos, seções e projeto em DXF ou DWG.</p></div><div><h4>Organiza sozinho</h4><p>Fotos e planilhas vão para o Google Drive da empresa.</p></div><div><h4>Relatório do trecho</h4><p>Montado com o que veio do campo, sem digitar de novo.</p></div></div></div></div>
+ <div class="jan"><div class="l"><div><h3>Estrada Vicinal Exemplo</h3><p>Toque em uma linha para ver no mapa.</p></div><div id="prog"></div><ul class="det" id="det"></ul></div><svg class="mapa" id="mapa" viewBox="120 230 930 580" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa do trecho com voos, marcos, bueiros e seções"></svg></div>
+ <a class="btn or" style="margin-top:30px" href="gerenciador-4d.html">Entrar no Gerenciador</a></div></section>
 
-<section class="faixa">
- <div class="wrap appband">
-  <div>
-   <h2>Aplicativos feitos para o agrimensor</h2>
-   <p class="lead">A equipe registra marcos, bueiros e fotos no celular, mesmo sem sinal, e o escritório acompanha pelo computador. Três aplicativos já estão em teste e outros estão em projeto.</p>
-   <a class="btn" href="aplicativos.html">Conhecer os aplicativos</a>
-   <a class="seta" href="treinamento.html">Treinamento e software sob medida</a>
-  </div>
-  <div class="telas">
-   <div class="note"><img src="assets/gerenciador-painel.jpg" width="1280" height="805" loading="lazy" alt="Tela do Gerenciador de Campo com a equipe, o mapa dos serviços e a atividade do dia"></div>
-   <div class="fone"><img src="assets/app-rastreio.jpg" width="488" height="1000" loading="lazy" alt="Tela do app 4D Agrimensor com o temporizador de rastreio de um marco"></div>
-  </div>
- </div>
-</section>
+<section class="plan" id="planilha"><div class="w"><div class="col"><h2 data-ap="planilha-marcos"></h2><div class="exp mut"><p class="lead">Junta os arquivos do IBGE-PPP em uma planilha só, com coordenadas, precisões e altitude normal.</p><p>Aberta para todos, sem cadastro.</p></div><a class="btn pr" href="planilha-marcos.html">Usar agora</a></div>
+ <div><p style="font-weight:600;margin-bottom:10px">Toque nos arquivos do PPP para juntar:</p><div class="arq" id="arq"></div><div class="tab"><table><thead><tr><th>Marco</th><th>E (m)</th><th>N (m)</th><th>Altitude (m)</th></tr></thead><tbody id="tb"></tbody></table></div></div></div></section>
 
-<section class="faixa chama">
- <div class="wrap">
-  <div><h2>Vamos conversar</h2></div>
-  <a class="btn pt" data-wa="Olá, 4D! Gostaria de um orçamento.">Falar no WhatsApp</a>
- </div>
-</section>
+<section class="dev" id="projeto"><div class="w"><div class="cab"><h2>Drone, projeto e locação</h2><p class="lead mut">O mesmo trecho segue do drone ao projeto e volta para o campo na locação.</p></div>
+ <div class="loc peq" id="voo"><div class="col"><h3 data-ap="malha-dji"></h3><div class="exp"><p>Cria os voos ao longo do eixo da estrada, já divididos por base, no formato que o drone abre.</p><ul><li>Linhas que acompanham as curvas</li><li>Pontos de controle marcados</li><li>Arquivo pronto para o DJI Pilot 2</li></ul></div><a class="lk" data-wa="Olá, 4D! Gostaria de ver o Plano de voo para DJI funcionando.">Pedir demonstração</a></div>
+  <div class="c"><div class="ler" id="lvoo"></div><svg class="v" id="mvoo" viewBox="560 280 640 330" role="img" aria-label="Linhas de voo ao longo da estrada"></svg><div class="and"><label for="alt">Altura do voo</label><input id="alt" type="range" min="40" max="150" step="5" value="80"><output id="oalt"></output><label for="sob">Sobreposição lateral</label><input id="sob" type="range" min="60" max="80" step="5" value="70"><output id="osob"></output></div><p class="nota">Exemplo com 2 km de estrada e câmera de 20 MP.</p></div></div>
+ <div class="loc peq" id="malha"><div class="col"><h3 data-ap="altitude"></h3><div class="exp"><p>O drone mede a altitude geométrica, referida ao elipsoide. O projeto usa a altitude do IBGE, a antiga ortométrica. A malha faz essa conversão em todo o trecho.</p><ul><li>Fator do modelo hgeoHNOR2025 do IBGE</li><li>Nuvem de pontos na mesma altitude dos marcos</li><li>Arquivo de geoide para o DJI Terra</li></ul></div><a class="lk" data-wa="Olá, 4D! Gostaria de ver a Malha de altitude para DJI funcionando.">Pedir demonstração</a></div>
+  <div class="c"><div class="ler" id="lmal"></div><svg class="des" id="smal" viewBox="0 0 760 330" role="img" aria-label="Nuvem de pontos do drone descendo para a altitude do terreno"></svg><button type="button" class="btn or" id="conv">Aplicar malha de correção HNOR2025</button></div></div>
+ <div class="qua">
+  <div class="card peq" id="qgis"><svg class="v" data-v="qgis" viewBox="150 400 640 360" role="img" aria-label="Camadas do trecho no mapa"></svg><div class="d"><h3 data-ap="qgis"></h3><div class="exp"><p>Abre os dados do campo já em camadas, com símbolo e nome de cada ponto.</p></div><div class="cam" id="cam"></div></div></div>
+  <div class="card peq" id="civil"><svg class="v" id="cv" viewBox="560 330 480 270" role="img" aria-label="Pontos do campo ligados por código"></svg><div class="d"><h3 data-ap="civil3d"></h3><div class="exp"><p>Lê o código de cada ponto, separa por camada e desenha as linhas.</p></div><div class="seg" id="scv" role="group" aria-label="Antes e depois"><button type="button">Pontos do campo</button><button type="button">Linhas prontas</button></div></div></div></div>
+ <div class="loc peq" id="locacao"><div class="col"><h3 data-ap="locacao"></h3><div class="exp"><p>O projeto pronto vira arquivo de campo. Eixo, seções, bueiros e drenagem em um só aplicativo.</p><ul><li>Ver a seção do projeto em cada estaca</li><li>Pontos de locação para a coletora</li><li>Posição dos bueiros e da drenagem</li></ul></div><a class="lk" data-wa="Olá, 4D! Gostaria de ver o 4D Locação funcionando.">Pedir demonstração</a></div>
+  <div class="c"><div class="ler" id="ler"></div><svg class="des" id="sec" viewBox="0 0 760 330" role="img" aria-label="Seção transversal da estaca escolhida"></svg><div class="and"><label for="est">Ande pelo projeto</label><input id="est" type="range" min="0" max="120" value="78"><button type="button" id="irb">Ir ao bueiro</button></div></div></div></div></section>
 
-<footer id="rodape"></footer>
-<script src="assets/site.js?v=15"></script>
-<script src="assets/pranchas.js?v=14"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="assets/capa.js?v=13"></script>
-<script src="assets/terreno.js?v=13"></script>
+<section class="serv" id="servicos"><div class="w"><h2>A 4D também vai a campo</h2><ul class="tri">
+ <li><h3>Levantamento de estradas</h3><p>Faixa, marcos, drone, perfil, seções, cadastro de bueiros e locação da obra, em todo o Brasil.</p><a class="lk" data-wa="Olá, 4D! Preciso de um levantamento topográfico de estrada.">Solicitar levantamento</a></li>
+ <li><h3>Treinamento para equipes</h3><p>GNSS, estação total e drone, com um padrão único do campo à planta.</p><a class="lk" data-wa="Olá, 4D! Gostaria de um treinamento para a minha equipe.">Falar sobre treinamento</a></li>
+ <li><h3>Programa sob medida</h3><p>Formulários, relatórios e rotinas no padrão que a sua empresa já usa.</p><a class="lk" data-wa="Olá, 4D! Gostaria de conversar sobre um programa sob medida.">Contar o que preciso</a></li></ul></div></section>
+</main>
+
+<main id="v-resp" hidden>
+<section class="rt1" id="responsabilidade"><div class="w"><h1>Responsabilidade técnica</h1><p class="lead mut">Quem responde pelos serviços, o que a 4D executa e como cada trabalho é registrado.</p></div></section>
+<section class="rtp"><div class="w"><div class="col"><h2>Marco Antônio de Oliveira</h2><p class="cargo">Técnico em Agrimensura</p><p>Acompanha cada serviço do levantamento em campo à entrega e assina a documentação técnica. Também desenvolve os programas da 4D para equipes de topografia.</p></div>
+ <dl class="dad"><div><dt>Registro profissional</dt><dd>Ativo no CRT 01</dd></div><div><dt>Credenciado no INCRA</dt><dd>Código MRCX</dd></div><div><dt>Serviços técnicos</dt><dd>Registrados em TRT</dd></div><div><dt>Formação técnica</dt><dd>Agrimensura, Edificações e Eletrotécnica</dd></div><div><dt>Em andamento</dt><dd>Engenharia Civil e Análise e Desenvolvimento de Sistemas</dd></div><div><dt>Atendimento</dt><dd>Todo o Brasil</dd></div></dl></div></section>
+<section><div class="w"><h2>O que a 4D executa e assina</h2><ul class="atr"><li>Medição, demarcação e levantamentos topográficos</li><li>Levantamento planialtimétrico e cadastral</li><li>Levantamento e processamento de dados GNSS</li><li>Locação topográfica</li><li>Processamento de imagens de drone (RPA)</li><li>Planta e memorial descritivo</li><li>Georreferenciamento de imóveis rurais (SIGEF/INCRA) e urbanos</li><li>Desmembramento, unificação e retificação de imóveis</li><li>Peças técnicas para usucapião e regularização fundiária</li><li>Vistorias, perícias e arbitramentos em agrimensura</li></ul></div></section>
+<section class="dev"><div class="w" style="display:block"><h2>Em uma obra de estrada</h2><div class="duo"><div><h3>Com a 4D</h3><ul><li>Marcos e rede de apoio</li><li>Levantamento da faixa, perfil e seções</li><li>Drone e nuvem de pontos</li><li>Cadastro de bueiros e drenagem existente</li><li>Locação do projeto em campo</li></ul></div><div><h3>Com o engenheiro do projeto</h3><ul><li>Projeto geométrico</li><li>Dimensionamento da drenagem</li><li>Pavimentação</li><li>Pontes e estruturas</li><li>Aprovação do projeto</li></ul></div></div>
+ <p class="base">Cada serviço técnico é registrado em Termo de Responsabilidade Técnica (TRT). Base legal: <a href="https://www.planalto.gov.br/ccivil_03/decreto/antigos/d90922.htm" target="_blank" rel="noopener">Decreto nº 90.922/1985</a> e <a href="https://www.cft.org.br/wp-content/uploads/2020/03/RESOLUCAO-CFT-N-089-2019.pdf" target="_blank" rel="noopener">Resolução CFT nº 089/2019</a>. A certidão de atribuição para georreferenciamento é apresentada ao cliente quando solicitada.</p></div></section>
+</main>
+
+<section class="cont" id="contato"><div class="w"><div class="cab"><h2>Fale com a 4D</h2><p>Conte o trecho, o prazo e o que você precisa entregar.</p><a class="btn or" data-wa="Olá, 4D! Trabalho com estradas e gostaria de uma demonstração dos programas.">Pedir demonstração</a></div>
+ <div class="vias">
+ <a data-wa="Olá, 4D! Gostaria de um orçamento."><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 43l2.8-9.6A19 19 0 1 1 15 40.4z"/><path d="M17.5 15.5c-3 3.4 1.200 9.800 4.600 12.800s9.600 5.600 12 2.400l-4.300-4-3 1.900c-2-.8-4.500-3.200-5.400-5.300l2-2.800-3-5z" fill="currentColor" stroke-width="1"/></svg><div><span>WhatsApp</span><b>Falar agora</b></div></a>
+ <a href="https://www.instagram.com/4d_agrimensura/" target="_blank" rel="noopener"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="11"/><circle cx="24" cy="24" r="9"/><circle cx="34.500" cy="13.500" r="1.400" fill="currentColor"/></svg><div><span>Instagram</span><b>@4d_agrimensura</b></div></a>
+ <a href="mailto:4d.agrimensura@gmail.com"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="9" width="40" height="30" rx="5"/><path d="M5.500 12.500L24 27l18.500-14.500"/></svg><div><span>E-mail</span><b>4d.agrimensura@gmail.com</b></div></a>
+ <a href="./"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><circle cx="24" cy="24" r="19.500"/><ellipse cx="24" cy="24" rx="8.500" ry="19.500"/><path d="M5.500 17.500h37M5.500 30.500h37"/></svg><div><span>Site</span><b>4dagrimensura.com.br</b></div></a></div></div></section>
+<footer><div class="w"><a class="marca" href="#inicio" aria-label="4D Agrimensura, início"><svg viewBox="0 0 565 529" aria-hidden="true"><use href="#logo"/><image href="logo-4d.png" x="241.5" y="296.7" width="319" height="228"/></svg><span>Agrimensura</span></a><nav aria-label="Rodapé"><a href="#etapas">Programas</a><a href="#servicos">Serviços</a><a href="#responsabilidade">Responsabilidade técnica</a><a href="#contato">Contato</a><a href="servicos.html">Todos os serviços</a><a href="treinamento.html">Treinamento</a><a href="privacidade.html">Privacidade</a><a href="adm-4d.html">Área da 4D</a></nav><p>Terrenos, coordenadas e projetos mostrados no site são demonstrativos.</p></div></footer>
+
+<script>
+{const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+$('#lg').setAttribute('d','M141.2 4.7L183.0 5.1M334.8 4.0L378.9 4.7M278.2 174.7L434.2 174.5M65.3 208.6L221.9 208.4M258.2 207.0L496.5 208.1M4.0 243.1L201.9 242.4M279.2 243.5L475.1 244.6M63.1 274.9L185.5 275.8M122.0 446.5L163.4 447.0M4.0 243.1L141.2 4.7M65.3 208.6L143.6 72.6M104.3 209.1L164.3 105.2M141.3 343.0L201.9 242.4M257.8 141.3L334.8 4.0M162.3 377.4L258.2 207.0M278.2 174.7L336.8 70.2M163.4 447.0L279.2 243.5M318.8 175.4L358.9 105.9M475.1 244.6L496.5 208.1M122.0 446.5L4.0 243.1M163.4 447.0L63.1 274.9M162.3 377.4L104.2 274.3M221.9 208.4L143.6 72.6M279.2 243.5L141.2 4.7M278.2 174.7L183.0 5.1M395.9 175.1L336.8 70.2M434.2 174.5L334.8 4.0M496.5 208.1L378.9 4.7');
+$$('[data-wa]').forEach(a=>{a.href='https://wa.me/5566984424543?text='+encodeURIComponent(a.dataset.wa);a.target='_blank';a.rel='noopener'});
+
+/* programas: ícone, nome, resumo e lugar na página */
+const AP={gerenciador:['Gerenciador de Campo','Serviços, equipes e arquivos','gerenciador'],'malha-dji':['Plano de voo para DJI','Voos ao longo do eixo','voo'],agrimensor:['4D Agrimensor','Aplicativo da equipe de campo','agrimensor'],'planilha-marcos':['Planilha de Marcos','Resultados do IBGE-PPP','planilha'],altitude:['Malha de altitude para DJI','Altitude do IBGE no drone','malha'],qgis:['4D para QGIS','Dados do campo em camadas','qgis'],civil3d:['4D para Civil 3D','Pontos viram linhas','civil'],locacao:['4D Locação','Projeto pronto no campo','locacao']};
+const ico=k=>`<img src="assets/app-${k}.webp" width="212" height="212" alt="">`,lnk=k=>`<a href="#${AP[k][2]}">${ico(k)}<span>${AP[k][0]}<small>${AP[k][1]}</small></span></a>`;
+$('#mp').innerHTML=Object.keys(AP).map(lnk).join('');
+$('#etl').innerHTML=[['Planejar','gerenciador','malha-dji'],['Levantar','agrimensor'],['Processar','planilha-marcos','altitude'],['Projetar','qgis','civil3d'],['Locar','locacao']].map(([e,...P])=>`<li><h3>${e}</h3>${P.map(k=>`<a href="#${AP[k][2]}">${ico(k)}${AP[k][0]}<small>${AP[k][1]}</small></a>`).join('')}</li>`).join('');
+const estreita=matchMedia('(max-width:760px)').matches;
+$$('[data-ap]').forEach(h=>{const k=h.dataset.ap,e=h.parentNode.querySelector('.exp'),id=e.id='x-'+k;h.style.width='100%';h.innerHTML=`<button type="button" class="apb" aria-controls="${id}">${ico(k)}<span><b>${AP[k][0]}</b><small>${AP[k][1]}</small></span><em><span></span><i class="ch"></i></em></button>`;const b=h.firstChild,p=v=>{b.setAttribute('aria-expanded',v);e.hidden=!v;b.querySelector('em span').textContent=v?'Recolher':'Explicação'};p(!estreita);b.onclick=()=>p(e.hidden)});
+
+/* menu e troca de aba */
+const men=$('#menu'),abre=v=>{men.hidden=!v;$$('.abm').forEach(b=>b.setAttribute('aria-expanded',v))};
+$$('.abm').forEach(b=>b.onclick=()=>abre(men.hidden));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!men.hidden)abre(false)});document.addEventListener('click',e=>{if(!men.hidden&&!e.target.closest('header'))abre(false)});
+const vai=(id,suave)=>{const el=document.getElementById(id);if(!el)return;const r=id==='responsabilidade',com=id==='contato',troca=!com&&$('#v-resp').hidden===r;
+ if(!com){$('#v-resp').hidden=!r;$('#v-home').hidden=r;$$('nav a[href="#responsabilidade"]').forEach(a=>r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+ if(r||id==='inicio')scrollTo({top:0,behavior:troca||!suave||calmo?'instant':'smooth'});else el.scrollIntoView({behavior:troca||!suave||calmo?'instant':'smooth'})};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();abre(false);const id=a.getAttribute('href').slice(1);vai(id,true);try{history.replaceState(null,'','#'+id)}catch{}});
+if(location.hash==='#adm')location.replace('adm-4d.html');else if(location.hash.length>1)vai(location.hash.slice(1));
+
+/* posições vindas da maquete */
+$('#pinos').innerHTML=[[14.29,59.87,'Marcos','agrimensor'],[31.14,54.03,'Bueiros','agrimensor'],[46.43,48.78,'Seções','locacao'],[67.86,34.55,'Voos com drone','voo'],[83.93,40.11,'Locação','locacao']].map(([x,y,t,h])=>`<a class="pin" href="#${h}" style="left:${x}%;top:${y}%"><b>${t}</b><i></i></a>`).join('');
+
+/* escolha entre botões */
+const seg=(s,f,i0)=>{const B=$$(s+' button'),p=i=>{B.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));f(i)};B.forEach((b,i)=>b.onclick=()=>p(i));p(i0);return p};
+
+/* o mesmo trecho em todos os mapas */
+const nf=(n,c=2)=>Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c}),caixas=(s,L)=>$(s).innerHTML=L.map(([a,b])=>`<div><b>${b}</b>${a}</div>`).join('');
+const yr=x=>(1090+215*Math.sin(2*x/430+.4)+70*Math.sin(2*x/190))/2,nm=x=>{const d=(yr(x+1)-yr(x-1))/2,l=Math.hypot(1,d);return[-d/l,1/l]},of=(x,o)=>{const n=nm(x);return[x+n[0]*o,yr(x)+n[1]*o]},
+ li=(a,b,o,p=6)=>{let s='';for(let x=a;x<=b+.1;x+=p){const q=of(x,o);s+=(s?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s},rev=s=>s.split(/(?=[ML])/).reverse().join('').replace(/M/g,'L'),img='<image href="assets/relevo-plano.webp" width="1400" height="1000"/>',
+ bol=(x,o,c,t='',r=9)=>{const p=of(x,o);return`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}" stroke="#fff" stroke-width="3.5"/>`+(t?`<text x="${p[0]+r+8}" y="${p[1]+6}">${t}</text>`:'')},
+ tri=(x,y,t,l=1,o=1)=>`<g opacity="${o}"><path d="M${x} ${y-15}L${x+15} ${y+11}H${x-15}Z" fill="#fff" stroke="#1d2024" stroke-width="3.5" stroke-linejoin="round"/><circle cx="${x}" cy="${y+2.5}" r="4.6" fill="#e0241b"/><text x="${x+l*22}" y="${y+8}"${l<0?' text-anchor="end"':''}>${t}</text></g>`,mar=(x,o,t,l,op)=>tri(...of(x,o),t,l,op),
+ cor=(x,l,c,w)=>{const a=of(x,-l),b=of(x,l);return`<path d="M${a}L${b}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`},tr=(d,c,w,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+
+/* gerenciador: escolher o tipo de serviço e ver só ele no mapa */
+{const VD='#1f8a4c',AM='#d99a00',VM='#d23b2f',AZ='#2f7fd0',CZ='#8b8f94',V=[[125,330,VD],[330,500,VD],[500,670,VD],[670,850,AZ],[850,1030,CZ]],S=[];for(let x=215;x<1030;x+=58)S.push(x);const NS=10;
+ const G={Marcos:[2,3,'marcos',[[VD,'M-01','Rastreado'],[VD,'M-02','Rastreado'],[CZ,'M-03','A implantar']],()=>mar(300,52,'M-01')+mar(640,58,'M-02')+mar(838,-62,'M-03',1,.5)],
+  Voos:[3,5,'voos',[[VD,'Voos 1 a 3','Concluídos'],[AZ,'Voo 4','Em andamento'],[CZ,'Voo 5','A fazer']],s=>V.map(([a,b,c],i)=>{const q=of((a+b)/2,-34);return tr(li(a+7,b-7,0),c,9)+(s?`<text x="${q[0]}" y="${q[1]}" text-anchor="middle">Voo ${i+1}</text>`:'')}).join('')],
+  Bueiros:[3,4,'bueiros',[[VD,'BU-001','Bom estado'],[AM,'BU-002','Assoreado, limpeza'],[VM,'BU-003','Quebrado, reparo'],[CZ,'BU-004','A vistoriar']],s=>[[245,VD],[436,AM],[620,VM],[920,CZ]].map(([x,c],i)=>bol(x,0,c,!s&&(i===1||i===2)?'BU-00'+(i+1):'',s?14:12)+(s?`<text x="${x}" y="${yr(x)-(i===2?34:28)}" text-anchor="middle">BU-00${i+1}</text>`:'')).join('')],
+  'Seções':[NS,S.length,'secoes',[[VD,'S-01 a S-10','Medidas'],[CZ,'S-11 a S-15','A medir']],s=>S.map((x,i)=>cor(x,s?44:30,i<NS?VD:'#a5a49f',s?6:4)).join('')]};
+ let sel='';$('#mapa').innerHTML=img+'<g id="gm"></g>';$('#prog').innerHTML=Object.keys(G).map(k=>`<button type="button" class="pg" data-k="${k}"><div>${k}<span>${G[k][0]} de ${G[k][1]}</span></div><i style="--p:${100*G[k][0]/G[k][1]}%"></i></button>`).join('');
+ const p=()=>{$('#gm').innerHTML=['Voos','Seções','Bueiros','Marcos'].sort((a,b)=>(a===sel)-(b===sel)).map(k=>`<g opacity="${!sel||k===sel?1:.13}">${G[k][4](k===sel)}</g>`).join('');$$('.pg').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===sel));
+  $('#det').innerHTML=(sel?G[sel][3]:[[VD,'Verde','Pronto'],[AZ,'Azul','Em andamento'],[CZ,'Cinza','A fazer']]).map(([c,a,b])=>`<li><i style="background:${c}"></i><b>${a}</b><span>${b}</span></li>`).join('')};
+ $('#prog').onclick=e=>{const b=e.target.closest('.pg');if(b){sel=sel===b.dataset.k?'':b.dataset.k;p()}};p()}
+
+/* planilha: cada arquivo do PPP vira uma linha */
+{const L=[['M-01','735.104,218','7.719.862,407','498,312'],['M-02','736.387,951','7.719.540,126','503,874'],['M-03','737.902,460','7.718.915,733','511,209'],['M-04','739.225,087','7.718.402,590','507,645'],['M-05','740.611,342','7.718.077,918','514,130']],on=[1,1,1,0,0];
+ $('#arq').innerHTML=L.map(l=>`<button type="button">${l[0]}.zip</button>`).join('');const p=()=>{$$('#arq button').forEach((b,i)=>b.setAttribute('aria-pressed',!!on[i]));$('#tb').innerHTML=L.map((r,i)=>on[i]?`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`:`<tr class="v0"><td>${r[0]}</td><td>–</td><td>–</td><td>–</td></tr>`).join('')};$$('#arq button').forEach((b,i)=>b.onclick=()=>{on[i]=!on[i];p()});p()}
+
+/* plano de voo: câmera 4/3 de 20 MP (5280 x 3956, 36,5 px por cm a 1 m), faixa de 160 m */
+{const F=160,PC=[[606,24,'PC-01'],[880,-24,'PC-02'],[1146,24,'PC-03']];let R=[],tot=0,fr=.1,ang=0,vis=false,ant=0,rod=0;
+ const em=d=>{let i=1;while(i<R.length-1&&R[i][2]<d)i++;const a=R[i-1],b=R[i],k=(d-a[2])/(b[2]-a[2]||1);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI]};
+ const poe=dt=>{const d=fr*tot,[x,y,g]=em(d);let e=((g-ang)%360+540)%360-180;ang+=dt<0?e:e*Math.min(1,dt*7);$('#dr').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})`);$('#cob').setAttribute('stroke-dasharray',`${d.toFixed(1)} ${Math.ceil(tot)+9}`)};
+ const p=()=>{const h=+$('#alt').value,s=+$('#sob').value/100,g=h/36.5,lg=52.8*g,dl=lg*(1-s),n=Math.max(2,Math.ceil((F-lg)/dl)+1),df=39.56*g*.2,ft=n*Math.ceil(2000/df),hf=39.56*g/2;
+  $('#oalt').textContent=h+' m';$('#osob').textContent=Math.round(s*100)+'%';caixas('#lvoo',[['por pixel',nf(g,1)+' cm'],['Linhas',n],['Fotos',ft.toLocaleString('pt-BR')],['Tempo de voo',Math.ceil(n*2000/10/60)+' min']]);
+  R=[];tot=0;let P='';for(let i=0;i<n;i++){const o=(i-(n-1)/2)*dl,l=[];for(let x=592;x<=1165;x+=6)l.push(of(x,o));if(i%2)l.reverse();for(const q of l){const u=R[R.length-1];if(u)tot+=Math.hypot(q[0]-u[0],q[1]-u[1]);R.push([q[0],q[1],tot])}for(let x=596;x<1165;x+=df){const q=of(x,o);P+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Math.min(3.6,df/4)}"/>`}}
+  const L='M'+R.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'),v=[[-10,-10],[10,-10],[10,10],[-10,10]];
+  $('#mvoo').innerHTML=img+`<path d="${li(560,1210,-F/2)+rev(li(560,1210,F/2))}Z" fill="#2f7fd0" fill-opacity=".1"/><path id="cob" d="${L}" fill="none" stroke="#f07a2a" stroke-opacity=".2" stroke-width="${lg.toFixed(1)}" stroke-linejoin="round"/>`+tr(L,'#2f7fd0',3)+`<g fill="#fff" stroke="#2f7fd0" stroke-width="1.8">${P}</g>`
+   +PC.map(([x,o,m])=>{const q=of(x,o),c=`M${q[0]-7} ${q[1]-7}l14 14M${q[0]+7} ${q[1]-7}l-14 14`;return tr(c,'#fff',9)+tr(c,'#e0241b',4.5)+`<text class="pc" x="${q[0]}" y="${q[1]+(o<0?-15:25)}" text-anchor="middle">${m}</text>`}).join('')
+   +`<g id="dr"><path d="M${-hf} ${-lg/2}H${hf}V${lg/2}H${-hf}Z" fill="#f07a2a" fill-opacity=".26" stroke="#f07a2a" stroke-width="2"/><path d="M0 0L${-hf} ${-lg/2}M0 0L${hf} ${-lg/2}M0 0L${hf} ${lg/2}M0 0L${-hf} ${lg/2}" stroke="#f07a2a" stroke-opacity=".55" stroke-width="1.4"/><path d="M-10-10L10 10M10-10L-10 10" stroke="#fff" stroke-width="7" stroke-linecap="round"/>${v.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="6.6" fill="#fff"/><circle cx="${q[0]}" cy="${q[1]}" r="5.2" fill="#1d2024" fill-opacity=".22" stroke="#1d2024" stroke-width="1.3"/>`).join('')}<rect x="-10.500" y="-6.500" width="22" height="13" rx="6" fill="#fff"/><path d="M-10-10L10 10M10-10L-10 10" stroke="#1d2024" stroke-width="2.800" stroke-linecap="round"/><rect x="-9" y="-5" width="19" height="10" rx="5" fill="#1d2024"/><circle cx="7" cy="0" r="2.2" fill="#f07a2a"/></g>`;ang=em(fr*tot)[2];poe(-1)};
+ const anda=n=>{const dt=ant?Math.min(.05,(n-ant)/1000):0;ant=n;fr+=dt*95/tot;if(fr>=1){fr=0;ang=em(0)[2]}poe(dt);rod=vis?requestAnimationFrame(anda):0};
+ $('#alt').oninput=$('#sob').oninput=p;p();if(!calmo)new IntersectionObserver(e=>{vis=e[e.length-1].isIntersecting;if(vis&&!rod){ant=0;rod=requestAnimationFrame(anda)}}).observe($('#mvoo'))}
+
+/* malha de altitude: fator do hgeoHNOR2025, de 2,126 a 2,112 m neste trecho */
+{const alt=x=>503.1+1.25*Math.sin(x/125+.6)+.55*Math.sin(x/51+1),fat=x=>2.126-.014*x/760,U=30,Y=z=>192-(z-503.1)*U,rnd=i=>{const s=Math.sin(i*127.1)*43758.5;return s-Math.floor(s)};
+ let t=0,q0=0;const x=430,p=()=>{const H=alt(x),n=fat(x),d=n*(1-t);let g='',c='';for(let q=0;q<=760;q+=8)g+=(q?'L':'M')+q+' '+Y(alt(q)).toFixed(1);for(let i=0;i<250;i++){const q=i*3.06,z=alt(q)+fat(q)*(1-t);c+=`<circle cx="${q.toFixed(1)}" cy="${(Y(z)-rnd(i)*7+2).toFixed(1)}" r="2.3"/>`}
+  caixas('#lmal',[['Altitude geométrica',nf(H+n,3)+' m'],['Fator da malha',nf(n,3)+' m'],['Altitude do IBGE',nf(H,3)+' m'],['Nuvem até o terreno',nf(d,3)+' m']]);
+  const y0=Y(H),y1=Y(H+d),l=x>600?-1:1;$('#smal').innerHTML=`<path d="${g}V330H0Z" fill="#30343a"/><path d="${g}" fill="none" stroke="#c9ccd0" stroke-width="2.5"/><g fill="#f07a2a">${c}</g>`+(d>.25?`<path d="M${x} ${y0}V${y1}M${x-7} ${y0-9}L${x} ${y0}L${x+7} ${y0-9}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`:`<circle cx="${x}" cy="${y0}" r="8" fill="none" stroke="#fff" stroke-width="3"/>`)+[[110,'M-01'],[330,'M-02'],[655,'M-03']].map(([q,m])=>{const y=Y(alt(q));return`<path d="M${q} ${y-9}L${q+15} ${y+17}H${q-15}Z" fill="#fff" stroke="#1d2024" stroke-width="3" stroke-linejoin="round"/><circle cx="${q}" cy="${y+9}" r="4.6" fill="#e0241b"/><text x="${q}" y="${y+48}" text-anchor="middle">${m}</text>`}).join('')+`<text x="380" y="26" text-anchor="middle">${t<.02?'Nuvem do drone, acima do terreno':t>.98?'Nuvem na altitude dos marcos':'Convertendo a nuvem'}</text>`};
+ const B=$('#conv');B.onclick=()=>{const a=t,z=t>.5?0:1;cancelAnimationFrame(q0);const fim=()=>{t=z;p();B.textContent=z?'Voltar à altitude geométrica':'Aplicar malha de correção HNOR2025'};if(calmo)return fim();let t0=0;const q=n=>{t0=t0||n;const k=Math.min(1,(n-t0)/1700),s=k*k*(3-2*k);t=a+(z-a)*s;p();if(k<1)q0=requestAnimationFrame(q);else fim()};q0=requestAnimationFrame(q)};p()}
+
+/* QGIS e Civil 3D */
+const CAM={'Eixo':()=>tr(li(140,800,0),'#d23b2f',6),'Seções':()=>{let s='';for(let x=172;x<790;x+=30)s+=cor(x,46,'#1ba3ad',4);return s},'Bueiros':()=>bol(190,0,'#1f8a4c','',12)+bol(436,0,'#d99a00','',12)+bol(620,0,'#d23b2f','',12),'Marcos':()=>mar(262,74,'M-01')+mar(540,-76,'M-02')+mar(740,80,'M-03',-1)};
+$('#cam').innerHTML=Object.keys(CAM).map((k,i)=>`<label for="cm${i}"><input type="checkbox" id="cm${i}" value="${k}" checked>${k}</label>`).join('');
+const cam=()=>$('[data-v=qgis]').innerHTML=img+$$('#cam input:checked').map(i=>CAM[i.value]()).join('');$('#cam').onchange=cam;cam();
+{const R=[[-13,'#f07a2a'],[13,'#f07a2a'],[0,'#d23b2f'],[-52,'#1f8a4c'],[52,'#1f8a4c'],[30,'#2f7fd0']];$('#cv').innerHTML=img+R.map(([o,c])=>{let s=tr(li(540,1050,o),c,3.5,'class="ln" pathLength="1"');for(let x=575;x<1040;x+=42){const p=of(x,o);s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="${c}" stroke-width="2.5"/>`}return s}).join('')+[[660,-66,'Cerca','CE'],[790,-27,'Bordo','BO'],[900,45,'Valeta','VA']].map(([x,o,t,k])=>{const p=of(x,o);return['nm','cd'].map((c,i)=>`<text class="${c}" x="${p[0]}" y="${p[1]}" text-anchor="middle">${i?k:t}</text>`).join('')}).join('');seg('#scv',i=>$('#cv').classList.toggle('pts',!i),1)}
+
+/* seção do projeto: terreno e plataforma calculados em cada estaca */
+const PI=78,EB=32,MX=5,
+ ter=(e,x)=>1.7*Math.sin((e-PI)/17+.9)+.7*Math.sin(e/7)-1.5*Math.exp(-(((e-EB)/7)**2))+x*(.12*Math.sin(e/13+1))+.22*Math.sin(x/3.1+e/4)-.22*Math.sin(e/4),
+ lado=(e,s)=>{const z=-MX*.03,corte=ter(e,s*MX)>z,P=[[0,0],[s*MX,z]];let x=MX,y=z;if(corte){P.push([s*(MX+.7),z-.5],[s*(MX+1.3),z-.5]);x=MX+1.3;y=z-.5}for(let k=0;k<400;k++){const t=ter(e,s*x);if(corte?y>=t:y<=t)break;x+=.05;y+=corte?.05:-.05/1.5}P.push([s*x,y]);return{P,x,corte}};
+const secao=()=>{const e=+$('#est').value,U=29,X=x=>380+x*U,Y=y=>172-y*U,E=lado(e,-1),D=lado(e,1),d=ter(e,0),pj=[...E.P].reverse().concat(D.P.slice(1)),T=[];for(let x=-13;x<=13;x+=.5)T.push(X(x)+' '+Y(ter(e,x)));
+ const L=pj.map(p=>X(p[0])+' '+Y(p[1])).join('L'),bu=Math.abs(e-EB)<2,by=Y(d)+18;
+ caixas('#ler',[['Estaca',`${e} + 0`],[d>=0?'Corte no eixo':'Aterro no eixo',nf(d)+' m'],['Offset esquerdo',nf(E.x)+' m'],['Offset direito',nf(D.x)+' m']]);
+ $('#sec').innerHTML=`<path d="M${T.join('L')}V330H3Z" fill="#30343a"/><path d="M${L}" fill="none" stroke="#f07a2a" stroke-width="5" stroke-linejoin="round"/><path d="M${T.join('L')}" fill="none" stroke="#c9ccd0" stroke-width="2.5" stroke-dasharray="9 6"/>`+(bu?`<rect x="${X(-E.x)}" y="${by-13}" width="${(E.x+D.x)*U}" height="26" fill="#5fb0e8" fill-opacity=".35" stroke="#5fb0e8" stroke-width="3"/><text x="380" y="${by-34}" text-anchor="middle">Bueiro tubular, diâmetro de 1,00 m</text>`:'')
+ +`<path d="M380 34V${Y(0)}" stroke="#6d7278" stroke-width="1.5" stroke-dasharray="4 5"/><text x="380" y="24" text-anchor="middle">Eixo</text>`+[[-1,E],[1,D]].map(([s,l])=>{const p=l.P[l.P.length-1],x=X(p[0]),y=Y(p[1]);return`<path d="M${x} ${y+7}V${y-34}" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M${x} ${y-34}h${s*22}v13h${-s*22}z" fill="#f07a2a"/><text x="${Math.min(712,Math.max(48,x))}" y="${y-45}" text-anchor="middle">Offset</text>`}).join('')+(bu?'':`<text class="m" x="16" y="318">Terreno: tracejado. Projeto: laranja.</text>`)};
+$('#est').oninput=secao;$('#irb').onclick=()=>{$('#est').value=EB;secao()};secao();
+}
+</script>
 </body>
 </html>
