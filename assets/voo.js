@@ -17,7 +17,7 @@ const voos=v=>Array.isArray(v?.vs)?v.vs:[];
 const nomeV=f=>[f.b,f.n].filter(Boolean).join(' · ');
 const grupos=v=>{const G=[];for(const f of voos(v)){const b=f.b||'';let g=G.find(g=>g.b===b);if(!g)G.push(g={b,L:[]});g.L.push(f)}return G};
 /* R: registros do campo para este voo, [{st,rv,fim,quem,eu}] */
-const sit=(f,R)=>{const x=(R||[]).filter(x=>x&&x.st==='ok'&&(x.rv||0)>=(f.r||0)).sort((a,b)=>(b.fim||0)-(a.fim||0))[0];return x?{st:'ok',fim:x.fim||0,quem:x.quem||'',eu:!!x.eu}:{st:f.r?'re':'',fim:0,quem:'',eu:false}};
+const sit=(f,R)=>{const x=(R||[]).filter(x=>x&&x.st==='ok'&&(x.rv||0)>=(f.r||0)).sort((a,b)=>(b.fim||0)-(a.fim||0))[0];return x?{st:'ok',fim:x.fim||0,quem:x.quem||'',eu:!!x.eu,bs:x.bs||'',op:x.op||''}:{st:f.r?'re':'',fim:0,quem:'',eu:false}};
 const bases=v=>voos(v).filter(f=>f.b&&f.o).map(f=>({n:f.b,lo:f.o[0],la:f.o[1]}));
 /* linhas para o mapa: azul a fazer (dois tons, para separar os vizinhos), verde concluído, vermelho refazer; o que falta fica por cima */
 const desenho=(v,st)=>voos(v).map((f,i)=>({f,i,s:st(f)})).filter(x=>x.f.g?.length>1).sort((a,b)=>['ok','','re'].indexOf(a.s)-['ok','','re'].indexOf(b.s)).map(({f,i,s})=>({c:s==='ok'?'vo':s==='re'?'vr':i%2?'vb':'va',g:f.g}));
@@ -84,14 +84,21 @@ function utm(lat,lon,zone){
   return{E:k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120)+5e5,N:k0*(M+N*t*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep)*A**6/720))+(lat<0?1e7:0)}}
 /* st(b): situação {st,fim,quem}; h: {dh, cn} */
 const kmlBat=(nome,m,st=()=>({st:''}))=>`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document><name>${X(nome)} - batimetrias</name>\n<Style id="s"><LineStyle><color>ffea862f</color><width>5</width></LineStyle></Style>\n${eixoS(m)?`  <Placemark><name>Eixo</name><Style><LineStyle><color>ffffffff</color><width>2</width></LineStyle></Style><LineString><tessellate>1</tessellate><coordinates>${m.bex.g.map(pos).join(' ')}</coordinates></LineString></Placemark>\n`:''}${bats(m).map(b=>`  <Placemark><name>${X(b.n)}</name><description>${st(b).st==='ok'?'Concluída':'A fazer'}</description>${b.g?`<styleUrl>#s</styleUrl><LineString><tessellate>1</tessellate><coordinates>${b.g.map(pos).join(' ')}</coordinates></LineString>`:`<Point><coordinates>${pos(b.p)}</coordinates></Point>`}</Placemark>`).join('\n')}\n</Document>\n</kml>`;
-const CBT=['batimetria','marcacao','comprimento_m','e_inicio','n_inicio','e_fim','n_fim','situacao','concluida_em','operador'];
-const lBt=(b,x,fuso,h)=>{const U=q=>{const u=utm(q[1],q[0],fuso);return[h.cn(u.E,3),h.cn(u.N,3)]};return[b.n,b.g?'Seção':'Ponte',b.g?h.cn(batM(b),1):'',...U(b.g?b.g[0]:b.p),...(b.g?U(b.g[b.g.length-1]):['','']),x.st==='ok'?'Concluída':'A fazer',x.st==='ok'?h.dh(x.fim):'',x.quem||'']};
+/* base de cada item levantado: x.bs = código da base na caderneta de quem levantou ('BS-01') ou 'foto', só vistoria fotográfica. C = cadernetas [{id,op,mar,h0}] */
+const CI=['base','marco_da_base','altura_antena'],acBase=(x,C)=>x.bs&&x.bs!=='foto'?(C||[]).find(c=>c.id===x.bs&&(!x.op||!c.op||c.op===x.op)):null;
+const baseI=(x,C)=>{const c=acBase(x,C);return x.bs==='foto'?['Só vistoria fotográfica','','']:c?[c.id,c.mar,c.h0]:['não informada','','']};
+/* nomes em ordem, com as sequências juntas: BU-001 a BU-012, PO-001 */
+function resN(L){const P=[...new Set(L)].map(n=>{const m=/^(.*?)(\d+)$/.exec(n);return{n,p:m?m[1]:n,k:m?+m[2]:NaN}}).sort((a,b)=>a.n.localeCompare(b.n,'pt-BR',{numeric:true})),G=[];
+  for(const x of P){const g=G[G.length-1],u=g&&g[g.length-1];if(u&&u.p===x.p&&x.k===u.k+1)g.push(x);else G.push([x])}
+  return G.map(g=>g.length>2?`${g[0].n} a ${g[g.length-1].n}`:g.map(x=>x.n).join(', ')).join(', ')}
+const CBT=['batimetria','marcacao','comprimento_m','e_inicio','n_inicio','e_fim','n_fim','situacao','concluida_em','operador',...CI];
+const lBt=(b,x,fuso,h,C)=>{const U=q=>{const u=utm(q[1],q[0],fuso);return[h.cn(u.E,3),h.cn(u.N,3)]};return[b.n,b.g?'Seção':'Ponte',b.g?h.cn(batM(b),1):'',...U(b.g?b.g[0]:b.p),...(b.g?U(b.g[b.g.length-1]):['','']),x.st==='ok'?'Concluída':'A fazer',x.st==='ok'?h.dh(x.fim):'',x.quem||'',...(x.st==='ok'?baseI(x,C):['','',''])]};
 /* caderneta: {id, cat:'cad', tp:'cb', mar: marco da base, us: trabalhos, tipo, h0, cd: quando a altura foi conferida, h1, mot, ini, fim, st:'ab'|'ok', cf:[{n, q:'c' campo | 'p' processamento}], obs}
    Base de voo, marcada na aba Drone: mais vb: nome da base ('Base 1'), vi: códigos dos voos dela, fx: 1 = altura fixa do escritório; já entra como 'ok' e sem h1 */
 const num=t=>parseFloat(String(t??'').replace(',','.')),difC=x=>x.h1&&isFinite(num(x.h0)-num(x.h1))?Math.round(Math.abs(num(x.h0)-num(x.h1))*1000):'';
 const confC=x=>(x.cf||[]).filter(c=>c.n).map(c=>`${c.n} (${c.q==='p'?'no processamento':'em campo'})`),usoC=x=>(x.us||[]).map(k=>TB[k]&&TB[k]+(k==='voo'&&x.vb?` (${x.vb})`:'')).filter(Boolean);
-const CB=['base','marco_da_base','base_usada_para','inicio','fim','tipo_medida','altura_antena','altura_conferida_em','altura_no_fim','diferenca_mm','motivo','conferencia_dos_dados','observacao','operador'];
-const lB=(x,h)=>[x.id,x.mar,usoC(x).join(' | ')||'não informado',h.dh(x.ini),x.st==='ok'?h.dh(x.fim):'',x.tipo,x.h0,h.dh(x.cd),x.h1||'',difC(x),x.mot||'',confC(x).join(' | '),x.obs||'',x.quem||''];
+const CB=['base','marco_da_base','base_usada_para','inicio','fim','tipo_medida','altura_antena','altura_conferida_em','altura_no_fim','diferenca_mm','motivo','conferencia_dos_dados','observacao','operador','itens_com_esta_base'];
+const lB=(x,h)=>[x.id,x.mar,usoC(x).join(' | ')||'não informado',h.dh(x.ini),x.st==='ok'?h.dh(x.fim):'',x.tipo,x.h0,h.dh(x.cd),x.h1||'',difC(x),x.mot||'',confC(x).join(' | '),x.obs||'',x.quem||'',resN(x.its||[])];
 
 /* ---------- arquivo pronto para a coletora ---------- */
 /* nome,N,E,cota,código (en: Leste antes), vírgula entre colunas, ponto decimal, sem cabeçalho e sem acento: é o que as coletoras leem direto */
@@ -143,5 +150,5 @@ const CP=['ponto','nome','e','n','situacao','concluido_em','operador'],lP=(m,h)=
 const CF=['base','voo','trecho_do_eixo','situacao','concluido_em','operador','vezes_refeito','nota_do_escritorio'],lF=(f,x,h)=>[f.b||'',f.n,f.t||'',{ok:'Concluído',re:'Refazer'}[x.st]||'A fazer',x.st==='ok'?h.dh(x.fim):'',x.quem,f.r||'',f.nt||''];
 /* registros da versão anterior, que marcava decolagem e conferência */
 const soma=x=>x.tp==='cb'&&x.vb?`${x.vb}: marco ${x.mar}, altura ${x.h0} m${x.fx?' (base fixa)':''}`:x.tp==='cb'?`Base ${x.st==='ok'?'encerrada':'montada'} em ${x.mar}, antena ${x.h0} m`:x.tp==='vl'?`${x.n}${x.cat==='bat'?':':''} ${x.st==='ok'?x.rv?'refeito':x.cat==='bat'?'batimetria concluída':'concluído':'desmarcado'}`:x.tp==='chk'?'Conferência antes do voo':'Voo registrado';
-globalThis.VOO={ALV,nf,areas,linhas,resumo,tem,caixa,onde,ha,dia,iso,dm,previsao,clima,kml,CP,lP,soma,voos,nomeV,grupos,sit,bases,desenho,novoId,dividir,CF,lF,TB,levs,FORA,bats,batP,batM,batL,eixoS,medida,secoes,cruzadas,ptsBat,txtBat,cor,corV,marcaV,salvo,arqVoos,kmlBat,CBT,lBt,utm,difC,confC,usoC,CB,lB,col,coleta};
+globalThis.VOO={ALV,nf,areas,linhas,resumo,tem,caixa,onde,ha,dia,iso,dm,previsao,clima,kml,CP,lP,soma,voos,nomeV,grupos,sit,bases,desenho,novoId,dividir,CF,lF,TB,levs,FORA,bats,batP,batM,batL,eixoS,medida,secoes,cruzadas,ptsBat,txtBat,cor,corV,marcaV,salvo,arqVoos,kmlBat,CBT,lBt,CI,acBase,baseI,resN,utm,difC,confC,usoC,CB,lB,col,coleta};
 })();
