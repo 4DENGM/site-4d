@@ -62,10 +62,13 @@ async function abreKmz(b){
  let p=v.getUint32(i+16,true);for(let k=v.getUint16(i+10,true);k>0;k--){const n=v.getUint16(p+28,true);L.push({nome:td.decode(u.subarray(p+46,p+46+n)),mt:v.getUint16(p+10,true),tam:v.getUint32(p+20,true),em:v.getUint32(p+42,true)});p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
  const f=L.find(x=>/^doc\.kml$/i.test(x.nome))||L.find(x=>/\.kml$/i.test(x.nome));if(!f)throw Error('kml');
  const o=f.em+30+v.getUint16(f.em+26,true)+v.getUint16(f.em+28,true),d=u.subarray(o,o+f.tam);
- return f.mt===0?td.decode(d):new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+ if(f.mt===0)return td.decode(d);
+ /* abre aos poucos e para no limite: um KMZ pequeno pode esconder um arquivo gigante */
+ const r=new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),Q=[];let t=0;for(;;){const {done,value}=await r.read();if(done)break;if((t+=value.length)>30e6){r.cancel().catch(()=>{});throw Error('grande')}Q.push(value)}
+ return new Blob(Q).text()}
 async function leKml(f){
- if(f.size>30e6)throw Error('grande');const b=await f.arrayBuffer(),h=new Uint8Array(b,0,Math.min(2,b.byteLength)),x=h[0]===0x50&&h[1]===0x4b?await abreKmz(b):new TextDecoder().decode(b),L=[];
- for(const m of x.matchAll(/<(?:\w+:)?coordinates[^>]*>([^<]*)</g)){const c=m[1].trim().split(/\s+/).map(q=>q.split(',').map(parseFloat).slice(0,2)).filter(q=>Math.abs(q[0])<=180&&Math.abs(q[1])<=90);if(c.length)L.push(c)}
+ if(f.size>30e6)throw Error('grande');const b=await f.arrayBuffer(),h=new Uint8Array(b,0,Math.min(2,b.byteLength)),x=h[0]===0x50&&h[1]===0x4b?await abreKmz(b):new TextDecoder().decode(b),L=[];let tot=0;
+ for(const m of x.matchAll(/<(?:\w+:)?coordinates[^>]*>([^<]*)</g)){const c=m[1].trim().split(/\s+/).map(q=>q.split(',').map(parseFloat).slice(0,2)).filter(q=>Math.abs(q[0])<=180&&Math.abs(q[1])<=90);if((tot+=c.length)>2e5)throw Error('grande');if(c.length)L.push(c)}
  if(!L.length)throw Error('kml');return L}
 
 /* ---------- tela ---------- */

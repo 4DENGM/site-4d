@@ -21,6 +21,8 @@ const MENU=[
 /* ---------- 3. ENDEREÇOS DOS APLICATIVOS ---------- */
 const APPS={campo:'https://app.4dagrimensura.com.br/',gerenciador:'gerenciador-4d.html',planilha:'planilha-marcos.html'};
 
+/* limite de caracteres em todo campo de digitar, inclusive nos que forem criados depois */
+document.addEventListener('focusin',e=>{const t=e.target;if(t.maxLength===-1&&/^(text|search|email|tel|url|password|textarea)$/.test(t.type))t.maxLength=t.type==='textarea'?2000:/^(numeric|decimal|tel)$/.test(t.inputMode)?20:120});
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const WA=SITE.whatsapp;
 

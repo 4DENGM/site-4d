@@ -32,18 +32,18 @@
   </dl>
  </div>
  <form id="form">
-  <label for="f-nome">Seu nome<input id="f-nome" autocomplete="name"></label>
+  <label for="f-nome">Seu nome<input id="f-nome" autocomplete="name" maxlength="80"></label>
   <label for="f-serv">Serviço<select id="f-serv">
    <option value="">Selecione o serviço</option><option data-incra="Georreferenciamento de imóvel rural (SIGEF/INCRA)">Georreferenciamento de imóvel rural</option><option>Levantamento planialtimétrico cadastral</option><option>Desmembramento ou unificação</option><option>Retificação de área ou usucapião</option><option>Implantação de marcos geodésicos</option><option>Cadastro Ambiental Rural (CAR)</option><option>Levantamento para estradas e drenagem</option><option>Locação topográfica de obra</option><option>Levantamento com drone (RPA)</option><option>Cálculo de volumes</option><option>Perícia ou assistência técnica</option><option>Aplicativos de campo</option><option>Treinamento para equipes</option><option>Software sob medida</option><option>Outro serviço</option>
   </select></label>
-  <label for="f-cid">Cidade ou região<input id="f-cid"></label>
-  <label for="f-msg">Detalhes<textarea id="f-msg" placeholder="Tamanho da área, prazo, para que precisa"></textarea></label>
+  <label for="f-cid">Cidade ou região<input id="f-cid" maxlength="80"></label>
+  <label for="f-msg">Detalhes<textarea id="f-msg" maxlength="1000" placeholder="Tamanho da área, prazo, para que precisa"></textarea></label>
   <a class="btn or" id="f-send" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
  </form>
 </div></section>
 
 <footer id="rodape"></footer>
-<script src="assets/site.js?v=17"></script>
+<script src="assets/site.js?v=18"></script>
 <script>
 {
 const {wa}=window.__4d,$=i=>document.getElementById(i),C=['f-nome','f-serv','f-cid','f-msg'];

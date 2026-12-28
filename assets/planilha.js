@@ -29,7 +29,10 @@ const GR=[{r:492,c:516,la:5+57.5/60,lo:285+2.5/60-360},{r:96,c:96,la:5+27.5/60,l
 const SANT=[[-49.76,4.74],[-49.76,1],[-50.5,-.48],[-52,-1.49],[-52.99,-1.7],[-56.2,1],[-56.2,4.74]];
 let malha=null;
 const infla=async(u8,tipo)=>{if(!window.DecompressionStream)throw Error('Este navegador é antigo e não abre ZIP. Atualize o navegador ou use o Chrome ou o Edge.');
- return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream(tipo))).arrayBuffer())};
+ /* abre aos poucos e para no limite: um ZIP pequeno pode esconder um arquivo gigante */
+ const r=new Blob([u8]).stream().pipeThrough(new DecompressionStream(tipo)).getReader(),Q=[];let t=0;for(;;){const {done,value}=await r.read();if(done)break;if((t+=value.length)>60e6||(aberto+=value.length)>400e6){r.cancel().catch(()=>{});throw Error('o conteúdo do ZIP é grande demais. Envie menos arquivos por vez.')}Q.push(value)}
+ return new Uint8Array(await new Blob(Q).arrayBuffer())};
+let aberto=0; // quanto já foi descompactado nesta leitura
 const carregaMalha=()=>malha||(malha=(async()=>{
  const r=await fetch('assets/hgeohnor2025.bin?v=1');if(!r.ok)throw Error('Não consegui carregar a malha do geoide. Confira a internet e tente de novo.');
  const b=await infla(new Uint8Array(await r.arrayBuffer()),'gzip'),n0=GR[0].r*GR[0].c,n1=GR[1].r*GR[1].c,d=new Int16Array(b.buffer,0,n0+n1),u=new Int8Array(b.buffer,2*(n0+n1),n0+n1);
@@ -56,6 +59,7 @@ async function abreZip(buf){
  while(e>=0&&e>fim-65600&&d.getUint32(e,true)!==0x06054b50)e--;
  if(e<0||d.getUint32(e,true)!==0x06054b50)throw Error('O ZIP está incompleto ou com defeito. Baixe de novo no IBGE.');
  const l=[];let p=d.getUint32(e+16,true);
+ if(d.getUint16(e+10,true)>5000)throw Error('o ZIP tem arquivos demais (máximo 5.000).');
  for(let q=d.getUint16(e+10,true);q--&&d.getUint32(p,true)===0x02014b50;){
   const met=d.getUint16(p+10,true),tam=d.getUint32(p+20,true),a=d.getUint16(p+28,true),b=d.getUint16(p+30,true),c=d.getUint16(p+32,true),L=d.getUint32(p+42,true);
   const nome=texto(new Uint8Array(buf,p+46,a));
@@ -135,7 +139,7 @@ function junta(novos){ // mesmo rastreio enviado duas vezes: fica o processament
  let rep=0;novos.forEach(e=>{const i=itens.findIndex(x=>x.src===e.src&&x.arq===e.arq&&x.id0===e.id&&(e.src!=='CSV'||(x.h===e.h&&x.lat===e.lat&&x.N===e.N)));e.id0=e.id;
   if(i<0)itens.push(e);else{rep++;if((e.proc||'')>=(itens[i].proc||''))itens[i]=e}});return rep}
 async function recebe(files){
- if(ocupado||!files.length)return;ocupado=true;erros=[];if(exemplo){itens=[];exemplo=false}
+ if(ocupado||!files.length)return;ocupado=true;aberto=0;erros=[];if(files.length>300){files=[...files].slice(0,300);erros.push('Li só os 300 primeiros arquivos. Envie o restante depois.')}if(exemplo){itens=[];exemplo=false}
  $('#g-status').textContent=`Lendo ${files.length===1?'o arquivo':files.length+' arquivos'}…`;$('#g-solta').classList.add('lendo');
  const txt=[];
  const olha=async(nome,ler,pai,nivel)=>{
@@ -146,12 +150,13 @@ async function recebe(files){
   if(nivel)return;
   if(/\.(\d\d[a-z]|rnx|crx|gz|t0\d|hcn|dat)$/i.test(f)){if(!erros.some(e=>e.startsWith('Rastreio')))erros.push('Rastreio bruto ou RINEX ainda não tem coordenada pronta. Envie ao IBGE-PPP e coloque aqui o ZIP que ele devolve.')}
   else if(!/\.(pdf|kml|kmz|pos)$/i.test(f)||files.length===1)erros.push(`${limpo(f)}: este tipo de arquivo não serve. Use o ZIP do IBGE-PPP ou um CSV.`)};
- for(const f of files){try{await olha(f.name,async()=>new Uint8Array(await f.arrayBuffer()),'',0)}catch(e){erros.push(e.message.includes(':')?e.message:`${limpo(f.name)}: ${e.message}`)}}
+ for(const f of files){if(f.size>100e6){erros.push(`${limpo(f.name)}: arquivo grande demais (máximo 100 MB).`);continue}try{await olha(f.name,async()=>new Uint8Array(await f.arrayBuffer()),'',0)}catch(e){erros.push(e.message.includes(':')?e.message:`${limpo(f.name)}: ${e.message}`)}}
  let rep=0;
  for(const a of txt){if(a.x==='sum')continue;try{
   if(/^HGEO\s+-?\d/m.test(a.t)&&/^LAT\s/m.test(a.t))rep+=junta([leIBGE(a.t,txt.find(b=>b.x==='sum'&&b.k===a.k)?.t,limpo(a.f))]);
   else{const r=leCSV(a.t,limpo(a.f));rep+=junta(r.out);if(r.ruins.length)erros.push(`${limpo(a.f)}: ${r.ruins.length===1?'1 linha ficou de fora':r.ruins.length+' linhas ficaram de fora'} por falta de coordenada ou altitude (${r.ruins.slice(0,4).join(', ')}${r.ruins.length>4?'…':''}).`)}
  }catch(e){erros.push(e.message)}}
+ if(itens.length>2000){itens.length=2000;erros.push('Cabem até 2.000 marcos por vez. Os demais ficaram de fora.')}
  if(rep)erros.push(`${rep===1?'1 ponto já estava':rep+' pontos já estavam'} na lista e não ${rep===1?'foi repetido':'foram repetidos'}.`);
  ocupado=false;$('#g-solta').classList.remove('lendo');$('#g-arq').value='';await mostra(true)}
 
@@ -196,7 +201,7 @@ async function mostra(rola){
  $('#g-avisos').innerHTML=[...erros.map(t=>['mal',t]),...av].map(([k,t,b])=>`<li class="${k}">${esc(t)}${b?'<span class="g-fica"><button class="btn" type="button" data-fica="IBGE-PPP">Ficar com o IBGE-PPP</button><button class="btn" type="button" data-fica="CSV">Ficar com o CSV</button></span>':''}</li>`).join('');
  const foco=document.activeElement?.dataset?.i;
  $('#g-tab').innerHTML=`<thead><tr>${COL.map(c=>`<th scope="col">${c}</th>`).join('')}<th scope="col" class="so">Origem</th><th class="so"><span class="oc">Tirar</span></th></tr></thead><tbody>${linhas.map((r,i)=>{const x=(v,k=3)=>r.falta?'–':br(v,k);
-  return`<tr${r.dup?' class="dup"':''}><th scope="row"><input value="${esc(r.id)}" data-i="${i}" aria-label="Nome do marco" spellcheck="false"></th><td>${r.falta?'–':gms(r.lat,'N','S')}</td><td>${r.falta?'–':gms(r.lon,'L','O')}</td><td>${br(r.falta?r.e.N:r.N)}</td><td>${br(r.sN)}</td><td>${br(r.falta?r.e.E:r.E)}</td><td>${br(r.sE)}</td><td>${br(r.h,r.fixo?2:3)}</td><td>${br(r.sZ)}</td><td>${x(r.g)}</td><td><b>${x(r.H,r.fixo?2:3)}</b></td><td class="so">${r.e.src}</td><td class="so"><button type="button" data-tira="${i}" aria-label="Tirar ${esc(r.id)} da planilha">×</button></td></tr>`}).join('')}</tbody>`;
+  return`<tr${r.dup?' class="dup"':''}><th scope="row"><input value="${esc(r.id)}" data-i="${i}" maxlength="40" aria-label="Nome do marco" spellcheck="false"></th><td>${r.falta?'–':gms(r.lat,'N','S')}</td><td>${r.falta?'–':gms(r.lon,'L','O')}</td><td>${br(r.falta?r.e.N:r.N)}</td><td>${br(r.sN)}</td><td>${br(r.falta?r.e.E:r.E)}</td><td>${br(r.sE)}</td><td>${br(r.h,r.fixo?2:3)}</td><td>${br(r.sZ)}</td><td>${x(r.g)}</td><td><b>${x(r.H,r.fixo?2:3)}</b></td><td class="so">${r.e.src}</td><td class="so"><button type="button" data-tira="${i}" aria-label="Tirar ${esc(r.id)} da planilha">×</button></td></tr>`}).join('')}</tbody>`;
  if(foco!=null)$(`#g-tab [data-i="${foco}"]`)?.focus();
  const n=linhas.length;$('#g-status').textContent=tem?`${n} ${n===1?'marco':'marcos'} na planilha${mc.length===1&&!pend?` · fuso ${fusoDe(mc[0],linhas[0].lat)}`:''}`:erros.length?'Nenhum marco lido.':'';
  $('#g-baixa').disabled=$('#g-kml').disabled=!n||pend;

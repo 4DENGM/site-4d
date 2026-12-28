@@ -79,6 +79,10 @@ function desenha(sol,d,eu,ma,al,de){
       {id:'eixo',type:'line',source:'voo',filter:['==','c','ex'],paint:{'line-color':C.nome,'line-width':2.2,'line-dasharray':[3,2]}},
       {id:'voos-b',type:'line',source:'voo',filter:['in','c','va','vb','vo','vr','bt'],layout:{'line-join':'round','line-cap':'butt'},paint:{'line-color':C.hal,'line-width':9,'line-opacity':.8}},
       {id:'voos',type:'line',source:'voo',filter:['in','c','va','vb','vo','vr','bt'],layout:{'line-join':'round','line-cap':'butt'},paint:{'line-color':['match',['get','c'],'vo',PT.ok,'vr','#e5484d','vb','#7a5cf0','bt',PT.bat,PT.ap],'line-width':5}},
+      {id:'des-cb',type:'line',source:'des',filter:['==','t','c'],layout:{'line-join':'round','line-cap':'butt'},paint:{'line-color':C.hal,'line-width':9,'line-opacity':.8}},
+      {id:'des-c',type:'line',source:'des',filter:['==','t','c'],layout:{'line-join':'round','line-cap':'butt'},paint:{'line-color':['get','c'],'line-width':5.5}},
+      {id:'des-s',type:'line',source:'des',filter:['==','t','s'],paint:{'line-color':'#fff','line-width':2.2,'line-dasharray':[1.4,1]}},
+      {id:'des-q',type:'circle',source:'des',filter:['==','t','q'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,1.4,15,4],'circle-color':'#fff','circle-stroke-color':['get','c'],'circle-stroke-width':['interpolate',['linear'],['zoom'],11,.6,15,2]}},
       L('via-nome','transportation_name',{type:'symbol',minzoom:13,filter:['has','name'],layout:{'symbol-placement':'line','text-field':nm,'text-font':norm,'text-size':12},paint:{'text-color':C.txt,'text-halo-color':C.hal,'text-halo-width':1.6}}),
       L('via-cod','transportation_name',{type:'symbol',minzoom:7,filter:['has','ref'],layout:{'symbol-placement':'line','symbol-spacing':320,'text-rotation-alignment':'viewport','text-field':['get','ref'],'text-font':negr,'text-size':12},paint:{'text-color':C.txt,'text-halo-color':C.hal,'text-halo-width':2.4}}),
       L('lugar','place',{type:'symbol',filter:['in','class','city','town','village','hamlet','suburb','locality','isolated_dwelling'],layout:{'text-field':nm,'text-font':negr,'text-size':['match',['get','class'],'city',17,'town',15,13],'text-max-width':8},paint:{'text-color':C.txt,'text-halo-color':C.hal,'text-halo-width':1.8}}),
@@ -94,8 +98,9 @@ function desenha(sol,d,eu,ma,al,de){
       {id:'des-b',type:'line',source:'des',filter:['==','t','l'],layout:r,paint:{'line-color':'#fff','line-width':8,'line-opacity':.85}},
       {id:'des-l',type:'line',source:'des',filter:['==','t','l'],layout:r,paint:{'line-color':PT.impl,'line-width':4.5}},
       {id:'des-e',type:'line',source:'des',filter:['==','t','e'],paint:{'line-color':PT.impl,'line-width':3,'line-dasharray':[1.6,1.2]}},
-      {id:'des-p',type:'circle',source:'des',filter:['==','$type','Point'],paint:{'circle-radius':6.5,'circle-color':PT.impl,'circle-stroke-color':'#fff','circle-stroke-width':2.5}},
-      {id:'des-t',type:'symbol',source:'des',filter:['has','n'],layout:{'text-field':['get','n'],'text-font':negr,'text-size':14,'text-anchor':'bottom','text-offset':[0,-.8],'text-allow-overlap':true},paint:{'text-color':C.nome,'text-halo-color':C.hal,'text-halo-width':2.2}},
+      {id:'des-p',type:'circle',source:'des',filter:['==','t','p'],paint:{'circle-radius':6.5,'circle-color':PT.impl,'circle-stroke-color':'#fff','circle-stroke-width':2.5}},
+      {id:'des-r',type:'symbol',source:'des',filter:['==','t','r'],layout:{'text-field':['get','n'],'text-font':negr,'text-size':13,'text-anchor':'bottom','text-offset':[0,-.7]},paint:{'text-color':C.nome,'text-halo-color':C.hal,'text-halo-width':2.2}},
+      {id:'des-t',type:'symbol',source:'des',filter:['all',['has','n'],['!=','t','r']],layout:{'text-field':['get','n'],'text-font':negr,'text-size':14,'text-anchor':'bottom','text-offset':[0,-.8],'text-allow-overlap':true},paint:{'text-color':C.nome,'text-halo-color':C.hal,'text-halo-width':2.2}},
       {id:'eu',type:'circle',source:'eu',filter:['==','$type','Point'],paint:{'circle-radius':8,'circle-color':'#3d8bfd','circle-stroke-color':'#fff','circle-stroke-width':3}}
     ]};
 }
@@ -162,8 +167,8 @@ async function cria(el,o){
       m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:{top:70,bottom:130,left:44,right:70},maxZoom:15.5,duration:ja?0:700});return true},
     tema(s){sol=s;m.setStyle(estilo(sol,g,eu,ma,al,de,sat),{diff:false})},
     satelite(s){sat=!!s&&!!window.MAPA.sat;m.setStyle(estilo(sol,g,eu,ma,al,de,sat),{diff:false})},
-    /* o que está sendo desenhado: [{t:'l' linha | 'e' até o cursor | 'v' prévia | 'p' vértice, g, n: nome, i: número do vértice}] */
-    des(L){de=fc(L.map(({t,g,n,i})=>({type:'Feature',geometry:{type:t==='p'?'Point':'LineString',coordinates:g},properties:{t,...(n?{n}:{}),...(i!=null?{i}:{})}})));F('des',de)},
+    /* o que está sendo desenhado: [{t:'l' linha | 'e' até o cursor | 'v' prévia | 'p' vértice | 'c' voo colorido | 's' trecho sobreposto | 'q' vértice do voo | 'r' nome, g, n: nome, i: número do vértice, c: cor}] */
+    des(L){de=fc(L.map(({t,g,n,i,c})=>({type:'Feature',geometry:{type:/[pqr]/.test(t)?'Point':'LineString',coordinates:g},properties:{t,...(n?{n}:{}),...(c?{c}:{}),...(i!=null?{i}:{})}})));F('des',de)},
     malha(c){cv=c||null;ma=cv?malhaUTM(m,cv):fc([]);F('malha',ma)},
     fuso(){const c=m.getCenter();return fuso(c.lng,c.lat)},
     cam:()=>({center:m.getCenter().toArray(),zoom:m.getZoom()}),
