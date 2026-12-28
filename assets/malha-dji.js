@@ -88,7 +88,7 @@ async function area(){
  try{const c=caixa(L),[w,n,e,s]=[c[0]-FOLGA,c[1]+FOLGA,c[2]+FOLGA,c[3]-FOLGA],V=[];
   for(const l of K||[P.length>2?[...P,P[0]]:P])l.forEach((p,i)=>{V.push(p);const a=l[i-1];if(a)for(let t=1;t<20;t++)V.push([a[0]+(p[0]-a[0])*t/20,a[1]+(p[1]-a[1])*t/20])});
   const D=V.filter(p=>dentro(p[0],p[1],SANT)).length;if(D&&D<V.length)throw Error('misto');
-  const seg=[3,5,6,10,15,30].find(z=>(e-w)*(n-s)*(3600/z)**2<=2.5e6);if(!seg)throw Error('area');
+  const seg=[3,5,6,10,15].find(z=>(e-w)*(n-s)*(3600/z)**2<=4e6);if(!seg)throw Error('area');
   const m=await recorte([w,n,e,s],!!D,seg);if(q!==vez||modo!=='area')return;
   let a=1/0,b=-1/0;for(let i=0;i<m.H;i++){const y=m.la-i*m.p;if(y>c[1]+m.p||y<c[3]-m.p)continue;for(let j=0;j<m.W;j++){const x=m.lo+j*m.p;if(x<c[0]-m.p||x>c[2]+m.p)continue;const v=m.v[i*m.W+j];if(v<a)a=v;if(v>b)b=v}}
   at={m};const cs=Math.cos((n+s)/2*Math.PI/180),A=nf(a,3),Z=nf(b,3);
@@ -120,10 +120,10 @@ function desenha(){
  const f=fator(at.m,pt.la,pt.lo);lei.innerHTML=`<b>${nf(f,3)} m</b><span>Fator em ${pt.nome}</span>`;$('#passo').textContent=`Uma linha a cada ${nf(ps,ps<1?1:0)} m`}
 async function escolhe(){
  const q=++vez,k=uf.value;at=null;av.textContent='';bt.disabled=true;$('#quadro').classList.add('lendo');
- try{const[no,[w,n,e,s],cap,O]=ESTADOS[k],m=await recorte([w-.1,n+.1,e+.1,s-.1],k==='AP',30);if(q!==vez||modo!=='uf')return;let a=1/0,b=-1/0;
+ try{const[no,[w,n,e,s],cap,O]=ESTADOS[k],cx=[w-.1,n+.1,e+.1,s-.1],m=await recorte(cx,k==='AP',30);if(q!==vez||modo!=='uf')return;let a=1/0,b=-1/0;
   const L=O.map(P=>P.split(' ').map(x=>x.split(',').map(Number)));
   for(let i=0;i<m.H;i+=6)for(let j=0;j<m.W;j+=6){const x=m.lo+j*m.p,y=m.la-i*m.p;if(L.reduce((t,P)=>t!==dentro(x,y,P),false)){const v=m.v[i*m.W+j];if(v<a)a=v;if(v>b)b=v}}
-  at={uf:k,m,min:a,max:b};pt={nome:cap[0],la:cap[1],lo:cap[2]};desenha();$('#faixa').textContent=`No estado, de ${nf(a,2)} m a ${nf(b,2)} m`;
+  at={uf:k,cx,m,min:a,max:b}; /* 30" só para desenhar; o arquivo sai em 15" */ pt={nome:cap[0],la:cap[1],lo:cap[2]};desenha();$('#faixa').textContent=`No estado, de ${nf(a,2)} m a ${nf(b,2)} m`;
   $('#datum').textContent=k==='AP'?'Santana':k==='PA'?'Imbituba (no norte do Pará, perto do Amapá, vale Santana: use a área do projeto)':'Imbituba';bt.disabled=false;try{localStorage.setItem('malha4d-uf',k)}catch{}
  }catch(e){if(q===vez)av.textContent='Não consegui carregar a malha. Confira a internet e escolha o estado de novo.'}
  finally{if(q===vez)$('#quadro').classList.remove('lendo')}}
@@ -132,7 +132,7 @@ let uf0='MS';try{uf0=localStorage.getItem('malha4d-uf')||uf0}catch{}uf.value=EST
 cv.addEventListener('click',e=>{if(!at)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*at.z,y=(e.clientY-r.top)*at.z,lo=at.w+(x-at.x)/at.e/at.k,la=at.n-(y-at.y)/at.e;if(!isFinite(fator(at.m,la,lo)))return;const c=(v,p,n)=>nf(Math.abs(v),3)+'° '+(v<0?n:p);pt={nome:`${c(la,'N','S')}, ${c(lo,'L','O')}`,la,lo};desenha()});
 let tm=0;new ResizeObserver(()=>{clearTimeout(tm);tm=setTimeout(desenha,80)}).observe(cv);
 bt.onclick=async()=>{bt.disabled=true;const t=bt.textContent;bt.textContent='Montando o arquivo';
- try{at.m.nome=modo==='uf'?at.uf:limpo($('#nome').value);const u=await tiff(at.m),a=document.createElement('a'),nome=`Malha_4D-${at.m.nome}_${at.m.seg}s.tif`;a.href=URL.createObjectURL(new Blob([u],{type:'image/tiff'}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);av.textContent=`Arquivo ${nome} baixado. Agora importe no DJI Terra.`}
+ try{const m=modo==='uf'?await recorte(at.cx,at.m.st,15):at.m;m.nome=modo==='uf'?at.uf:limpo($('#nome').value);const u=await tiff(m),a=document.createElement('a'),nome=`Malha_4D-${m.nome}_${m.seg}s.tif`;a.href=URL.createObjectURL(new Blob([u],{type:'image/tiff'}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);av.textContent=`Arquivo ${nome} baixado. Agora importe no DJI Terra.`}
  catch(e){av.textContent='Não consegui montar o arquivo. Atualize o navegador ou use o Chrome ou o Edge no computador.'}
  bt.textContent=t;bt.disabled=false};
 const troca=m=>{modo=m;document.querySelectorAll('[data-modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modo===m));document.querySelectorAll('[data-so]').forEach(e=>e.hidden=e.dataset.so!==m);$('#quadro').classList.remove('lendo');if(m==='uf')escolhe();else{abreMapa().then(()=>api?.m.resize());area()}};
