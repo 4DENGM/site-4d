@@ -101,6 +101,7 @@ function desenha(sol,d,eu,ma,al,de){
       {id:'des-l',type:'line',source:'des',filter:['==','t','l'],layout:r,paint:{'line-color':PT.impl,'line-width':4.5}},
       {id:'des-e',type:'line',source:'des',filter:['==','t','e'],paint:{'line-color':PT.impl,'line-width':3,'line-dasharray':[1.6,1.2]}},
       {id:'des-p',type:'circle',source:'des',filter:['==','t','p'],paint:{'circle-radius':6.5,'circle-color':PT.impl,'circle-stroke-color':'#fff','circle-stroke-width':2.5}},
+      {id:'des-m',type:'symbol',source:'des',filter:['==','t','m'],layout:{'icon-image':'pin-impl','icon-allow-overlap':true,'icon-ignore-placement':true}},
       {id:'des-r',type:'symbol',source:'des',filter:['==','t','r'],layout:{'text-field':['get','n'],'text-font':negr,'text-size':13,'text-anchor':'bottom','text-offset':[0,-.7]},paint:{'text-color':C.nome,'text-halo-color':C.hal,'text-halo-width':2.2}},
       {id:'des-t',type:'symbol',source:'des',filter:['all',['has','n'],['!=','t','r']],layout:{'text-field':['get','n'],'text-font':negr,'text-size':14,'text-anchor':'bottom','text-offset':[0,-.8],'text-allow-overlap':true},paint:{'text-color':C.nome,'text-halo-color':C.hal,'text-halo-width':2.2}},
       {id:'eu',type:'circle',source:'eu',filter:['==','$type','Point'],paint:{'circle-radius':8,'circle-color':'#3d8bfd','circle-stroke-color':'#fff','circle-stroke-width':3}}
@@ -108,11 +109,15 @@ function desenha(sol,d,eu,ma,al,de){
 }
 /* desenhos dos pontos: triângulo = marco, círculo = ponto, quadrado = item levantado */
 function figura(id){
-  const [f,c]=id.split('-'),n=56,k=document.createElement('canvas');k.width=k.height=n;const x=k.getContext('2d');x.lineJoin='round';x.lineWidth=5;x.strokeStyle='#fff';x.fillStyle=PT[c]||'#888';x.beginPath();
+  if(id.startsWith('pin-'))return pino(id.slice(4));const [f,c]=id.split('-'),n=56,k=document.createElement('canvas');k.width=k.height=n;const x=k.getContext('2d');x.lineJoin='round';x.lineWidth=5;x.strokeStyle='#fff';x.fillStyle=PT[c]||'#888';x.beginPath();
   if(f==='tri'){x.moveTo(28,7);x.lineTo(50,46);x.lineTo(6,46);x.closePath()}else if(f==='qua')x.rect(15,15,26,26);else if(f==='alv')x.rect(9,9,38,38);else x.arc(28,28,14,0,7);
   x.stroke();x.fill();if(f==='tri'){x.fillStyle='#fff';x.beginPath();x.arc(28,33,4.5,0,7);x.fill()}if(f==='alv'){x.fillStyle='#fff';x.fillRect(11,11,17,17);x.fillRect(28,28,17,17)}
   return x.getImageData(0,0,n,n);
 }
+/* início de voo: um alfinete com o drone dentro; a ponta de baixo fica no lugar exato */
+function pino(c){const n=152,k=document.createElement('canvas');k.width=k.height=n;const x=k.getContext('2d');x.lineJoin=x.lineCap='round';x.beginPath();x.arc(76,28,24,Math.PI*.82,Math.PI*.18);x.quadraticCurveTo(90,56,76,76);x.quadraticCurveTo(62,56,76+24*Math.cos(Math.PI*.82),28+24*Math.sin(Math.PI*.82));x.closePath();
+  x.strokeStyle='#1b1d22';x.lineWidth=9;x.stroke();x.strokeStyle='#fff';x.lineWidth=5;x.stroke();x.fillStyle=PT[c]||'#888';x.fill();x.strokeStyle=x.fillStyle='#fff';x.lineWidth=4;x.beginPath();x.moveTo(67,19);x.lineTo(85,37);x.moveTo(85,19);x.lineTo(67,37);x.stroke();for(const [a,b] of [[66,18],[86,18],[66,38],[86,38]]){x.beginPath();x.arc(a,b,5,0,7);x.fill()}
+  return x.getImageData(0,0,n,n)}
 /* pontos: [{k,n,la,lo,i:'tri-impl',av,o}]; trecho: [[[lo,la],…],…]; voo: [{c:'area'|'er'|'wa'|'lin'|'va'|'vb' (voo a fazer)|'vo' (concluído)|'vr' (refazer)|'bt' (seção a fazer)|'ex' (eixo das seções),g:[[lo,la],…]}] */
 const monta=o=>({pts:fc(o.pontos.map(({la,lo,k,n,i,av,o})=>({type:'Feature',geometry:{type:'Point',coordinates:[lo,la]},properties:{k,n,i,av:av?1:0,o:o||0}}))),tra:fc((o.trecho||[]).map(l=>({type:'Feature',geometry:{type:'LineString',coordinates:l},properties:{}}))),voo:fc((o.voo||[]).map(({c,g})=>({type:'Feature',geometry:c!=='area'&&c!=='er'&&c!=='wa'?{type:'LineString',coordinates:g}:{type:'Polygon',coordinates:[[...g,g[0]]]},properties:{c}})))});
 function euGeo(u){
@@ -152,11 +157,12 @@ async function cria(el,o){
   const M=await carrega();let sol=o.sol,d=o.dados,g=monta(d),eu=euGeo(null),cv=null,ma=null,al=null,de=null,sat=!!o.sat&&!!window.MAPA.sat;
   const m=new M.Map({container:el,style:estilo(sol,g,eu,null,null,null,sat),center:[-53,-15],zoom:3.4,minZoom:3,maxZoom:19,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,fadeDuration:0,renderWorldCopies:false,...(o.cam||{})});
   m.touchZoomRotate.disableRotation();m.keyboard.disableRotation();
-  m.on('styleimagemissing',e=>{if(/^(tri|cir|qua|alv)-/.test(e.id)&&!m.hasImage(e.id))m.addImage(e.id,figura(e.id),{pixelRatio:2})});
+  m.on('styleimagemissing',e=>{if(/^(tri|cir|qua|alv|pin)-/.test(e.id)&&!m.hasImage(e.id))m.addImage(e.id,figura(e.id),{pixelRatio:2})});
   m.on('error',e=>console.warn('mapa',e.error?.message||e.error));
   m.on('click',e=>{const P=e.point,L=m.queryRenderedFeatures([[P.x-20,P.y-20],[P.x+20,P.y+20]],{layers:['pts-n']}).map(f=>{const q=m.project(f.geometry.coordinates);return[Math.hypot(q.x-P.x,q.y-P.y),f.properties]}).sort((a,b)=>a[0]-b[0]);if(L[0])o.toque(L[0][1].k,L[0][1].n)});
   m.on('moveend',()=>{if(cv){ma=malhaUTM(m,cv);F('malha',ma)}});
-  m.once('load',()=>{F('pts',g.pts);F('tra',g.tra);F('voo',g.voo);F('eu',eu);F('alvo',al||fc([]));if(de)F('des',de);if(ma)F('malha',ma)}); // o que chegou antes de o mapa ficar pronto
+  const poe=()=>{F('pts',g.pts);F('tra',g.tra);F('voo',g.voo);F('eu',eu);F('alvo',al||fc([]));if(de)F('des',de);if(ma)F('malha',ma)}; // o que chegou antes de o mapa ficar pronto, ou enquanto o fundo trocava
+  m.once('load',poe);
   m.on('dragstart',()=>o.solta?.());
   const F=(n,x)=>{const s=m.getSource(n);if(s)s.setData(x)};
   const api={m,
@@ -167,10 +173,10 @@ async function cria(el,o){
     vai(p,z=15){m.easeTo({center:[p.lo,p.la],zoom:Math.max(m.getZoom(),z),duration:700})},
     tudo(ja){const L=[...d.pontos.map(p=>[p.lo,p.la]),...(d.trecho||[]).flat(),...(d.voo||[]).filter(v=>/^(area|bt|ex|v.)$/.test(v.c)).flatMap(v=>v.g)];if(!L.length)return false;const x=L.map(p=>p[0]),y=L.map(p=>p[1]);
       m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:{top:70,bottom:130,left:44,right:70},maxZoom:15.5,duration:ja?0:700});return true},
-    tema(s){sol=s;m.setStyle(estilo(sol,g,eu,ma,al,de,sat),{diff:false})},
-    satelite(s){sat=!!s&&!!window.MAPA.sat;m.setStyle(estilo(sol,g,eu,ma,al,de,sat),{diff:false})},
-    /* o que está sendo desenhado: [{t:'l' linha | 'e' até o cursor | 'v' prévia | 'p' vértice | 'c' voo colorido | 's' trecho sobreposto | 'q' vértice do voo | 'r' nome | 'd' divisa | 'z' destaque do voo escolhido, g, n: nome, i: número do vértice, c: cor}] */
-    des(L){de=fc(L.map(({t,g,n,i,c})=>({type:'Feature',geometry:{type:/[pqrd]/.test(t)?'Point':'LineString',coordinates:g},properties:{t,...(n?{n}:{}),...(c?{c}:{}),...(i!=null?{i}:{})}})));F('des',de)},
+    tema(s){sol=s;m.setStyle(estilo(sol,g,eu,ma,al,de,sat),{diff:false});m.once('style.load',poe)},
+    satelite(s){sat=!!s&&!!window.MAPA.sat;m.setStyle(estilo(sol,g,eu,ma,al,de,sat),{diff:false});m.once('style.load',poe)},
+    /* o que está sendo desenhado: [{t:'l' linha | 'e' até o cursor | 'v' prévia | 'p' vértice | 'c' voo colorido | 's' trecho sobreposto | 'q' vértice do voo | 'r' nome | 'd' divisa | 'm' início de voo marcado | 'z' destaque do voo escolhido, g, n: nome, i: número do vértice, c: cor}] */
+    des(L){de=fc(L.map(({t,g,n,i,c})=>({type:'Feature',geometry:{type:/[pqrdm]/.test(t)?'Point':'LineString',coordinates:g},properties:{t,...(n?{n}:{}),...(c?{c}:{}),...(i!=null?{i}:{})}})));F('des',de)},
     malha(c){cv=c||null;ma=cv?malhaUTM(m,cv):fc([]);F('malha',ma)},
     fuso(){const c=m.getCenter();return fuso(c.lng,c.lat)},
     cam:()=>({center:m.getCenter().toArray(),zoom:m.getZoom()}),
