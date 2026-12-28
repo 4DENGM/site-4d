@@ -95,10 +95,10 @@ async function area(){
   diz(`<b>${A===Z?A:A+' a '+Z} m</b><span>Fator na área</span>`,`Malha de ${km((m.W-1)*m.p*111.32*cs)} × ${km((m.H-1)*m.p*110.57)} km`,`Um valor a cada ${nf(seg*30.9,0)} m`);
   $('#datum').textContent=D?'Santana':'Imbituba';bt.disabled=false}
  catch(e){if(q!==vez)return;diz('<b>Sem malha</b><span>Veja o aviso ao lado do botão</span>');
-  av.textContent=e.message==='misto'?'A área cruza o limite entre os datums de Imbituba e Santana, no Amapá. Faça uma malha para cada lado.':e.message==='area'?'A área é grande demais. Use o estado inteiro ou divida em partes.':e.message==='fora'?'A área está fora do modelo do IBGE, que cobre o Brasil.':'Não consegui carregar a malha. Confira a internet e tente de novo.'}
+  av.textContent=e.message==='misto'?'A área cruza o limite entre os datums de Imbituba e Santana, no Amapá. Faça uma malha para cada lado.':e.message==='area'?'A área é grande demais. Use a opção Por estado ou divida em partes.':e.message==='fora'?'A área está fora do modelo do IBGE, que cobre o Brasil.':'Não consegui carregar a malha. Confira a internet e tente de novo.'}
  risca()}
 const abreMapa=()=>abrindo||(abrindo=MAPA.cria($('#rua'),{sol:true,dados:{pontos:[],trecho:[]},toque(){}}).then(x=>{api=x;api.m.on('click',e=>{if(K)return;P.push([+e.lngLat.lng.toFixed(7),+e.lngLat.lat.toFixed(7)]);area()});api.m.on('load',risca);
- $('#mais').onclick=()=>api.m.zoomIn();$('#menos').onclick=()=>api.m.zoomOut();risca();if(K)enquadra()}).catch(()=>{abrindo=null;$('#dica').textContent='O mapa não abriu. Você ainda pode usar o KML ou o estado inteiro.'}));
+ $('#mais').onclick=()=>api.m.zoomIn();$('#menos').onclick=()=>api.m.zoomOut();risca();if(K)enquadra()}).catch(()=>{abrindo=null;$('#dica').textContent='O mapa não abriu. Você ainda pode usar o KML ou a opção Por estado.'}));
 const enquadra=()=>{const c=caixa(K.flat());api?.m.fitBounds([[c[0]-FOLGA,c[3]-FOLGA],[c[2]+FOLGA,c[1]+FOLGA]],{padding:26,maxZoom:15,duration:0})};
 $('#kml').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{K=await leKml(f);P=[];if(!$('#nome').value.trim())$('#nome').value=f.name.replace(/\.\w+$/,'').slice(0,40);await area();enquadra()}
@@ -124,7 +124,7 @@ async function escolhe(){
   const L=O.map(P=>P.split(' ').map(x=>x.split(',').map(Number)));
   for(let i=0;i<m.H;i+=6)for(let j=0;j<m.W;j+=6){const x=m.lo+j*m.p,y=m.la-i*m.p;if(L.reduce((t,P)=>t!==dentro(x,y,P),false)){const v=m.v[i*m.W+j];if(v<a)a=v;if(v>b)b=v}}
   at={uf:k,cx,m,min:a,max:b}; /* 30" só para desenhar; o arquivo sai em 15" */ pt={nome:cap[0],la:cap[1],lo:cap[2]};desenha();$('#faixa').textContent=`No estado, de ${nf(a,2)} m a ${nf(b,2)} m`;
-  $('#datum').textContent=k==='AP'?'Santana':k==='PA'?'Imbituba (no norte do Pará, perto do Amapá, vale Santana: use a área do projeto)':'Imbituba';bt.disabled=false;try{localStorage.setItem('malha4d-uf',k)}catch{}
+  $('#datum').textContent=k==='AP'?'Santana':k==='PA'?'Imbituba (no norte do Pará, perto do Amapá, vale Santana: use Desenhar área)':'Imbituba';bt.disabled=false;try{localStorage.setItem('malha4d-uf',k)}catch{}
  }catch(e){if(q===vez)av.textContent='Não consegui carregar a malha. Confira a internet e escolha o estado de novo.'}
  finally{if(q===vez)$('#quadro').classList.remove('lendo')}}
 uf.innerHTML=Object.keys(ESTADOS).sort((a,b)=>ESTADOS[a][0].localeCompare(ESTADOS[b][0],'pt-BR')).map(k=>`<option value="${k}">${ESTADOS[k][0]}</option>`).join('');

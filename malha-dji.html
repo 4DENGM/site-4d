@@ -44,7 +44,7 @@ nav{display:flex;margin-left:auto;gap:0}nav>*{display:flex;align-items:center;ga
 .nome{display:flex;align-items:center;gap:20px}.nome img{width:clamp(66px,6.6vw,92px)}.ger h1{font-size:clamp(32px,3.7vw,50px);line-height:1.04}.col{display:grid;gap:20px;justify-items:start}
 .esc{display:grid;gap:8px;width:100%;max-width:420px;font-weight:600}select{font:500 18px var(--f);color:var(--ink);width:100%;min-height:54px;padding:0 44px 0 16px;border:1.5px solid #8b8f94;border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231d2024' stroke-width='2'/%3E%3C/svg%3E") right 16px center/13px no-repeat;appearance:none;cursor:pointer}
 .btn:disabled{opacity:.5;cursor:default}#aviso{font-weight:600}#aviso:empty{display:none}.info{color:var(--mute);font-size:16px}
-#quadro{background:var(--argila);border-radius:18px;padding:clamp(16px,2vw,26px);display:grid;gap:10px;transition:opacity .2s}#quadro.lendo{opacity:.45}#mapa{width:100%;height:clamp(300px,42vw,500px);display:block;cursor:crosshair}
+#quadro{background:var(--argila);border-radius:18px;padding:clamp(16px,2vw,26px);display:grid;gap:10px;transition:opacity .2s}#quadro.lendo{opacity:.45}#mapa{width:100%;height:clamp(280px,min(42vw,100dvh - 350px),440px);display:block;cursor:crosshair}
 #leitura b{display:block;font-size:clamp(28px,2.8vw,38px);letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}#leitura span{color:var(--mute)}.leg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;color:var(--mute);font-size:15px}
 .como{background:var(--gr);color:#fff}.como ol{counter-reset:p;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px clamp(20px,2.6vw,40px);margin-top:clamp(26px,3vw,44px)}.como li{counter-increment:p;display:grid;gap:8px;align-content:start;border-top:1px solid #4a4e54;padding-top:16px}.como li::before{content:counter(p);font-weight:600;color:var(--or)}.como h3{font-size:20px}.como p{color:#c3c6ca}.como i{font-style:normal;color:#fff;font-weight:500}
 .fim .w{display:grid;gap:16px}.fim p{max-width:46em}
@@ -70,12 +70,12 @@ footer{background:var(--gr);color:#b9bdc2;padding:26px var(--lado) 34px;font-siz
 <section class="ger"><div class="w"><div class="col">
  <div class="nome"><img src="assets/app-altitude.webp" width="212" height="212" alt=""><h1>Malha de altitude para DJI</h1></div>
  <p class="lead mut">Marque a área e baixe a malha pronta para o DJI Terra. A nuvem de pontos sai na mesma altitude dos marcos. Gratuito e sem cadastro.</p>
- <div class="seg" role="group" aria-label="Tamanho da malha"><button type="button" data-modo="area">Área do projeto</button><button type="button" data-modo="uf">Estado inteiro</button></div>
+ <div class="seg" role="group" aria-label="Tamanho da malha"><button type="button" data-modo="area">Desenhar área</button><button type="button" data-modo="uf">Por estado</button></div>
  <label class="esc" for="nome" data-so="area">Nome do projeto<input id="nome" maxlength="40" autocomplete="off" placeholder="Estrada do Exemplo"></label>
- <label class="esc" for="uf" data-so="uf" hidden>Estado do trabalho<select id="uf"></select></label>
+ <label class="esc" for="uf" data-so="uf" hidden>Estado (UF)<select id="uf"></select></label>
  <div class="acao"><label class="btn ct" data-so="area">Abrir KML ou KMZ<input type="file" id="kml" accept=".kml,.kmz"></label><button type="button" class="btn or" id="baixa" disabled>Baixar a malha</button></div>
  <p id="aviso" role="status"></p>
- <p class="info">Modelo hgeoHNOR2025 do IBGE, datum <span id="datum">Imbituba</span>, em SIRGAS 2000. O arquivo é montado no seu computador e nada fica guardado no site.</p></div>
+ <p class="info">Modelo hgeoHNOR2025 do IBGE, datum <span id="datum">Imbituba</span>, em SIRGAS 2000.</p></div>
  <div id="quadro"><div class="topo"><div id="leitura" aria-live="polite"></div><div class="fer" data-so="area"><button type="button" id="volta" hidden>Desfazer</button><button type="button" id="limpa" hidden>Limpar</button></div></div>
   <div class="rua" data-so="area"><div id="rua" role="application" aria-label="Mapa para marcar a área"></div><div class="zm"><button type="button" id="mais" aria-label="Aproximar">+</button><button type="button" id="menos" aria-label="Afastar">−</button></div><small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></small></div>
   <canvas id="mapa" data-so="uf" hidden role="img" aria-label="Mapa do fator de conversão no estado escolhido"></canvas>
@@ -90,6 +90,6 @@ footer{background:var(--gr);color:#b9bdc2;padding:26px var(--lado) 34px;font-siz
 <footer><div class="w"><a class="marca" href="./" aria-label="4D Agrimensura, início"><svg viewBox="0 0 565 529" aria-hidden="true"><use href="#logo"/><image href="logo-4d.png" x="241.5" y="296.7" width="319" height="228"/></svg><span>Agrimensura</span></a><nav aria-label="Rodapé"><a href="index.html#etapas">Programas</a><a href="servicos.html">Serviços</a><a href="planilha-marcos.html">Planilha de Marcos</a><a href="privacidade.html">Privacidade</a></nav></div></footer>
 <script src="assets/estados.js?v=1"></script>
 <script src="app/mapa.js?v=8"></script>
-<script src="assets/malha-dji.js?v=3"></script>
+<script src="assets/malha-dji.js?v=4"></script>
 </body>
 </html>
