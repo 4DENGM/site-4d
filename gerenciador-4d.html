@@ -168,7 +168,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .mgd{position:absolute;left:10px;bottom:30px;display:flex;gap:8px}.mgd[hidden]{display:none}.mgd .b{box-shadow:0 2px 8px #0004}
 .bx3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
 .gbat{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.gbat .mg.vm{height:540px}@media(max-width:1000px){.gbat{grid-template-columns:minmax(0,1fr)}.gbat .mg.vm{height:400px}}
-.tv{display:flex;gap:10px;align-items:center;width:100%;min-height:40px;padding:4px 2px;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left}button.tv{cursor:pointer}button.tv:hover{background:var(--s2)}.tv:last-child{border-bottom:0}.tv i{flex:none;width:22px;height:7px;border-radius:4px}.tv b{min-width:58px}.tv span{flex:1;color:var(--mu)}.tvs{max-height:290px;overflow-y:auto;margin-top:10px}
+.tv{display:flex;gap:10px;align-items:center;width:100%;min-height:40px;padding:4px 2px;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left}button.tv{cursor:pointer}button.tv:hover{background:var(--s2)}.tv:last-child{border-bottom:0}.tv i{flex:none;width:22px;height:7px;border-radius:4px}.tv b{min-width:58px}.tv span{flex:1;color:var(--mu)}.tvs{max-height:430px;overflow-y:auto;margin-top:10px}.tb{margin:0;padding:10px 2px 4px;font-size:13px;font-weight:800;position:sticky;top:0;background:var(--s1);z-index:1}.tb span{color:var(--mu);font-weight:600}button.tv.on{background:var(--s2)}.tv em{font-style:normal;color:var(--mu);font-size:13px;white-space:nowrap}.tvx{padding:4px 8px 12px;background:var(--s2);border-bottom:1px solid var(--ln)}.tvx .vb{margin:8px 0 0}.nvt{display:flex;align-items:center;gap:8px;font-size:14px}.nvt .b{min-width:38px;padding:0;font-size:18px}
 .mga{position:absolute;left:0;right:0;bottom:0;padding:3px 10px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mga a{color:inherit}
 .lgm{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:700;margin-top:12px}
@@ -254,9 +254,9 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="falha" role="alert" hidden><span>A mudança ainda não foi salva.</span><button class="b bs" data-a="tenta">Tentar de novo</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vistoria.js?v=7"></script>
-<script src="app/mapa.js?v=9"></script>
+<script src="app/mapa.js?v=10"></script>
 <script src="assets/voo.js?v=7"></script>
-<script src="assets/tracado.js?v=1"></script>
+<script src="assets/tracado.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -895,8 +895,8 @@ async function sobePrj(s,F){
 /* ---------- batimetria: a ponte vira um ponto e a seção vira uma linha ---------- */
 const sitB=(s,b)=>VOO.sit({},s.bts.filter(x=>x.id===b.i).map(x=>({...x,quem:opBy(x.op)?.nome||''})));
 const EIXO0={d:20,e:50,r:50};
-const desVoo=()=>DZ?.t==='x'||DZ?.t==='i';
-let DZ=null; // o que o clique no mapa faz: {t:'p' ponte | 'g' seção | 'e' eixo | 'x' traçado dos voos | 'i' início da contagem, L: vértices já clicados, m: onde está o cursor}
+const desVoo=()=>/^[xiwnvbk]$/.test(DZ?.t||'');
+let DZ=null; // o que o clique no mapa faz: {t:'p' ponte | 'g' seção | 'e' eixo | 'x' traçado dos voos | 'i' início da contagem | 'w' estrada de ligação | 'n' voo extra | 'v' divisa | 'b' base | 'k' vértices do voo f, L: vértices já clicados, m: onde está o cursor}
 function tBat(s){
   const L=VOO.bats(s.mods),X=VOO.eixoS(s.mods),LX=X?null:L.filter(b=>b.g&&!b.x&&sitB(s,b).st!=='ok').sort((a,b)=>VOO.batM(b)-VOO.batM(a))[0],bt=(t,i,x)=>`<button class="b bs ${DZ?.t===t?'bp':''}" data-a="bdes" data-v="${t}" aria-pressed="${DZ?.t===t}">${ic(i,16)} ${x}</button>`;
   return `<div class="grid gbat"><div class="card"><div class="vb">${bt('e','road',X?'Refazer eixo do rio':'Eixo do rio')}${bt('g','agua','Seção avulsa')}${bt('p','pin','Marcar ponte')}<label class="b bs">${ic('up',16)} Importar KML<input type="file" accept=".kml,.kmz" data-imp="bat" hidden></label></div><div id="bmap"></div></div>
@@ -910,22 +910,27 @@ function tBat(s){
 /* ---------- desenho no mapa, ponto a ponto ---------- */
 const lugarDe=e=>[+e.lngLat.lng.toFixed(8),+e.lngLat.lat.toFixed(8)];
 function ligaDes(m){
-  let pega=null;const emDes=()=>!!cur()&&state.tab===(desVoo()?'voo':'bat'),eixoA=()=>DZ?.t==='x'?DZ.L:DZ?null:VOO.eixoS(cur()?.mods)?.g;
+  let pega=null;const emDes=()=>!!cur()&&state.tab===(desVoo()?'voo':'bat'),eixoA=()=>/^[xwnk]$/.test(DZ?.t||'')?DZ.L:/^[vb]$/.test(DZ?.t||'')?cur()?.mods.voo?.tl?.pt:DZ?null:VOO.eixoS(cur()?.mods)?.g;
   m.on('click',cliqueBat);
-  m.on('dblclick',e=>{if(DZ&&emDes()){e.preventDefault();if(DZ.t!=='p')fimDes()}});
-  m.on('mousemove',e=>{if(pega)return;if(DZ?.L?.length&&emDes()){DZ.m=lugarDe(e);poeDes()}});
+  m.on('dblclick',e=>{if(DZ&&emDes()){e.preventDefault();if(!/[pkvb]/.test(DZ.t))fimDes()}});
+  m.on('mousemove',e=>{if(pega)return;if(DZ?.L?.length&&DZ.t!=='k'&&emDes()){DZ.m=lugarDe(e);poeDes()}});
   m.on('mouseout',()=>{if(DZ?.m){DZ.m=null;poeDes()}});
   /* arrastar os pontos do eixo do rio, ou os do traçado enquanto ele é desenhado */
-  const pegou=e=>{if(!emDes()||!eixoA()||e.points?.length>1)return;const f=m.queryRenderedFeatures([[e.point.x-12,e.point.y-12],[e.point.x+12,e.point.y+12]],{layers:['des-p']})[0];if(!f)return;e.preventDefault();pega={i:f.properties.i}},leva=e=>{if(!pega)return;const g=eixoA();if(!g?.[pega.i])return;pega.foi=true;g[pega.i]=lugarDe(e);if(DZ)DZ.m=null;poeDes()},solta=()=>{if(!pega)return;const f=pega.foi;pega=null;if(f&&!DZ)R()};
+  const pegou=e=>{if(!emDes()||!eixoA()||e.points?.length>1)return;const f=m.queryRenderedFeatures([[e.point.x-12,e.point.y-12],[e.point.x+12,e.point.y+12]],{layers:['des-p']})[0];if(!f)return;e.preventDefault();pega={i:f.properties.i}},leva=e=>{if(!pega)return;const g=eixoA();if(!g?.[pega.i])return;pega.foi=true;g[pega.i]=[...lugarDe(e),...g[pega.i].slice(2)];if(DZ)DZ.m=null;poeDes()},solta=()=>{if(!pega)return;const {foi:f,i}=pega;pega=null;if(f&&/^[vb]$/.test(DZ?.t||''))prendeM(i);else if(f&&!DZ)R()};
   m.on('mousedown',pegou);m.on('touchstart',pegou);m.on('mousemove',leva);m.on('touchmove',leva);m.on('mouseup',solta);m.on('touchend',solta);
 }
-function cliqueBat(e){const s=cur();if(!DZ||!s||state.tab!==(desVoo()?'voo':'bat'))return;const p=lugarDe(e);
+function cliqueBat(e){const s=cur(),m=e.target,em=(c,r)=>m.queryRenderedFeatures([[e.point.x-r,e.point.y-r],[e.point.x+r,e.point.y+r]],{layers:[c]})[0];
+  if(!DZ){const f=s&&state.tab==='voo'&&VM?.aba==='voo'&&trDe(s)&&em('des-c',8),k=f&&planoTr(s).L[f.properties.i]?.k;if(k)escolheV(k);return}
+  if(!s||state.tab!==(desVoo()?'voo':'bat'))return;const p=DZ.t==='w'?colaTr(s,m,e.point,lugarDe(e)):lugarDe(e);
   if(DZ.t==='i'){const v=vooDe(s);v.tl={...TR0,...v.tl,i:TRACADO.ordena(VOO.linhas(v),p)[0][0]};DZ=null;R();return toast('A contagem começa neste ponto')}
-  if(DZ.t==='x'&&e.target.queryRenderedFeatures([[e.point.x-7,e.point.y-7],[e.point.x+7,e.point.y+7]],{layers:['des-p']}).length)return;
+  if(/[vb]/.test(DZ.t))return marcaTr(s,m,e.point,p,em('des-p',9));
+  if(DZ.t==='k')return cliqueVt(m,e.point,p,em('des-p',9));
+  if(/[xwn]/.test(DZ.t)&&em('des-p',7))return;
   if(DZ.t==='p'){poeBat(s,{p});return R()}
-  const u=DZ.L[DZ.L.length-1];if(u&&VOO.medida([u,p])<.3)return;const mx=DZ.t==='x'?1500:500;if(DZ.L.length>=mx)return toast(`Cabem até ${nf(mx,0)} pontos em um desenho.`);DZ.L.push(p);DZ.m=null;poeDes()}
-function fimDes(){const s=cur();if(!DZ||!s||!DZ.L||DZ.t==='i')return;const g=DZ.L;if(g.length<2||VOO.medida(g)<1)return toast('Clique em pelo menos dois lugares no mapa.');
+  const u=DZ.L[DZ.L.length-1];if(u&&VOO.medida([u,p])<.3)return;const mx=desVoo()?1500:500;if(DZ.L.length>=mx)return toast(`Cabem até ${nf(mx,0)} pontos em um desenho.`);DZ.L.push(p);DZ.m=null;poeDes()}
+function fimDes(){const s=cur();if(!DZ||!s||!DZ.L||DZ.t==='i')return;if(DZ.t==='k')return fimVt(s);const g=DZ.L;if(g.length<2||VOO.medida(g)<1)return toast('Clique em pelo menos dois lugares no mapa.');
   if(DZ.t==='g'){poeBat(s,{g});DZ.L=[];DZ.m=null}
+  else if(DZ.t==='w'||DZ.t==='n'){if(!poeTr(s,DZ.t,g))return}
   else if(DZ.t==='x'){const v=vooDe(s);delete v.eixo;v.tra=[g];v.tl={...TR0,...v.tl,d:1};if(s.mods.tb&&!s.mods.tb.includes('voo'))s.mods.tb.push('voo');DZ=null}
   else{const x=s.mods.bex||{};s.mods.bex={...EIXO0,...x,g};if(s.mods.tb&&!s.mods.tb.includes('bat'))s.mods.tb.push('bat');DZ=null}
   R()}
@@ -943,9 +948,11 @@ function criaSec(){const s=cur(),p=planoEixo(s);if(!p||!p.L.length||!p.cabe)retu
 function poeDes(){
   if(!VM?.api)return;const s=cur(),bat=(VM.aba==='bat'||desVoo())&&s,X=VM.aba==='bat'&&s&&VOO.eixoS(s.mods),D=VM.aba==='voo'&&s&&DZ?.t!=='x'?desTr(s):[],f=VM.el.querySelector('.mgf'),q=VM.el.querySelector('.mgd');let tx='';
   if(bat&&X&&!DZ){const p=planoEixo(s);if(!p.igual&&p.cabe)p.L.forEach(x=>D.push({t:'v',g:x.g}));D.push({t:p.igual&&p.ja.length?'e':'l',g:X.g});X.g.forEach((g,i)=>D.push({t:'p',g,i,n:i?'':'Início'}))}
-  if(bat&&DZ){const L=DZ.L||[],T=DZ.m&&L.length?[...L,DZ.m]:L;if(L.length>1)D.push({t:'l',g:L});if(T!==L)D.push({t:'e',g:T.slice(-2)});L.forEach((g,i)=>D.push({t:'p',g,i}));
-    tx=DZ.t==='p'?'Clique em cada ponte':DZ.t==='i'?'Clique na ponta onde a contagem começa':!L.length?(DZ.t==='x'?'Clique no início da estrada e siga por ela':DZ.t==='e'?'Clique no início do rio e siga por ele':'Clique em uma margem e depois na outra'):DZ.t==='x'?`${nf(VOO.medida(T)/1000,2)} km · ${L.length} ${L.length===1?'ponto':'pontos'} · dois cliques para terminar`:`${nf(VOO.medida(T),1)} m · dois cliques para terminar`}
-  f.hidden=!tx;f.textContent=tx;q.hidden=!(bat&&DZ?.L?.length);VM.el.classList.toggle('des',!!DZ);VM.api.des(D)}
+  if(bat&&/[vb]/.test(DZ?.t||'')){(s.mods.voo?.tl?.pt||[]).forEach((g,i)=>(g[2]?'b':'v')===DZ.t&&D.push({t:'p',g:g.slice(0,2),i}));tx=DZ.t==='v'?'Clique na estrada onde o voo deve dividir':'Clique na estrada onde a base vai ficar'}
+  else if(bat&&DZ?.t==='k'){D.push({t:'c',g:DZ.L,c:DZ.c});DZ.L.forEach((g,i)=>D.push({t:'p',g,i,n:i===DZ.v?`${i+1}`:''}));tx=textoVt(s)}
+  else if(bat&&DZ){const L=DZ.L||[],T=DZ.m&&L.length?[...L,DZ.m]:L;if(L.length>1)D.push({t:'l',g:L});if(T!==L)D.push({t:'e',g:T.slice(-2)});L.forEach((g,i)=>D.push({t:'p',g,i}));
+    tx=DZ.t==='p'?'Clique em cada ponte':DZ.t==='i'?'Clique na ponta onde a contagem começa':!L.length?(DZ.t==='x'?'Clique no início da estrada e siga por ela':DZ.t==='w'?'Clique na estrada já asfaltada, de um lado ao outro':DZ.t==='n'?'Clique onde o voo extra começa':DZ.t==='e'?'Clique no início do rio e siga por ele':'Clique em uma margem e depois na outra'):desVoo()?`${nf(VOO.medida(T)/1000,2)} km · ${L.length} ${L.length===1?'ponto':'pontos'} · dois cliques para terminar`:`${nf(VOO.medida(T),1)} m · dois cliques para terminar`}
+  f.hidden=!tx;f.textContent=tx;q.hidden=!(bat&&DZ?.L?.length);q.firstChild.textContent=DZ?.t==='k'?'Tirar vértice':'Desfazer ponto';q.firstChild.disabled=DZ?.t==='k'&&DZ.v==null;VM.el.classList.toggle('des',!!DZ);VM.api.des(D)}
 const nomeB=(s,t)=>{const N=new Set(VOO.bats(s.mods).map(b=>b.n)),f=i=>t==='g'?'S-'+pad(i):`Ponte ${i}`;let i=1;while(N.has(f(i)))i++;return f(i)};
 /* nome repetido confunde a equipe e a coletora: ganha um número */
 const soN=(s,n,i)=>{const N=new Set(VOO.bats(s.mods).filter(b=>b.i!==i).map(b=>b.n));if(!N.has(n))return n;let k=2;while(N.has(`${n} (${k})`))k++;return`${n} (${k})`};
@@ -976,44 +983,86 @@ function cVoos(s,tit){
     <div class="vgs">${G.map(g=>`<div class="vg">${g.b?`<b>${esc(g.b)}</b>`:''}${g.L.map(f=>{const x=sitVs(s,f);return `<button class="vo ${x.st}" data-a="vver" data-v="${esc(f.i)}" title="${esc([f.t,x.st==='ok'?`Concluído por ${x.quem}`:x.st==='re'?`Refazer: ${f.nt||''}`:'A fazer'].filter(Boolean).join(' · '))}">${x.st==='ok'?ic('check',14):x.st==='re'?ic('warn',14):''}${esc(f.n)}</button>`}).join('')}<button class="vo mais" data-a="vmais" data-v="${esc(g.b)}" aria-label="Mais um voo${g.b?` em ${esc(g.b)}`:''}">+</button></div>`).join('')}</div>
     <p class="sm mu" style="margin:10px 0 0">Toque em um voo para ver quem fez ou mandar refazer.${v.vs.some(f=>f.g)?' No mapa: azul e roxo a fazer, verde concluído, vermelho refazer.':''}</p>
     <div class="vb" style="margin:12px 0 0">${v.vs.some(f=>f.g)?`<button class="b bs" data-a="trzip">${ic('fold',16)} Baixar KML (ZIP)</button>`:''}<button class="b bs" data-a="vmonta">Montar de novo</button><button class="b bs bd" data-a="vlimpav">Tirar todos</button></div></div>`}
-/* ---------- voos pelo traçado: a linha desenhada ou importada, três números e a prévia no mapa ----------
-   v.tl = {k: km por linha, s: sobreposição (m), n: vértices por linha, i: ponta onde a contagem começa, d:1 se foi desenhado aqui, q: de quais números saíram os voos atuais} */
-const TR0={k:2,s:150,n:10},km2=m=>nf(m/1000,Math.abs(m/1000-Math.round(m/1000))<.005?0:2);
-const trDe=s=>{const v=s.mods.voo||{};return VOO.linhas(v).length&&(v.tl||!VOO.voos(v).length)?{...TR0,...v.tl}:null};
-let TRC=null;
-function planoTr(s){const t=trDe(s);if(!t)return null;const T=VOO.linhas(s.mods.voo),q=TRACADO.marca(T,t);if(TRC?.q!==q)TRC={q,...TRACADO.divide(T,t)};return{...TRC,t,igual:t.q===q&&VOO.voos(s.mods.voo).some(f=>f.g)}}
+/* ---------- voos pelo traçado, organizados por base ----------
+   v.tra = estrada do projeto; v.vi = [{i,g}] estradas que ligam nela; v.ex = [{i,g,b: ponto da base escolhida}] voos extras.
+   v.tl = {v:2, k: km entre divisas, s: sobreposição (m), n: vértices por linha, c:1 com a correção inteligente, i: ponta onde a contagem começa, d:1 se foi desenhado aqui,
+           pt: marcas [[lo,la] divisa | [lo,la,1] base], nv: {voo: vértices só dele}, gm: {voo: linha ajustada à mão}, fo: {voo tirado: 1}, q: preenchido depois de gerar}.
+   Cada voo gerado guarda em k o código dele no plano: é por ele que o voo continua o mesmo quando o plano muda. */
+const TR0={v:2,k:2,s:150,n:10},km2=m=>nf(m/1000,Math.abs(m/1000-Math.round(m/1000))<.005?0:2);
+const trDe=s=>{const v=s.mods.voo||{},t=v.tl,V=VOO.voos(v).length;return VOO.linhas(v).length&&(t?t.v||!t.q||!V:!V)?{...TR0,...t}:null};
+let TRC=null,SEL=null; // SEL = código do voo escolhido na lista ou no mapa
+function planoTr(s){const t=trDe(s);if(!t)return null;const v=s.mods.voo,T=VOO.linhas(v),W=v.vi||[],X=v.ex||[],q=TRACADO.marca(T,W,X,+t.k,+t.s,+t.n,t.c||0,t.i||0,t.pt||0,t.nv||0,t.gm||0,t.fo||0);if(TRC?.q!==q)TRC={q,...TRACADO.plano(T,W,X,t)};
+  const V=VOO.voos(v),J=new Map(V.filter(f=>f.k).map(f=>[f.k,f])),N=f=>parseInt(String(f.n).replace(/\D+/g,''),10)||0;let L=TRC.L.map(f=>({...f,j:J.get(f.k)}));const tem=L.filter(f=>f.j).length;
+  const igual=!!V.length&&L.length===V.length&&L.every(f=>f.j&&f.j.b===TRC.B[f.b].n&&f.j.g?.length===f.g.length&&f.g.every((p,i)=>p[0]===f.j.g[i][0]&&p[1]===f.j.g[i][1]));
+  /* depois de liberado para a equipe, quem já tem número fica com ele e o voo novo recebe o próximo */
+  if(igual||s.ops.length&&tem*2>=V.length&&tem){let m=Math.max(...V.map(N));L=L.map(f=>({...f,n:f.j?f.j.n:TRACADO.nome(++m)}))}
+  return{...TRC,L,t,igual,sai:V.filter(f=>!L.some(x=>x.j===f)),solto:Object.keys(t.gm||{}).filter(k=>!TRC.erro&&!TRC.L.some(f=>f.k===k)).length}}
 const corV=(f,i)=>TRACADO.cor(/^V-\d+$/.test(f.n)?+f.n.slice(2)-1:i),corSit={ok:'#2fa866',re:'#e5484d'};
-function desTr(s){const p=planoTr(s),D=[];if(!p||p.erro)return D;
-  const L=p.igual?VOO.voos(s.mods.voo).map((f,i)=>({n:f.n,g:f.g,c:corSit[sitVs(s,f).st]||corV(f,i)})).filter(f=>f.g?.length>1):p.L.map((f,i)=>({n:f.n,g:f.g,c:TRACADO.cor(i)}));
-  L.forEach(f=>D.push({t:'c',g:f.g,c:f.c}));p.L.forEach(f=>f.s&&D.push({t:'s',g:f.s}));
-  if(p.t.n*L.length<=6000)L.forEach(f=>f.g.forEach(g=>D.push({t:'q',g,c:f.c})));
-  L.forEach(f=>{const n=f.g.length,a=f.g[(n-1)>>1],b=f.g[n>>1];D.push({t:'r',g:[(a[0]+b[0])/2,(a[1]+b[1])/2],n:f.n})});
-  D.push({t:'p',g:p.ini,n:'Início'});return D}
+function desTr(s){const p=planoTr(s),D=[];if(!p||p.erro)return D;const ed=DZ?.t==='k'?DZ.f:'',e=p.L.find(f=>f.k===SEL&&f.k!==ed);
+  if(e)D.push({t:'z',g:e.g});p.L.forEach((f,i)=>{if(f.k!==ed)D.push({t:'c',g:f.g,c:f.j&&corSit[sitVs(s,f.j).st]||corV(f,i),i})});p.S.forEach(g=>D.push({t:'s',g}));
+  if(p.L.reduce((t,f)=>t+f.g.length,0)<=6000)p.L.forEach((f,i)=>{if(f.k!==ed)f.g.forEach(g=>D.push({t:'q',g,c:corV(f,i)}))});
+  p.L.forEach(f=>{const r=TRACADO.regua(f.P);D.push({t:'r',g:r.onde(r.f/2),n:f.n})});p.V.forEach(g=>D.push({t:'d',g}));
+  if(TRACADO.dist(p.B[0].p,p.ini)>200)D.push({t:'p',g:p.ini,n:'Início'});return D}
 function cTr(s){const p=planoTr(s),c=contaV(s);
   return `<div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><h3 style="margin:0;flex:1">Voos no traçado de ${km2(p.F)} km</h3>${c.n?'':'<button class="lk" data-a="vmonta">Outro jeito</button>'}</div>
-    <div class="bx3">${[['k','Km por linha','decimal'],['s','Sobreposição (m)','numeric'],['n','Vértices por linha','numeric']].map(([k,t,m])=>`<label class="f" style="margin:0">${t}<input class="in num" data-tl="${k}" inputmode="${m}" maxlength="7" value="${esc(String(p.t[k]??'').replace('.',','))}"></label>`).join('')}</div>
+    <div class="bx3">${[['k','Km de cada voo','decimal'],['s','Sobreposição (m)','numeric'],['n','Vértices por voo','numeric']].map(([k,t,m])=>`<label class="f" style="margin:0">${t}<input class="in num" data-tl="${k}" inputmode="${m}" maxlength="7" value="${esc(String(p.t[k]??'').replace('.',','))}"></label>`).join('')}</div>
     <div id="trp">${cTrP(s)}</div></div>`}
 /* a parte que muda enquanto se digita */
 function cTrP(s){const p=planoTr(s),v=s.mods.voo||{},c=contaV(s);if(!p)return'';
-  const ini=`<button class="b bs ${DZ?.t==='i'?'bp':''}" data-a="trini" aria-pressed="${DZ?.t==='i'}">${ic('pin',16)} Escolher o início no mapa</button>`;
-  if(p.erro)return `<p class="erro" role="alert" style="margin:12px 0">${{km:'Cada linha pode ter de 0,1 a 50 km.',sob:'A sobreposição precisa ser menor que a linha.',vert:'Cada linha precisa de pelo menos 2 vértices.',linhas:`Passaria de ${TRACADO.LINHAS} linhas. Aumente os quilômetros de cada uma.`,max:`Com ${p.nl} linhas, cabem até ${nf(p.max||0,0)} vértices em cada uma.`}[p.erro]||'O traçado está curto demais.'}</p>${ini}`;
-  const n=p.L.length,cheias=p.L.filter(f=>Math.abs(f.m-p.t.k*1000)<1.5).length,R=p.L.filter(f=>Math.abs(f.m-p.t.k*1000)>=1.5),
-    tx=!R.length?`${n} ${n===1?'linha':'linhas'} de ${nf(p.t.k,p.t.k%1?2:0)} km`:!cheias?`${n} ${n===1?`linha de ${km2(R[0].m)} km`:'linhas, cada uma com menos que isso'}`:`${n} linhas: ${cheias} de ${nf(p.t.k,p.t.k%1?2:0)} km e ${R.length===1?`a ${R[0].n===p.L[n-1].n?'última':R[0].n} com ${km2(R[0].m)} km`:`${R.length} menores`}`;
-  const linha=(f,x,cor,st)=>`<i style="background:${cor}"></i><b>${esc(f.n)}</b><span class="num">${x}</span>${st||''}`;
-  return `<p style="margin:12px 0 2px;font-weight:800;font-size:16px">${tx}</p><p class="sm mu" style="margin:0 0 10px">${p.desvio>=.5?`Com ${p.t.n} vértices, a linha se afasta até <b style="color:var(--ink)">${nf(p.desvio,p.desvio<10?1:0)} m</b> do traçado nas curvas.`:'A linha passa exatamente pelo traçado.'}${p.passo<2?' Vértices a menos de 2 m um do outro: o drone pode recusar.':''}</p>
-    ${p.igual?`<div class="bar" style="margin-bottom:10px"><i style="width:${c.ok/c.n*100}%;background:var(--ok)"></i></div><p class="sm mu" style="margin:0 0 10px">${c.ok} de ${c.n} ${c.n===1?'concluído':'concluídos'} pela equipe${c.re?` · <b style="color:var(--er)">${c.re} para refazer</b>`:''}</p>`:''}
-    <div class="vb" style="margin:0">${p.igual?`<button class="b bp" data-a="trzip">${ic('fold',18)} Baixar KML (ZIP)</button>`:`<button class="b bp" data-a="trgera">${c.n?'Refazer com':'Gerar'} ${n} ${n===1?'voo':'voos'}</button>`}${ini}</div>
-    <div class="tvs">${p.igual?v.vs.map((f,i)=>{const x=sitVs(s,f);return `<button class="tv" data-a="vver" data-v="${esc(f.i)}">${linha(f,esc(f.t||''),corV(f,i),x.st==='ok'?`<b style="color:var(--ok);min-width:0">Concluído</b>`:x.st==='re'?`<b style="color:var(--er);min-width:0">Refazer</b>`:'')}</button>`}).join(''):p.L.map((f,i)=>`<div class="tv">${linha(f,trecho(f),TRACADO.cor(i))}</div>`).join('')}</div>
-    ${p.igual?`<div class="vb" style="margin:10px 0 0">${v.vs.length!==n?`<button class="b bs" data-a="trgera">Refazer os ${n}</button>`:''}<button class="b bs bd" data-a="vlimpav">Tirar todos</button></div>`:''}`}
-const trecho=f=>`${nf(f.a/1000,2)} a ${nf(f.b/1000,2)} km`;
+  const certa=`<div class="vb" style="margin:12px 0 0"><button class="b bs ${p.t.c?'bp':''}" data-a="trcerta" aria-pressed="${!!p.t.c}">${ic('check',16)} Correção inteligente</button><span class="sm mu" style="flex:1;min-width:150px">${p.t.c?'Curva forte recebe os vértices que faltam.':'Coloca mais vértices só onde a curva pede.'}</span></div>`;
+  if(p.erro)return certa+`<p class="erro" role="alert" style="margin:12px 0 0">${{km:'Cada voo pode ter de 0,1 a 50 km.',sob:'A sobreposição precisa ser menor que o voo.',vert:'Cada voo precisa de pelo menos 2 vértices.',linhas:`Passaria de ${TRACADO.LINHAS} voos. Aumente os quilômetros de cada um.`,max:`Com ${p.nl} voos, cabem até ${nf(p.max||0,0)} vértices em cada um.`}[p.erro]||'O traçado está curto demais.'}</p>`;
+  const n=p.L.length,fora=p.L.filter(f=>f.d>TRACADO.DESVIO+.05),pior=[...p.L].sort((a,b)=>b.d-a.d)[0],tir=Object.keys(p.t.fo||{}).length,ordem=p.L.every((f,i)=>f.n===TRACADO.nome(i+1));let b=-1;
+  return certa+`<p style="margin:12px 0 2px;font-weight:800;font-size:16px">${n} ${n===1?'voo':'voos'} em ${p.B.length} ${p.B.length===1?'base':'bases'}</p><p class="sm mu" style="margin:0 0 10px">${fora.length?`${fora.length===1?`O ${esc(pior.n)} sai`:`${fora.length} voos saem do alinhamento. O pior é o ${esc(pior.n)}, que sai`} até <b style="color:var(--er)">${nf(pior.d,0)} m</b> do traçado.`:'Todos os voos seguem o alinhamento.'}${p.passo<2?' Vértices a menos de 2 m um do outro: o drone pode recusar.':''}</p>
+    ${p.soltas.length?`<p class="sm" style="margin:0 0 10px;color:var(--er);font-weight:700">Estrada ${p.soltas.join(', ')} não encosta no traçado e ficou sem voo.</p>`:''}${p.solto?`<p class="sm" style="margin:0 0 10px;color:var(--er);font-weight:700">${p.solto===1?'1 voo ajustado à mão não cabe':`${p.solto} voos ajustados à mão não cabem`} mais nestes números.</p>`:''}
+    ${c.n&&(p.igual||c.ok)?`<div class="bar" style="margin-bottom:10px"><i style="width:${c.ok/c.n*100}%;background:var(--ok)"></i></div><p class="sm mu" style="margin:0 0 10px">${c.ok} de ${c.n} ${c.n===1?'concluído':'concluídos'} pela equipe${c.re?` · <b style="color:var(--er)">${c.re} para refazer</b>`:''}</p>`:''}
+    <div class="vb" style="margin:0">${p.igual?`<button class="b bp" data-a="trzip">${ic('fold',18)} Baixar KML (ZIP)</button>`:`<button class="b bp" data-a="trgera">${c.n?'Atualizar os voos':`Gerar ${n} ${n===1?'voo':'voos'}`}</button>`}${p.igual&&!ordem?'<button class="b bs" data-a="trnum">Numerar em ordem</button>':''}</div>
+    <div class="tvs">${p.L.map((f,i)=>`${f.b!==b?(b=f.b,(q=>`<p class="tb">${p.B[b].n} <span>· ${q} ${q===1?'voo':'voos'}</span></p>`)(p.L.filter(x=>x.b===b).length)):''}${linhaTr(s,p,f,i)}`).join('')}</div>
+    ${tir||c.n?`<div class="vb" style="margin:10px 0 0">${tir?`<button class="b bs" data-a="trvolta">Pôr de volta ${tir===1?'1 voo tirado':`${tir} voos tirados`}</button>`:''}${c.n?'<button class="b bs bd" data-a="vlimpav">Tirar todos</button>':''}</div>`:''}`}
+/* um voo na lista; o escolhido abre com o que dá para mudar só nele */
+function linhaTr(s,p,f,i){const x=f.j?sitVs(s,f.j).st:'',on=f.k===SEL,ed=DZ?.t==='k'&&DZ.f===f.k,k=esc(f.k),nv=f.g.length,ex=f.k[0]==='x',w=f.k[0]==='w';
+  return `<button class="tv ${on?'on':''}" data-a="trsel" data-v="${k}" aria-expanded="${on}"><i style="background:${corV(f,i)}"></i><b>${esc(f.n)}</b><span>${esc(f.t)}${/km$/.test(f.t)?'':` · ${km2(f.m)} km`}</span>${x==='ok'?'<b style="color:var(--ok);min-width:0">Concluído</b>':x==='re'?'<b style="color:var(--er);min-width:0">Refazer</b>':f.d>TRACADO.DESVIO+.05?`<b style="color:var(--er);min-width:0;font-size:13px">sai ${nf(f.d,0)} m</b>`:''}<em class="num">${nv} vért.</em></button>
+  ${on?`<div class="tvx"><div class="nvt">${f.mao?'<span style="flex:1">Vértices ajustados à mão</span>':`<span style="flex:1">Vértices só deste voo</span><button class="b bs" data-a="trnv" data-v="-1|${k}" aria-label="Menos um vértice" ${nv<=2?'disabled':''}>−</button><b class="num" style="min-width:26px;text-align:center">${nv}</b><button class="b bs" data-a="trnv" data-v="1|${k}" aria-label="Mais um vértice" ${nv>=p.max?'disabled':''}>+</button>`}</div>
+    ${ex&&p.B.length>1?`<label class="nvt" style="margin-top:8px"><span style="flex:1">Sai da</span><select class="in" data-trb="${k}" style="width:auto;min-height:38px;margin:0">${p.B.map((b,j)=>`<option value="${j}" ${j===f.b?'selected':''}>${b.n}</option>`).join('')}</select></label>`:''}
+    <div class="vb"><button class="b bs ${ed?'bp':''}" data-a="tred" data-v="${k}" aria-pressed="${ed}">${ed?'Cancelar edição':'Editar vértices'}</button>${f.mao||f.nv?`<button class="b bs" data-a="trauto" data-v="${k}">Voltar ao automático</button>`:''}${f.j&&p.igual?`<button class="b bs" data-a="vver" data-v="${esc(f.j.i)}">Situação</button>`:''}<button class="b bs bd" data-a="trtira" data-v="${k}">Tirar voo</button>${w?`<button class="b bs bd" data-a="trtiraw" data-v="${k}">Tirar ${esc(f.t.split(',')[0])}</button>`:''}</div></div>`:''}`}
+/* redesenha sem perder o lugar da lista */
+function Rv(){const y=$('.tvs')?.scrollTop||0;R();const e=$('.tvs');if(e)e.scrollTop=y}
+function escolheV(k){SEL=SEL===k?null:k;Rv();const e=$('.tvs'),b=e?.querySelector('.tv.on');if(!b)return;const t=b.offsetTop-e.offsetTop,h=b.offsetHeight+(b.nextElementSibling?.offsetHeight||0);if(t-34<e.scrollTop)e.scrollTop=t-34;else if(t+h>e.scrollTop+e.clientHeight)e.scrollTop=t+h-e.clientHeight}
+/* se o voo tirado levava o ponto da base, outro da mesma base passa a levar */
+function poeO(s){const p=planoTr(s),B=new Set();s.mods.voo.vs.forEach(f=>{const b=p.B.find(b=>b.n===f.b);if(b&&!B.has(f.b))f.o=b.p;else delete f.o;B.add(f.b)})}
+const tlDe=s=>{const v=vooDe(s);return v.tl={...TR0,...v.tl}},fKey=(t,c,k,x)=>{const o={...t[c]};if(x==null)delete o[k];else o[k]=x;if(Object.keys(o).length)t[c]=o;else delete t[c]};
 function mudaTr(t){const s=cur();if(!s||!trDe(s))return;const v=vooDe(s),k=t.dataset.tl,x=k!=='k'&&/^\d{1,3}(\.\d{3})+$/.test(t.value.trim())?+t.value.replace(/\./g,''):/^\s*[\d.,]+\s*$/.test(t.value)?numero(t.value):NaN;
-  v.tl={...TR0,...v.tl,[k]:isFinite(x)?x:null};$('#trp').innerHTML=cTrP(s);poeDes();saveDepois()}
-function criaTr(){const s=cur(),p=s&&planoTr(s);if(!p||p.erro)return;const c=contaV(s),faz=()=>{const v=vooDe(s);v.vs=p.L.map(f=>({i:VOO.novoId(),b:'',n:f.n,g:f.g,t:trecho(f)}));v.tl={...p.t,q:p.q};DZ=null;R();toast(`${p.L.length} ${p.L.length===1?'voo gerado':'voos gerados'}`)};
-  if(c.ok||c.n&&!p.t.q)ask('Trocar os voos de agora?',`${c.n===1?'O voo atual sai':`Os ${c.n} voos atuais saem`} daqui e do celular da equipe${c.ok?`, inclusive ${c.ok===1?'1 já concluído':`${c.ok} já concluídos`}`:''}.`,'Trocar',faz,true);else faz()}
-/* o trecho inteiro em um arquivo e, em uma pasta, um arquivo por voo, cada voo com a sua cor */
-async function zipVoos(){const s=cur(),v=s.mods.voo||{},p=planoTr(s),N=new Set(),L=VOO.voos(v).map((f,i)=>({n:VOO.nomeV(f),d:f.t||'',g:f.g,c:corV(f,i)})).filter(f=>f.g?.length>1);if(!L.length)return;
+  v.tl={...TR0,...v.tl,[k]:isFinite(x)?x:null};if(DZ?.t==='k')DZ=null;$('#trp').innerHTML=cTrP(s);poeVM();saveDepois()}
+/* estrada de ligação ou voo extra que acabou de ser desenhado; false = continua desenhando */
+function poeTr(s,t,g){const v=vooDe(s),r=g.map(p=>[+p[0].toFixed(7),+p[1].toFixed(7)]);if(VOO.medida(g)<20)return toast('Ficou curto demais: faça com pelo menos 20 m.'),false;if(VOO.medida(g)>5e4)return toast('Passou de 50 km. Desenhe só o trecho perto do projeto.'),false;
+  if(t==='w'){if((v.vi||[]).length>=40)return toast('Cabem até 40 estradas de ligação.'),false;const E=VOO.linhas(v).map(TRACADO.regua);if(!TRACADO.encontros(E,TRACADO.regua(r)).length)return toast('Esta estrada precisa cruzar ou encostar no traçado do projeto.'),false;v.vi=[...(v.vi||[]),{i:VOO.novoId(),g:r}];DZ=null;SEL=null;return true}
+  if((v.ex||[]).length>=100)return toast('Cabem até 100 voos extras.'),false;const i=VOO.novoId();v.ex=[...(v.ex||[]),{i,g:r}];DZ.L=[];DZ.m=null;SEL='x'+i;const p=planoTr(s),f=p?.L.find(f=>f.k===SEL);if(f)toast(`${f.n} sai da ${p.B[f.b].n}. Desenhe o próximo ou clique em Voo extra para parar.`);return true}
+/* clique com Divisa ou Base ligado: põe, tira ou troca a marca */
+function marcaTr(s,m,q,p,f){const t=tlDe(s),b=DZ.t==='b',L=t.pt=t.pt||[],P=planoTr(s),px=g=>{const a=m.project(g);return Math.hypot(a.x-q.x,a.y-q.y)};
+  if(f){L.splice(f.properties.i,1);if(!L.length)delete t.pt;return Rv()}
+  const r=TRACADO.maisPerto(P.eixo.map(TRACADO.regua),p);if(px(r.q)>25){if(!L.length)delete t.pt;return toast('Clique em cima da estrada do projeto.')}
+  if(L.length>=100)return toast('Cabem até 100 marcas.');if(P.B.some(x=>px(x.p)<14)){if(!L.length)delete t.pt;return toast(b?'Aqui já tem uma base.':'Aqui já tem uma base, e o voo divide nela.')}
+  const d=P.V.find(g=>px(g)<14),n=(d||r.q).map(v=>+v.toFixed(7)),j=L.findIndex(g=>px(g)<14);if(!b&&d&&j>=0)return toast('Aqui já tem uma divisa.');if(b&&j>=0)L[j]=[...n,1];else L.push(b?[...n,1]:n);Rv()}
+/* clique perto do traçado gruda nele, para a estrada de ligação encostar de verdade; a ponta tem preferência */
+function colaTr(s,m,q,p){const E=VOO.linhas(s.mods.voo),px=g=>{const a=m.project(g);return Math.hypot(a.x-q.x,a.y-q.y)},z=E.flatMap(l=>[l[0],l[l.length-1]]).find(g=>px(g)<14);if(z)return[...z];const r=TRACADO.maisPerto(E.map(TRACADO.regua),p);return px(r.q)<12?r.q:p}
+/* a marca arrastada volta para cima da estrada */
+function prendeM(i){const s=cur(),t=s?.mods.voo?.tl,g=t?.pt?.[i];if(!g)return;const r=TRACADO.maisPerto(planoTr(s).eixo.map(TRACADO.regua),g);t.pt[i]=[...r.q.map(v=>+v.toFixed(7)),...g.slice(2)];Rv()}
+/* vértices de um voo só: arrastar, clicar na linha para pôr, clicar no vértice e tirar */
+function cliqueVt(m,q,p,f){if(f){DZ.v=DZ.v===f.properties.i?null:f.properties.i;return poeDes()}
+  const R0=TRACADO.regua(DZ.L),r=R0.perto(p),a=m.project(r.q);if(Math.hypot(a.x-q.x,a.y-q.y)>14){DZ.v=null;poeDes();return toast('Clique em cima da linha para pôr um vértice.')}
+  if(DZ.L.length>=(planoTr(cur())?.max||500))return toast('Este voo já está com o máximo de vértices.');const i=R0.D.findIndex(d=>d>r.s);DZ.L.splice(i<0?DZ.L.length-1:i,0,r.q);DZ.v=i<0?DZ.L.length-2:i;poeDes()}
+function textoVt(s){const p=planoTr(s),f=p?.L.find(f=>f.k===DZ.f);if(!f)return'';const d=TRACADO.desvio(f.P,DZ.L),x=sobreVt(p,f);return `${f.n} · ${DZ.L.length} vértices · sai até ${nf(d,d<10?1:0)} m${x==null?'':` · sobreposição ${nf(x,0)} m`}`}
+/* se a ponta mudou de lugar, com quantos metros o voo ainda cobre o vizinho */
+function sobreVt(p,f){const L=DZ.L,z=l=>l[l.length-1];if(f.k[0]!=='p'||TRACADO.dist(L[0],f.P[0])<1&&TRACADO.dist(z(L),z(f.P))<1)return null;const E=p.eixo.map(TRACADO.regua),e=TRACADO.maisPerto(E,f.P[1]||f.P[0]).e,v=g=>[E[e].perto(g[0]).s,E[e].perto(z(g)).s].sort((a,b)=>a-b),a=v(f.P),n=v(L);
+  const O=p.L.filter(x=>x!==f&&x.k[0]==='p'&&TRACADO.maisPerto(E,x.P[1]||x.P[0]).e===e).map(x=>v(x.g)).filter(b=>b[0]<a[1]+1&&b[1]>a[0]-1).map(b=>Math.min(n[1],b[1])-Math.max(n[0],b[0]));return O.length?Math.max(0,Math.min(...O)):null}
+function fimVt(s){const {f:k,L,o}=DZ,t=tlDe(s);DZ=null;if(JSON.stringify(L)!==o){fKey(t,'gm',k,L.map(p=>[+p[0].toFixed(7),+p[1].toFixed(7)]));fKey(t,'nv',k)}Rv()}
+function criaTr(){const s=cur();let p=s&&planoTr(s);if(!p||p.erro)return;const c=contaV(s),ok=p.sai.filter(f=>sitVs(s,f).st==='ok').length,faz=()=>{const v=vooDe(s),t=tlDe(s),K=new Set(p.L.map(f=>f.k)),B=new Set();
+    ['gm','nv'].forEach(c=>Object.keys(t[c]||{}).forEach(k=>K.has(k)||fKey(t,c,k)));
+    v.vs=p.L.map(f=>{const b=p.B[f.b],um=!B.has(f.b);B.add(f.b);return{...(f.j?.r?{r:f.j.r,nt:f.j.nt,re:f.j.re}:{}),i:f.j?.i||VOO.novoId(),b:b.n,n:f.n,g:f.g,t:f.t,k:f.k,...(um?{o:b.p}:{})}});t.q=1;DZ=null;Rv();toast(`${p.L.length} ${p.L.length===1?'voo pronto':'voos prontos'} em ${p.B.length} ${p.B.length===1?'base':'bases'}`)};
+  if(ok||p.sai.length&&!p.t.q)ask('Trocar os voos de agora?',`${p.sai.length===1?'1 voo atual sai':`${p.sai.length} voos atuais saem`} daqui e do celular da equipe${ok?`, inclusive ${ok===1?'1 já concluído':`${ok} já concluídos`}`:''}.`,'Trocar',faz,true);else faz()}
+/* o trecho inteiro em um arquivo e uma pasta por base, com um arquivo por voo, cada voo com a sua cor */
+async function zipVoos(){const s=cur(),v=s.mods.voo||{},N=new Set(),L=VOO.voos(v).map((f,i)=>({n:f.k?f.n:VOO.nomeV(f),a:f.k&&!/km$/.test(f.t)?`${f.n} ${f.t.replace(',','')}`:f.k?f.n:VOO.nomeV(f),b:f.b||'',d:f.t||'',g:f.g,c:corV(f,i)})).filter(f=>f.g?.length>1);if(!L.length)return;
   const un=n=>{let x=n,i=2;while(N.has(x.toLowerCase()))x=`${n} (${i++})`;N.add(x.toLowerCase());return x},dir=`${s.pasta} - voos`;
-  baixaArq(await zip([[`${dir}/trecho_completo.kml`,TRACADO.kmlTudo(`${s.pasta} - trecho completo`,L,p?.eixo||VOO.linhas(v),p?.ini)],...L.map(f=>[`${dir}/voos/${un(safeN(f.n)||'voo')}.kml`,TRACADO.kmlUm(f)])]),`${dir}.zip`);toast(`ZIP com o trecho completo e ${L.length} ${L.length===1?'voo':'voos'}`)}
+  baixaArq(await zip([[`${dir}/trecho_completo.kml`,TRACADO.kmlTudo(`${s.pasta} - trecho completo`,L,[...VOO.linhas(v),...(v.vi||[]).map(w=>w.g)],VOO.bases(v).map(b=>({n:b.n,p:[b.lo,b.la]})))],...L.map(f=>[`${dir}/${safeN(f.b)||'voos'}/${un(safeN(f.a)||'voo')}.kml`,TRACADO.kmlUm(f)])]),`${dir}.zip`);toast(`ZIP com o trecho completo e ${L.length} ${L.length===1?'voo':'voos'}`)}
 /* montar de outro jeito: pela quantidade ou por um KML pronto */
 let MV=null;
 function montaModal(){
@@ -1031,7 +1080,7 @@ function voosKml(A){const L=A.linhas.filter(l=>l.length>1);if(!L.length)return t
 const acheV=i=>VOO.voos(cur()?.mods.voo).find(f=>f.i===i);
 function vooModal(i){
   const s=cur(),f=acheV(i);if(!f)return;const x=sitVs(s,f),re=x.st==='re';
-  modal(`${mdh(esc(VOO.nomeV(f)),[f.t&&`Trecho ${f.t} do eixo`,f.g&&`${nf(kmTrecho([f.g]),1)} km`].filter(Boolean).join(' · '))}
+  modal(`${mdh(esc(VOO.nomeV(f)),[f.t&&(/km$/.test(f.t)?`Trecho ${f.t} do eixo`:f.t),f.g&&`${nf(kmTrecho([f.g]),1)} km`].filter(Boolean).join(' · '))}
   <p style="font-weight:700;margin:0 0 14px;color:var(--${x.st==='ok'?'ok':re?'er':'ink'})">${x.st==='ok'?`${f.r?'Refeito':'Concluído'} por ${esc(x.quem)}, ${dmy(x.fim)} às ${hm(x.fim)}`:re?`Para refazer, pedido em ${dmy(f.re)} às ${hm(f.re)}`:'A fazer'}</p>
   <label class="f">${re?'Nota que a equipe está vendo':'Precisa refazer? Escreva o motivo para a equipe'}<textarea class="in" id="vnt" rows="3" maxlength="300" placeholder="Ex.: fotos tremidas no fim do trecho">${re?esc(f.nt||''):''}</textarea></label>
   <div class="mdf"><button class="b bd" data-a="vtirav" data-v="${esc(i)}">Tirar voo</button>${re?`<button class="b" data-a="vdesre" data-v="${esc(i)}">Cancelar pedido</button>`:''}<button class="b bp" data-a="vre" data-v="${esc(i)}">${re?'Salvar nota':'Marcar para refazer'}</button></div>`)}
@@ -1039,7 +1088,7 @@ function tVoo(s){
   const v=s.mods.voo||{},a=v.aut||{},A=VOO.areas(v),L=VOO.linhas(v),V=s.mar.filter(m=>m.v).sort(porNome),tit=(t,d)=>`<h3 style="margin:0 0 2px">${t}</h3><p class="sm mu" style="margin:0 0 10px">${d}</p>`;
   return `<p class="mu" style="margin:0 0 12px">Tudo aqui é opcional. O que você colocar aparece no celular da equipe e abre sem sinal.</p>
   <div class="grid gbat"><div class="card" style="align-self:start">${tit('Área ou traçado do voo',[A.length&&`${A.length>1?`${A.length} áreas, `:'Área de '}${nf(VOO.ha(A),1)} ha`,L.length&&`${A.length?'traçado':'Traçado'} de ${km2(L.reduce((t,l)=>t+VOO.medida(l),0))} km`].filter(Boolean).join(' · ')||'Clique na estrada, do início ao fim, ou importe o KML da linha ou da fazenda.')}
-    <div class="vb"><button class="b bs ${DZ?.t==='x'?'bp':''}" data-a="trdes" aria-pressed="${DZ?.t==='x'}">${ic('road',16)} ${DZ?.t==='x'?'Cancelar desenho':v.tl?.d&&L.length===1?'Corrigir traçado':'Desenhar traçado'}</button><label class="b bs">${ic('up',16)} Importar KML<input type="file" accept=".kml,.kmz" data-imp="voo" hidden></label>${A.length||L.length?'<button class="b bs bd" data-a="vlimpa">Tirar</button>':''}</div><div id="vmap"></div></div>
+    <div class="vb"><button class="b bs ${DZ?.t==='x'?'bp':''}" data-a="trdes" aria-pressed="${DZ?.t==='x'}">${ic('road',16)} ${DZ?.t==='x'?'Cancelar desenho':v.tl?.d&&L.length===1?'Corrigir traçado':'Desenhar traçado'}</button><label class="b bs">${ic('up',16)} Importar KML<input type="file" accept=".kml,.kmz" data-imp="voo" hidden></label>${A.length||L.length?'<button class="b bs bd" data-a="vlimpa">Tirar</button>':''}</div>${trDe(s)?`<div class="vb">${[['w','road','Estrada de ligação'],['n','drone','Voo extra'],['v','mira','Divisa'],['b','pin','Base'],['i','next','Início']].map(([t,i,n])=>`<button class="b bs ${DZ?.t===t?'bp':''}" data-a="trmodo" data-v="${t}" aria-pressed="${DZ?.t===t}">${ic(i,16)} ${n}</button>`).join('')}</div>`:''}<div id="vmap"></div></div>
   <div class="grid" style="align-content:start">
     ${cVoos(s,tit)}
     <div class="card">${tit('Autorização de voo','PDF ou foto. A equipe abre em tela cheia, com o QR Code que houver nela.')}
@@ -1066,7 +1115,7 @@ function poeVM(){
   const P=s.mar.map(m=>({m,g:geo(s,m)})).filter(x=>x.g).map(({m,g})=>({...g,k:'mar',n:m.n,i:m.v?(m.st==='ok'?'alv-ok':VOO.ALV):m.g?'tri-ap':'tri-impl',o:m.v?4:2}));
   const bat=VM.aba==='bat';
   const T=VOO.bats(s.mods).map(b=>({k:'t',n:b.n,...(b.g?{lo:b.g[0][0],la:b.g[0][1]}:VOO.batP(b)),i:b.g?'':sitB(s,b).st==='ok'?'cir-ok':'cir-bat',o:6}));
-  const dd={pontos:[...(bat?[]:baseP(s)),...P,...T],trecho:[...(s.mods.tra||[]),...(DZ?.t==='x'?[]:VOO.linhas(v))],voo:[...VOO.areas(v).map(g=>({c:'area',g})),...(bat||trDe(s)?[]:desV(s)),...VOO.batL(s.mods,b=>sitB(s,b).st).filter(x=>!bat||x.c!=='ex')]},k=JSON.stringify(dd);
+  const pl=!bat&&planoTr(s),dd={pontos:[...(bat?[]:pl?pl.B.map(b=>({k:'h',n:b.n,lo:b.p[0],la:b.p[1],i:'cir-base',o:5})):baseP(s)),...P,...T],trecho:[...(s.mods.tra||[]),...(DZ?.t==='x'?[]:VOO.linhas(v)),...(pl?(v.vi||[]).map(w=>w.g):[])],voo:[...VOO.areas(v).map(g=>({c:'area',g})),...(bat||trDe(s)?[]:desV(s)),...VOO.batL(s.mods,b=>sitB(s,b).st).filter(x=>!bat||x.c!=='ex')]},k=JSON.stringify(dd);
   if(VM.kd!==k){VM.kd=k;VM.api.dados(dd)}poeDes()}
 /* o que foi digitado em "Ir para": latitude e longitude (decimal ou graus, minutos e segundos) ou E e N em UTM, no fuso do serviço */
 function lePos(t,fuso){
@@ -1083,14 +1132,17 @@ function vaiPara(t){const m=VM?.api?.m,s=cur();if(!m||!s||!t.trim())return;const
 /* sem nada desenhado, o mapa abre onde a pessoa estava ou na cidade do serviço */
 const CAMV={};
 function abreNaCidade(s){const x=VM,m=x.api.m;if(CAMV[s.id])return void m.jumpTo(CAMV[s.id]);if(s.mun)comMun(()=>{const c=achaMun(s.mun);if(c&&VM===x&&!x.mexeu)m.jumpTo({center:c.p,zoom:13})})}
-function vaiVM(ja){const s=cur();if(!VM?.api||!s)return;if(VM.aba==='bat'){const L=[...VOO.bats(s.mods).flatMap(b=>b.g||[b.p]),...(VOO.eixoS(s.mods)?.g||[])],T=L.length?L:[...(s.mods.tra||[]).flat(),...VOO.linhas(s.mods.voo).flat(),...VOO.areas(s.mods.voo).flat(),...s.mar.map(m=>geo(s,m)).filter(Boolean).map(g=>[g.lo,g.la])],x=T.map(p=>p[0]),y=T.map(p=>p[1]);if(!T.length)abreNaCidade(s);else VM.api.m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:60,maxZoom:16.5,duration:ja?0:700});return}const c=VOO.caixa(s.mods.voo,s.mar.filter(m=>m.v).map(m=>geo(s,m)).filter(Boolean));if(!c)abreNaCidade(s);else VM.api.m.fitBounds([[c[0],c[1]],[c[2],c[3]]],{padding:{top:40,bottom:50,left:40,right:80},maxZoom:16.5,duration:ja?0:700})}
+function vaiVM(ja){const s=cur();if(!VM?.api||!s)return;if(VM.aba==='bat'){const L=[...VOO.bats(s.mods).flatMap(b=>b.g||[b.p]),...(VOO.eixoS(s.mods)?.g||[])],T=L.length?L:[...(s.mods.tra||[]).flat(),...VOO.linhas(s.mods.voo).flat(),...VOO.areas(s.mods.voo).flat(),...s.mar.map(m=>geo(s,m)).filter(Boolean).map(g=>[g.lo,g.la])],x=T.map(p=>p[0]),y=T.map(p=>p[1]);if(!T.length)abreNaCidade(s);else VM.api.m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:60,maxZoom:16.5,duration:ja?0:700});return}const vv=s.mods.voo,c=VOO.caixa(vv&&{...vv,tra:[...VOO.linhas(vv),...[...(vv.vi||[]),...(vv.ex||[])].map(w=>w.g)]},s.mar.filter(m=>m.v).map(m=>geo(s,m)).filter(Boolean));if(!c)abreNaCidade(s);else VM.api.m.fitBounds([[c[0],c[1]],[c[2],c[3]]],{padding:{top:40,bottom:50,left:40,right:80},maxZoom:16.5,duration:ja?0:700})}
 /* KML: polígonos viram áreas; linhas viram o eixo */
 function areaDe(A){
   const s=cur(),fecha=l=>l.length>3&&Math.hypot((l[0][0]-l[l.length-1][0])*1e5,(l[0][1]-l[l.length-1][1])*1e5)<2,F=A.linhas.filter(fecha).map(l=>[...l.slice(0,-1),l[0]]).sort((a,b)=>kmTrecho([b])-kmTrecho([a])).slice(0,40),E=A.linhas.filter(l=>!fecha(l)&&l.length>1);
   const P=F.length?simplifica(F).filter(l=>l.length>3).map(l=>l.slice(0,-1)):[];
   if(!P.length&&!E.length)return toast('Este KML não tem polígono nem linha. Desenhe a área ou o eixo no Google Earth e salve de novo.');
-  const v=vooDe(s);['area','mais','tra','eixo','larg'].forEach(k=>delete v[k]);if(P.length)v.area=P[0];if(P.length>1)v.mais=P.slice(1);if(E.length)v.tra=simplifica(E);const tl=v.tl;delete v.tl;if(E.length){v.tl={...TR0,...tl};delete v.tl.i;delete v.tl.d}DZ=null;
-  R();vaiVM();toast(P.length&&E.length?'Área e traçado importados':P.length>1?`${P.length} áreas importadas`:P.length?'Área importada':A.pts.length?`Traçado importado. O arquivo também tem ${A.pts.length} ${A.pts.length===1?'ponto':'pontos'}: importe em Pontos de controle`:'Traçado importado')}
+  const v=vooDe(s);['area','mais','tra','eixo','larg'].forEach(k=>delete v[k]);if(P.length)v.area=P[0];if(P.length>1)v.mais=P.slice(1);if(E.length)v.tra=simplifica(E);const tl=v.tl;delete v.tl;if(E.length){v.tl={...TR0,...tl,v:2};['i','d','pt','nv','gm','fo'].forEach(k=>delete v.tl[k])}DZ=null;SEL=null;
+  R();vaiVM();if(E.length)vePlig(v.tra);toast(P.length&&E.length?'Área e traçado importados':P.length>1?`${P.length} áreas importadas`:P.length?'Área importada':A.pts.length?`Traçado importado. O arquivo também tem ${A.pts.length} ${A.pts.length===1?'ponto':'pontos'}: importe em Pontos de controle`:'Traçado importado')}
+let LIG=null;
+function vePlig(T){LIG=null;const L=TRACADO.emenda(T).sort((a,b)=>VOO.medida(b)-VOO.medida(a));if(L.length<2)return;const m=TRACADO.regua(L[0]),W=L.slice(1).filter(l=>TRACADO.encontros([m],TRACADO.regua(l)).length);if(!W.length)return;LIG={tra:L.filter(l=>!W.includes(l)),vi:W.map(g=>({i:VOO.novoId(),g}))};const n=W.length;
+  modal(`${mdh('Tem estrada de ligação neste arquivo?')}<p class="mu">A linha maior tem ${km2(m.f)} km, e ${n===1?'outra linha encosta':`outras ${n} linhas encostam`} nela. ${n===1?'Ela é uma estrada':'Elas são estradas'} que já ${n===1?'existe':'existem'} e só ${n===1?'liga':'ligam'} no projeto?</p><div class="mdf"><button class="b" data-a="close">Não, tudo é do projeto</button><button class="b bp" data-a="trlig">${n===1?'Sim, é ligação':'Sim, são ligações'}</button></div>`)}
 function ptsDe(A){
   const s=cur();let P=A.pts;if(!P.length)return toast('O arquivo não tem pontos.');if(P.length>300)return toast(`O arquivo tem ${P.length} pontos. Aqui cabem até 300 pontos de controle.`);
   if(A.kml)daNome(P,'PC-',s.mar.map(m=>m.n));if(A.kml&&!temCoord(s))s.fuso=fusoDe(P);P=(A.kml?proj(P,s.fuso||21):P).filter(naFaixa);if(!P.length)return toast(`Os pontos estão longe do fuso ${s.fuso||21}. Confira o fuso em Editar.`);
@@ -1378,7 +1430,7 @@ const A={
   tudo:()=>baixaTudo(),vist:()=>baixaVis(),
   csv:v=>{const a=arquivo(v);modal(`${mdh(`${esc(a.n)}${a.o?` · ${esc(a.o.nome)}`:''}`,esc(a.onde))}<pre class="pre">${esc(a.txt)}</pre><p class="sm mu" style="margin:0">${/^coletora_/.test(a.n)?`Pronto para a coletora: nome, ${cur().mods.col==='en'?'Leste, Norte':'Norte, Leste'}, cota e código, separados por vírgula, sem cabeçalho. SIRGAS 2000 / UTM fuso ${cur().fuso||21} Sul.${/_SEM_COTA/.test(a.txt)?' Os pontos com SEM_COTA vão com cota 0,000: use só a posição.':''}`:/kml$/.test(a.n)?'Abre no Google Earth, no Google Maps e na maioria das coletoras. Coordenadas em graus (SIRGAS 2000).':'Separador “;” e vírgula decimal: abre direto no Excel.'}</p><div class="mdf"><button class="b" data-a="close">Fechar</button><button class="b bp" data-a="baixa" data-v="${esc(v)}">Baixar</button></div>`,true)},
   baixa:v=>{const a=arquivo(v);baixaArq(new Blob([(/csv$/.test(a.n)&&!/^coletora_/.test(a.n)?'\ufeff':'')+a.txt],{type:/kml$/.test(a.n)?'application/vnd.google-earth.kml+xml':'text/csv;charset=utf-8'}),a.n)},
-  vlimpa:()=>ask('Tirar a área e o traçado?','Saem daqui e do celular da equipe. Os voos já gerados e os pontos de controle continuam.','Tirar',()=>{const v=vooDe(cur());DZ=null;['area','mais','tra','eixo','larg','tl'].forEach(k=>delete v[k]);R()},true),
+  vlimpa:()=>ask('Tirar a área e o traçado?','Saem daqui e do celular da equipe, com as estradas de ligação, os voos extras e as divisas. Os voos já gerados e os pontos de controle continuam.','Tirar',()=>{const v=vooDe(cur());DZ=null;SEL=null;['area','mais','tra','eixo','larg','tl','vi','ex'].forEach(k=>delete v[k]);R()},true),
   vz:v=>{const m=VM?.api?.m;if(!m)return;if(v==='0')vaiVM();else m.easeTo({zoom:m.getZoom()+ +v,duration:250})},
   vtira:n=>{const s=cur();s.mar=s.mar.filter(m=>!(m.n===n&&m.v));R();toast(`${n} saiu da lista`)},
   vptx:()=>ask('Tirar todos os pontos de controle?','Saem daqui e do celular da equipe.','Tirar',()=>{const s=cur();s.mar=s.mar.filter(m=>!m.v);R()},true),
@@ -1386,12 +1438,21 @@ const A={
   vmt:t=>{leMV();MV.t=t;montaModal()},
   vmok:()=>{leMV();if(MV.t==='est'){vooDe(cur()).tl={...TR0};closeM();return R()}const q=parseInt(MV.q,10);if(!(q>0&&q<=300))return toast('Diga a quantidade de voos, de 1 a 300');poeVs(Array.from({length:q},(_,i)=>({i:VOO.novoId(),b:'',n:`Voo ${i+1}`})))},
   trdes:()=>{const v=cur().mods.voo;DZ=DZ?.t==='x'?null:{t:'x',L:v?.tl?.d&&VOO.linhas(v).length===1?VOO.linhas(v)[0].map(p=>[...p]):[]};R()},
-  trini:()=>{DZ=DZ?.t==='i'?null:{t:'i',L:[]};R();if(DZ)VM?.el.scrollIntoView({block:'nearest',behavior:'smooth'})},
+  trmodo:t=>{DZ=DZ?.t===t?null:{t,L:[]};Rv();if(DZ)VM?.el.scrollIntoView({block:'nearest',behavior:'smooth'})},
+  trsel:k=>{if(DZ?.t==='k'&&DZ.f!==k)DZ=null;escolheV(k)},trcerta:()=>{const t=tlDe(cur());if(t.c)delete t.c;else t.c=1;Rv()},
+  trnv:x=>{const s=cur(),i=x.indexOf('|'),k=x.slice(i+1),p=planoTr(s),f=p?.L.find(f=>f.k===k);if(!f)return;fKey(tlDe(s),'nv',k,Math.max(2,Math.min(p.max,f.g.length+ +x.slice(0,i))));Rv()},
+  trauto:k=>{const t=tlDe(cur());if(DZ?.t==='k')DZ=null;fKey(t,'nv',k);fKey(t,'gm',k);Rv()},
+  tred:k=>{const s=cur();if(DZ?.t==='k'&&DZ.f===k){DZ=null;return Rv()}const p=planoTr(s),i=p.L.findIndex(f=>f.k===k),f=p.L[i];if(!f)return;const L=f.g.map(q=>[...q]);DZ={t:'k',f:k,L,o:JSON.stringify(L),c:corV(f,i),v:null};SEL=k;Rv();const x=L.map(q=>q[0]),y=L.map(q=>q[1]);VM?.el.scrollIntoView({block:'nearest',behavior:'smooth'});VM?.api?.m.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:{top:110,bottom:80,left:40,right:80},maxZoom:16.5,duration:700})},
+  trtira:k=>{const s=cur(),v=vooDe(s),faz=()=>{if(DZ?.t==='k')DZ=null;const era=planoTr(s).igual;SEL=null;if(k[0]==='x'){v.ex=v.ex.filter(x=>'x'+x.i!==k);if(!v.ex.length)delete v.ex}else fKey(tlDe(s),'fo',k,1);if(era){v.vs=v.vs.filter(f=>f.k!==k);poeO(s)}Rv()},j=VOO.voos(v).find(f=>f.k===k);if(planoTr(s).L.length<2)return toast('Este é o único voo. Para recomeçar, use Tirar, acima do mapa.');if(j&&sitVs(s,j).st==='ok')ask(`Tirar ${esc(j.n)}?`,'Este voo já foi concluído pela equipe.','Tirar',faz,true);else faz()},
+  trtiraw:k=>{const s=cur(),v=vooDe(s),i=k.slice(1).split(';')[0];ask('Tirar esta estrada de ligação?','Os voos dela saem do plano.','Tirar',()=>{if(DZ?.t==='k')DZ=null;SEL=null;v.vi=v.vi.filter(x=>x.i!==i);if(!v.vi.length)delete v.vi;Rv()},true)},
+  trvolta:()=>{delete tlDe(cur()).fo;Rv()},
+  trnum:()=>{const s=cur(),faz=()=>{const p=planoTr(s);if(!p.igual)return;p.L.forEach((f,i)=>{f.j.n=TRACADO.nome(i+1)});Rv()};if(s.ops.length)ask('Numerar os voos em ordem?','Os números mudam também no celular da equipe. Os KML já baixados ficam com os números antigos.','Numerar',faz);else faz()},
+  trlig:()=>{const v=vooDe(cur());if(LIG){v.tra=LIG.tra;v.vi=[...(v.vi||[]),...LIG.vi].slice(0,40)}LIG=null;closeM();R();vaiVM()},
   trgera:()=>criaTr(),trzip:()=>zipVoos(),
   vmais:b=>{const v=vooDe(cur()),L=v.vs,G=L.filter(f=>(f.b||'')===b);L.splice(L.indexOf(G[G.length-1])+1,0,{i:VOO.novoId(),b,n:(m=>G.every(f=>/^V-\d+$/.test(f.n))?TRACADO.nome(m):`Voo ${m}`)(Math.max(0,...G.map(f=>parseInt(f.n.replace(/\D+/g,''),10)||0))+1)});R()},
   vlimpav:()=>ask('Tirar todos os voos?','Saem daqui e do celular da equipe, com o que já foi marcado.','Tirar',()=>{delete vooDe(cur()).vs;R()},true),
   vver:i=>vooModal(i),
-  vtirav:i=>{const f=acheV(i);if(!f)return;ask(`Tirar ${esc(VOO.nomeV(f))}?`,'Sai daqui e do celular da equipe.','Tirar',()=>{const v=vooDe(cur()),k=f.o&&v.vs.find(x=>x!==f&&x.b===f.b);if(k)k.o=f.o;v.vs=v.vs.filter(x=>x!==f);if(!v.vs.length)delete v.vs;R()},true)},
+  vtirav:i=>{const f=acheV(i);if(!f)return;ask(`Tirar ${esc(VOO.nomeV(f))}?`,'Sai daqui e do celular da equipe.','Tirar',()=>{const v=vooDe(cur()),k=f.o&&v.vs.find(x=>x!==f&&x.b===f.b);if(k)k.o=f.o;v.vs=v.vs.filter(x=>x!==f);if(f.k&&v.tl){if(f.k[0]==='x')v.ex=(v.ex||[]).filter(x=>'x'+x.i!==f.k);else fKey(v.tl,'fo',f.k,1);SEL=null}if(!v.vs.length)delete v.vs;R()},true)},
   vre:i=>{const s=cur(),f=acheV(i),nt=$('#vnt').value.trim();if(!f)return;if(!nt){toast('Escreva o motivo para a equipe');return $('#vnt').focus()}
     if(sitVs(s,f).st!=='re'){f.r=(f.r||0)+1;f.re=Date.now();state.feed.unshift(ev(Date.now(),null,s.id,`Refazer ${VOO.nomeV(f)}: ${nt}`,'drone'))}f.nt=nt;closeM();R();toast(`${VOO.nomeV(f)} vai aparecer para a equipe refazer`)},
   vdesre:i=>{const f=acheV(i);if(!f)return;f.r--;if(!f.r){delete f.r;delete f.nt;delete f.re}closeM();R();toast('Pedido cancelado')},
@@ -1406,7 +1467,7 @@ const A={
   nvmais:()=>{leNV();NV.mais=true;redNV()},
   ir:v=>{$('#ir').value=v;vaiPara(v)},
   bdes:t=>{DZ=DZ?.t===t?null:{t,L:[]};R()},
-  dvolta:()=>{if(DZ?.L?.length){DZ.L.pop();poeDes()}},
+  dvolta:()=>{if(DZ?.t==='k'){if(DZ.v==null)return;if(DZ.L.length<3)return toast('O voo precisa de pelo menos 2 vértices.');DZ.L.splice(DZ.v,1);DZ.v=null;return poeDes()}if(DZ?.L?.length){DZ.L.pop();poeDes()}},
   dfim:()=>fimDes(),
   msat:()=>{state.sat=!state.sat;save();poeSat(MG);poeSat(VM)},
   bcria:()=>criaSec(),
@@ -1491,13 +1552,14 @@ document.addEventListener('input',e=>{const t=e.target;
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.vo)vooMuda(t);if(t.dataset.dn!=null)R();
   if(t.dataset.tf){leNV();const k=t.dataset.tf;NV.tb=NV.tb.filter(x=>x!==k);if(t.checked)NV.tb.push(k);$('#tfs').innerHTML=tfsNV();mqPrev();(t.checked&&k==='mar'&&$('#mq')||document.querySelector(`[data-tf=${k}]`)).focus()}
+  if(t.dataset.trb){const s=cur(),p=planoTr(s),x=vooDe(s).ex?.find(x=>'x'+x.i===t.dataset.trb);if(x&&p.B[+t.value]){x.b=p.B[+t.value].p;Rv()}}
   if(t.dataset.bn){const b=VOO.bats(cur()?.mods).find(b=>b.i===t.dataset.bn),n=t.value.trim();if(b&&n){t.value=b.n=soN(cur(),n,b.i);save();poeVM()}else if(b)t.value=b.n}
   if(t.dataset.nprj!=null&&t.files[0]){leNV();if(!ligado())toast('Conecte o Google Drive primeiro, em Nuvem da empresa: o projeto fica guardado lá.');else{const F=[...t.files];NV.arqs.prj={F,t:F.length>1?`${F.length} arquivos`:F[0].name};if(/ex|ob/.test(NV.a))marcaT('loc')}redNV()}
   if(t.dataset.prj!=null&&t.files[0]){const F=[...t.files];t.value='';sobePrj(cur(),F)}
   if(t.id==='st'){leNV();NV.a=t.value;$('#tfs').innerHTML=tfsNV();mqPrev()}
   if(t.id==='sf'&&NV){NV.dica='';$('#sfd').textContent=''}
   if(t.id==='nvc'&&t.value){const s=svBy(t.value),a=areasOk().includes(s.area)?s.area:NV.um?NV.a:'';leNV();Object.assign(NV,{p:2,a,tb:[...trab(s)],ops:s.ops.filter(o=>opBy(o)&&opBy(o).st!=='off')});Object.assign(NV.f,{sm:s.mun||'',sf:String(s.fuso||21),sc:s.cli||''});poeNV()}});
-document.addEventListener('keydown',e=>{if(!DZ?.L||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(e.key==='Escape'){DZ=null;R()}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();fimDes()}else if(e.key==='Backspace'){e.preventDefault();A.dvolta()}});
+document.addEventListener('keydown',e=>{if(!DZ||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(e.key==='Escape'){DZ=null;R()}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();fimDes()}else if(e.key==='Backspace'){e.preventDefault();A.dvolta()}});
 document.addEventListener('keydown',e=>{if(e.target.id==='ir'&&e.key==='Enter'){e.preventDefault();vaiPara(e.target.value)}else if(e.target.id==='ir'&&e.key==='Escape')$('#irs').hidden=true});
 document.addEventListener('focusout',e=>{if(e.target.id==='ir')setTimeout(()=>{const b=$('#irs');if(b&&!b.contains(document.activeElement))b.hidden=true},200);if(e.target.id==='sm')setTimeout(()=>{const b=$('#sug');if(b&&!b.contains(document.activeElement))b.hidden=true},200)});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.dn;if(k!=null){const d=state.cfg.docs[+k];if(d)d[t.type==='date'?'v':'n']=t.value;saveDepois()}});
