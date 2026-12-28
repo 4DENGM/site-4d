@@ -43,8 +43,8 @@ nav{display:flex;margin-left:auto;gap:0}nav>*{display:flex;align-items:center;ga
 #menu{position:absolute;left:0;right:0;top:100%;background:#fff;border-top:1px solid var(--li);padding:26px var(--lado) 34px;box-shadow:0 40px 60px -30px rgba(29,32,36,.4);max-height:calc(100dvh - 72px);overflow:auto}
 .mp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 18px}.mp a{display:flex;align-items:center;gap:14px;padding:9px;border-radius:14px;text-decoration:none;font-weight:600;line-height:1.25}.mp a:hover{background:var(--argila)}.mp img{width:54px;flex:none}.mp small{display:block;font-weight:400;font-size:14.5px;color:var(--mute)}
 .ml{display:none}
-@media(max-width:1080px){nav{display:none}#ham{display:grid}.bar .btn{margin-left:auto}.mp{grid-template-columns:repeat(2,minmax(0,1fr))}.ml{display:grid;margin-top:18px;border-top:1px solid var(--li)}.ml a{display:flex;align-items:center;min-height:54px;border-bottom:1px solid var(--li);font-weight:600;font-size:18px;text-decoration:none}}
-@media(max-width:560px){.mp{gap:2px 6px}.mp a{gap:10px;padding:7px 4px;font-size:15px}.mp img{width:44px}.mp small{display:none}.bar{gap:8px}.bar .marca span{display:none}}
+@media(max-width:1080px){nav{display:none}#ham{display:grid}#ham{margin-left:auto}.mp{grid-template-columns:repeat(2,minmax(0,1fr))}.ml{display:grid;margin-top:18px;border-top:1px solid var(--li)}.ml a{display:flex;align-items:center;min-height:54px;border-bottom:1px solid var(--li);font-weight:600;font-size:18px;text-decoration:none}}
+@media(max-width:560px){.mp{gap:2px 6px}.mp a{gap:10px;padding:7px 4px;font-size:15px}.mp img{width:44px}.mp small{display:none}.bar{gap:8px}}
 
 /* abertura */
 .capa{padding:clamp(28px,3.6vw,54px) 0 0;overflow:hidden}
@@ -125,7 +125,6 @@ footer{background:var(--gr);color:#b9bdc2;padding:26px var(--lado) 34px;font-siz
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 565 529" overflow="visible"><path id="lg" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/></symbol></svg>
 <header><div class="bar"><a class="marca" href="#inicio" aria-label="4D Agrimensura, início"><svg viewBox="0 0 565 529" aria-hidden="true"><use href="#logo"/><image href="logo-4d.png" x="241.5" y="296.7" width="319" height="228"/></svg><span>Agrimensura</span></a>
  <nav aria-label="Principal"><button type="button" class="abm" aria-expanded="false" aria-controls="menu">Programas<i class="ch"></i></button><a href="#servicos">Serviços</a><a href="#responsabilidade">Responsabilidade técnica</a><a href="#contato">Contato</a><a href="gerenciador-4d.html">Entrar</a></nav>
- <a class="btn pr" data-wa="Olá, 4D! Trabalho com estradas e gostaria de uma demonstração dos programas.">Demonstração</a>
  <button type="button" class="abm" id="ham" aria-expanded="false" aria-controls="menu" aria-label="Abrir o menu"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 8h22M3 20h22"/></svg></button></div>
  <div id="menu" hidden><div class="w"><div class="mp" id="mp"></div><div class="ml"><a href="#servicos">Serviços</a><a href="#responsabilidade">Responsabilidade técnica</a><a href="#contato">Contato</a><a href="gerenciador-4d.html">Entrar no Gerenciador</a></div></div></div></header>
 
