@@ -104,7 +104,12 @@ const lB=(x,h)=>[x.id,x.mar,usoC(x).join(' | ')||'não informado',h.dh(x.ini),x.
 /* nome,N,E,cota,código (en: Leste antes), vírgula entre colunas, ponto decimal, sem cabeçalho e sem acento: é o que as coletoras leem direto */
 const limpo=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.\-+]+/g,'_').replace(/^_+|_+$/g,''),noUtm=p=>p.E>1e5&&p.E<9e5&&p.N>1e6&&p.N<1e7;
 const col=(L,en)=>L.filter(noUtm).map(p=>{const e=p.E.toFixed(3),n=p.N.toFixed(3),z=+p.z||0;return[limpo(p.n),...(en?[e,n]:[n,e]),z.toFixed(3),limpo(p.d)+(z?'':'_SEM_COTA')].join(',')+'\r\n'}).join('');
-const coleta=(mar,pts,en)=>[['coletora_marcos_implantados.csv',mar.filter(m=>m.g&&!m.v).map(m=>({...m,d:'MARCO'}))],['coletora_marcos_a_implantar.csv',mar.filter(m=>!m.g&&!m.v).map(m=>({...m,z:0,d:'IMPLANTAR'}))],['coletora_pontos_para_locar.csv',pts.map(p=>({...p,d:'LOCAR'}))]].map(([n,L])=>[n,col(L,en)]);
+/* marco processado: q = coordenada definitiva. Vale enquanto o rastreio não for refeito */
+const comQ=m=>!!m.q&&!m.v&&(m.rv||0)+1<=(m.q.rt||1),orto=q=>q.g==null?null:+(q.h-q.g).toFixed(3);
+/* a mesma coordenada de três jeitos: a coletora sem geoide usa a altura ortométrica; com geoide ligado, a geométrica; para montar a base, latitude e longitude */
+const QF={o:['UTM_ortometrica','ORTOMETRICA'],g:['UTM_geometrica','GEOMETRICA'],l:['lat_long_geometrica','GEOMETRICA']};
+const colQ=(L,k,en)=>k==='l'?L.map(m=>[limpo(m.n),m.q.la.toFixed(9),m.q.lo.toFixed(9),(+m.q.h).toFixed(3),'MARCO_'+QF.l[1]].join(',')+'\r\n').join(''):col(L.map(m=>({n:m.n,E:m.E,N:m.N,z:k==='o'?orto(m.q):m.q.h,d:'MARCO_'+QF[k][1]})),en);
+const coleta=(mar,pts,en)=>[...Object.keys(QF).map(k=>[`coletora_marcos_corrigidos_${QF[k][0]}.csv`,colQ(mar.filter(comQ),k,en)]),...[['coletora_marcos_implantados.csv',mar.filter(m=>m.g&&!m.v).map(m=>({...m,d:'MARCO'}))],['coletora_marcos_a_implantar.csv',mar.filter(m=>!m.g&&!m.v&&!m.q).map(m=>({...m,z:0,d:'IMPLANTAR'}))],['coletora_pontos_para_locar.csv',pts.map(p=>({...p,d:'LOCAR'}))]].map(([n,L])=>[n,col(L,en)])];
 
 /* ---------- datas e clima ---------- */
 const dia=(s,h='12:00')=>{const [a,m,d]=String(s).split('-').map(Number),[x,y]=h.split(':').map(Number);return new Date(a,m-1,d,x,y||0)},iso=t=>`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`,dm=s=>s?s.split('-').reverse().join('/'):'';
@@ -150,5 +155,5 @@ const CP=['ponto','nome','e','n','situacao','concluido_em','operador'],lP=(m,h)=
 const CF=['base','voo','trecho_do_eixo','situacao','concluido_em','operador','vezes_refeito','nota_do_escritorio'],lF=(f,x,h)=>[f.b||'',f.n,f.t||'',{ok:'Concluído',re:'Refazer'}[x.st]||'A fazer',x.st==='ok'?h.dh(x.fim):'',x.quem,f.r||'',f.nt||''];
 /* registros da versão anterior, que marcava decolagem e conferência */
 const soma=x=>x.tp==='cb'&&x.vb?`${x.vb}: marco ${x.mar}, altura ${x.h0} m${x.fx?' (base fixa)':''}`:x.tp==='cb'?`Base ${x.st==='ok'?'encerrada':'montada'} em ${x.mar}, antena ${x.h0} m`:x.tp==='vl'?`${x.n}${x.cat==='bat'?':':''} ${x.st==='ok'?x.rv?'refeito':x.cat==='bat'?'batimetria concluída':'concluído':'desmarcado'}`:x.tp==='chk'?'Conferência antes do voo':'Voo registrado';
-globalThis.VOO={ALV,nf,areas,linhas,resumo,tem,caixa,onde,ha,dia,iso,dm,previsao,clima,kml,CP,lP,soma,voos,nomeV,grupos,sit,bases,desenho,novoId,dividir,CF,lF,TB,levs,FORA,bats,batP,batM,batL,eixoS,medida,secoes,cruzadas,ptsBat,txtBat,cor,corV,marcaV,salvo,arqVoos,kmlBat,CBT,lBt,CI,acBase,baseI,resN,utm,difC,confC,usoC,CB,lB,col,coleta};
+globalThis.VOO={ALV,nf,areas,linhas,resumo,tem,caixa,onde,ha,dia,iso,dm,previsao,clima,kml,CP,lP,soma,voos,nomeV,grupos,sit,bases,desenho,novoId,dividir,CF,lF,TB,levs,FORA,bats,batP,batM,batL,eixoS,medida,secoes,cruzadas,ptsBat,txtBat,cor,corV,marcaV,salvo,arqVoos,kmlBat,CBT,lBt,CI,acBase,baseI,resN,utm,difC,confC,usoC,CB,lB,col,coleta,comQ,orto,colQ,QF};
 })();
