@@ -237,6 +237,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .mdh{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
 .mdh>div{flex:1}
 .mdf{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.mdf .b svg{flex:none}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 #falha{position:fixed;left:14px;right:14px;bottom:14px;z-index:60;max-width:460px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 10px 10px 16px;border-radius:14px;background:var(--s1);border:2px solid var(--er);font-weight:700}#falha[hidden]{display:none}.erro{color:var(--er);font-weight:700;min-height:1.5em;margin:0 0 8px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:40;transition:.25s;max-width:min(560px,92vw)}
@@ -851,7 +852,7 @@ function tResumo(s){
 }
 function tEquipe(s){
   return `<p class="mu">${s.st==='pla'?'Serviço planejado. Ligue a chave da equipe para liberar: o serviço vai para o celular dela.':'Marque quem vai trabalhar neste serviço. Cada equipe ganha a própria pasta numerada.'}</p>
-  <div class="tw"><table><thead><tr><th>Equipe</th><th>Situação</th><th>Último sinal</th><th style="text-align:right">Liberado neste serviço</th></tr></thead><tbody>${state.ops.map(o=>{const esc_=s.ops.includes(o.id),on=esc_&&s.st!=='pla',dis=o.st==='off';return `<tr><td><div style="display:flex;gap:10px;align-items:center">${avatar(o)}<div><b>${esc(o.nome)}</b><br><span class="sm mu">${esc(o.tel||'')}</span></div></div></td><td>${sigTxt(o)}</td><td class="sm mu">${o.last?rel(o.last):'—'}</td><td style="text-align:right">${esc_&&!on?'<span class="sm mu" style="display:block;margin-bottom:4px">Escolhida, falta liberar</span>':''}<button class="sw" role="switch" aria-checked="${on}" aria-label="Liberar ${esc(o.nome)}" data-a="tog" data-v="${o.id}" ${dis?'disabled title="Equipe desativada"':''}></button></td></tr>`}).join('')}</tbody></table></div>
+  <div class="tw"><table><thead><tr><th>Equipe</th><th>Situação</th><th>Último sinal</th><th style="text-align:right">Liberado neste serviço</th></tr></thead><tbody>${state.ops.map(o=>{const esc_=s.ops.includes(o.id),on=esc_&&s.st!=='pla',dis=o.st==='off';return `<tr><td><div style="display:flex;gap:10px;align-items:center">${avatar(o)}<div><b>${esc(o.nome)}</b><br><span class="sm mu">${esc(o.tel||'')}</span></div></div></td><td>${sigTxt(o)}</td><td class="sm mu">${o.last?rel(o.last):'—'}</td><td style="text-align:right">${esc_&&!on?'<span class="sm mu" style="display:block;margin-bottom:4px">Escolhida, falta liberar</span>':''}<button class="sw" role="switch" aria-checked="${on}" aria-label="${dis?'Reativar e liberar':'Liberar'} ${esc(o.nome)}" data-a="tog" data-v="${o.id}" ${dis?'title="Reativar e liberar"':''}></button></td></tr>`}).join('')}</tbody></table></div>
   <button class="b" data-a="newop" style="margin-top:12px">${ic('plus')} Cadastrar equipe</button>`;
 }
 const bFoto=(op,f,n,r)=>f.up?`<button class="lk" data-a="photo" data-v="${op}|${esc(f.id)}|${esc(n)}">${r}</button>`:`<span class="mu" title="A foto ainda está no celular">${r} (a enviar)</span>`;
@@ -1307,15 +1308,18 @@ const msgOf=(o,cod)=>`Olá, ${/^equipe/i.test(o.nome)?o.nome:o.nome.split(' ')[0
 /* nv: veio do novo serviço, que só é criado ao confirmar · cad: o cadastro de equipe foi aberto a partir daqui e volta para cá */
 let LB=null;
 function libForm(){
-  const nv=LB.nv,L=state.ops.filter(o=>o.st!=='off'),cad=c=>`<button class="b ${c}" data-a="lbn">${ic('plus',16)} Cadastrar equipe</button>`;
+  const nv=LB.nv,L=[...state.ops].sort((a,b)=>(a.st==='off')-(b.st==='off')),cad=c=>`<button class="b ${c}" data-a="lbn">${ic('plus',16)} Cadastrar equipe</button>`;
   modal(L.length?`${mdh('Liberar para a equipe','Marque quem vai trabalhar neste serviço. Só quem for marcado recebe os dados no celular.')}
-    <div class="chks">${L.map(o=>`<label class="chk"><input type="checkbox" value="${o.id}" data-lb ${LB.sel.includes(o.id)?'checked':''}>${avatar(o,'sm')}<span>${esc(o.nome)}${o.st==='pend'?'<br><span class="sm mu">ainda não ativou o celular</span>':''}</span></label>`).join('')}</div>
+    <div class="chks">${L.map(o=>`<label class="chk"><input type="checkbox" value="${o.id}" data-lb ${LB.sel.includes(o.id)?'checked':''}>${avatar(o,'sm')}<span>${esc(o.nome)}${o.st==='pend'?'<br><span class="sm mu">ainda não ativou o celular</span>':o.st==='off'?'<br><span class="sm mu">desativada: precisa de código novo</span>':''}</span></label>`).join('')}</div>
     <div style="margin-top:10px">${cad('bs')}</div>
     <div class="mdf"><button class="b" data-a="close">${nv?ic('back',18)+' Voltar':'Cancelar'}</button><button class="b bp" data-a="lbok">${ic('check',18)} Liberar</button></div>`
   :`${mdh('Nenhuma equipe cadastrada')}<p class="mu">${nv?'Cadastre a equipe agora ou salve o serviço e libere depois.':'O serviço já está salvo. Cadastre a equipe para liberar.'}</p>
     <div class="mdf"><button class="b" data-a="close">Cancelar</button>${nv?`<button class="b" data-a="lbs">${ic('check',18)} Salvar</button>`:''}${cad('bp')}</div>`)}
 /* liberar de verdade: o serviço passa para Em andamento, e o aviso só aparece depois de salvo no servidor */
 const nomeEq=o=>/^equipe\b/i.test(o.nome)?o.nome:`equipe ${o.nome}`,junto=L=>L.length>1?`${L.slice(0,-1).join(', ')} e ${L[L.length-1]}`:L[0]||'';
+function reativa(ids){const L=ids.map(opBy).filter(o=>o?.st==='off');if(!L.length)return true;
+  if(state.ops.filter(o=>o.st!=='off').length+L.length>state.lic.max){toast(`A licença permite ${state.lic.max} ${state.lic.max>1?'equipes':'equipe'}. Veja os planos em Conta e licença.`);return false}
+  L.forEach(o=>{Object.assign(o,{st:'pend',act:'Aguardando ativação do celular'});state.feed.unshift(ev(Date.now(),null,null,`Acesso de ${o.nome} reativado`,'key'))});return true}
 async function libera(s,ops,novas=ops){
   s.ops=ops;ops.forEach(id=>onum(s,id));s.st='and';state.feed.unshift(ev(Date.now(),null,s.id,`Serviço liberado para a ${junto(novas.map(opBy).filter(Boolean).map(nomeEq))}`.slice(0,200),'clip'));closeM();R();await avisaLib(s.id,novas)}
 async function avisaLib(id,novas,extra=''){
@@ -1504,7 +1508,7 @@ const A={
     LB={nv:true,sel:[...NV.ops]};libForm()},
   lbn:()=>{leLB();LB.cad=true;opForm()},
   lbs:()=>{NV.f.sl=false;LB=null;A.savesvc()},
-  lbok:()=>{leLB();const {nv,sel}=LB;if(!sel.length)return toast('Marque pelo menos uma equipe');LB=null;
+  lbok:()=>{leLB();const {nv,sel}=LB;if(!sel.length)return toast('Marque pelo menos uma equipe');if(!reativa(sel))return;LB=null;
     if(nv){NV.ops=sel;NV.f.sl=true;return A.savesvc()}
     libera(cur(),sel)},
   pwv:()=>{const p=$('#pw');p.type=p.type==='password'?'text':'password'},
@@ -1525,7 +1529,12 @@ const A={
   irnuvem:()=>{closeM();A.go('nuvem')},
   lerdados:()=>{semDados.delete(state.svc);R()},
   sst:v=>{if(v==='and'&&semDrive())return;const s=cur();if(v==='and'&&s.st==='con')return reabre(s);if(v==='and'){LB={nv:false,sel:s.ops.filter(id=>opBy(id)&&opBy(id).st!=='off')};return libForm()}s.st=v;state.feed.unshift(ev(Date.now(),null,s.id,v==='and'?'Serviço liberado para a equipe':v==='con'?'Serviço concluído pelo escritório':'Serviço reaberto','clip'));R();toast(v==='and'?`${s.nome} liberado para a equipe`:v==='con'?`${s.nome} concluído.${ligado()?' Os registros vão para o Drive e saem do servidor.':''}`:`${s.nome} reaberto`)},
-  tog:v=>{const s=cur(),i=s.ops.indexOf(v),o=opBy(v);if(s.st==='pla'){if(!semDrive())libera(s,i<0?[...s.ops,v]:[...s.ops]);return}
+  tog:v=>{const s=cur(),i=s.ops.indexOf(v),o=opBy(v);
+    if(o.st==='off'){ // reativa, libera e já mostra o código para enviar
+      if(s.st==='con')return toast('Serviço concluído. Toque em “Reabrir” para liberar de novo.');
+      if(s.st==='pla'&&semDrive()||!reativa([v]))return;
+      if(i<0)s.ops.push(v);onum(s,v);s.st='and';state.feed.unshift(ev(Date.now(),null,s.id,`Serviço liberado para a ${nomeEq(o)}`,'clip'));R();return gera(o,[s])}
+    if(s.st==='pla'){if(!semDrive())libera(s,i<0?[...s.ops,v]:[...s.ops]);return}
     if(i<0){if(s.st==='con')return toast('Serviço concluído. Toque em “Reabrir” para liberar de novo.');libera(s,[...s.ops,v],[v])}else{s.ops.splice(i,1);R();toast(`${s.nome} retirado de ${o.nome}`)}},
   addmar:()=>{const s=cur(),n=novoMarco(s);s.mods.mar=aImpl(s).length;R();toast(`${n} adicionado`)},
   impmar:()=>{const s=cur(),{T}=impMar;let {P,fuso}=impMar;const tp=document.querySelector('[name=mt]:checked')?.value,tra=$('#mtr')?.checked;if(P.length&&!tp)return toast('Diga se os marcos são a implantar ou já georreferenciados');if(!P.length&&!tra)return closeM();
