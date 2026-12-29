@@ -17,7 +17,7 @@
 :root{--or:#f07a2a;--on:#121212;--bg:#0c0d0f;--s1:#16181c;--s2:#20232a;--ln:#2e323a;--ink:#ecebe7;--mu:#a6a59e;--ok:#46c07a;--wa:#f0c23a;--er:#f2655f;--bl:#5aa9ff;color-scheme:dark}
 html.sol{--or:#c4570c;--on:#fff;--bg:#fff;--s1:#f5f4f0;--s2:#e8e6e0;--ln:#cfccc4;--ink:#0b0c0e;--mu:#4d4b45;--ok:#16703c;--wa:#8a5d00;--er:#b3261e;--bl:#0b5cc4;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0}#app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100%}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--bl);outline-offset:2px}
@@ -256,6 +256,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 @media(max-width:900px){.login{grid-template-columns:1fr}.lhero{display:none}}
 .cred{display:flex;gap:10px;align-items:center;margin-top:26px;padding-top:16px;border-top:1px solid var(--ln);font-size:12px;color:var(--mu)}
 .cred .lg{width:30px}
+.ou{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:var(--mu);font-size:13px}.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--ln)}
 </style>
 </head>
 <body>
@@ -267,6 +268,8 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <script src="app/mapa.js?v=13"></script>
 <script src="assets/voo.js?v=10"></script>
 <script src="assets/tracado.js?v=4"></script>
+<script>window.P4D={onde:'ger'}</script>
+<script src="assets/planos.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 {
@@ -559,7 +562,7 @@ function grava(){return fila=fila.then(async()=>{
   try{for(const [tb,l] of m){const txt=l.map(x=>JSON.stringify(x)),{error}=await db.from(tb).upsert(JSON.parse(`[${txt}]`));if(error)throw error;l.forEach((x,i)=>gravado.set(ch(tb,x),txt[i]))}mostraEstado('ok')}
   catch(e){console.error(e);
     if(['23505','23514','42501'].includes(e.code)){ // número repetido, limite do plano ou licença bloqueada: volta ao que está no servidor
-      mostraEstado('ok');closeM();await abre();toast(e.code==='23505'?'Outra pessoa criou um serviço ao mesmo tempo. Cadastre de novo.':e.code==='23514'?'O plano não permite mais equipes. Fale com a 4D para ampliar.':'O servidor não aceitou a mudança.')}
+      mostraEstado('ok');closeM();await abre();toast(e.code==='23505'?'Outra pessoa criou um serviço ao mesmo tempo. Cadastre de novo.':e.code==='23514'?'O plano não permite mais equipes. Veja os planos em Conta e licença.':'O servidor não aceitou a mudança.')}
     else{mostraEstado('erro');toast(navigator.onLine?'O servidor não respondeu. Tente de novo.':'Sem internet: a mudança ainda não foi salva.')}}})}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({sol:state.sol,malha:state.malha,sat:state.sat}))}catch{}if(state.r==='main')grava()}
 let td;const saveDepois=()=>{clearTimeout(td);td=setTimeout(save,800)};
@@ -574,6 +577,12 @@ async function abre(quieto){
     const ok=await carrega();state.user={mail:session.user.email,nome:state.lic?.gestor||session.user.email};
     vai(ok?'main':'bloqueado');if(ok&&volta)await concluiNuvem()}
   catch(e){console.error(e);if(!quieto)vai('login','Não foi possível abrir os dados. Confira a internet e entre de novo.')}}
+/* entrada com o Google, teste e pagamento: a mesma tela da página Planos (assets/planos.js) */
+const P4=window.P4D||{},plano=v=>P4.abre?P4.abre(v):toast('Sem conexão. Recarregue a página.'),testando=()=>state.lic?.plano==='Teste';
+Object.assign(P4,{escuro:()=>!state.sol,dentro:()=>!!state.lic&&state.r!=='login',quem:()=>state.lic?state.user?.mail?.toLowerCase():'',
+  pega:async()=>{if(!state.lic)return null;const {data,error}=await db.rpc('ger_sessao');if(error)throw error;return data},
+  entrou:async r=>{const {error}=await db.auth.verifyOtp({token_hash:r.chave,type:'email'});if(error)throw error;aviso='';await abre()},
+  mudou:async()=>{if(state.r==='main')await grava();await abre(true)}});
 async function ativar(corpo){const r=await fetch(SB+'/functions/v1/ativar',{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({codigo:convite,...corpo})});const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.erro),{erro:d.erro});return d}
 async function abreConvite(){
   try{infoConv=await ativar({});vai('convite')}
@@ -634,14 +643,16 @@ const campo=(t,id,tipo,ac)=>`<label class="f" for="${id}">${t}<input class="in" 
 const erroP=()=>`<p class="erro" id="le" role="alert">${esc(aviso)}</p>`;
 const PORTA={
   abrindo:()=>'<p class="mu">Abrindo…</p>',
-  login:()=>`<p class="mu">Entre com o e-mail e a senha da sua empresa.</p>${campo('E-mail','em','email','username')}${campo('Senha','pw','password','current-password')}${erroP()}
+  login:()=>`<p class="mu">Primeiro acesso? Entre com o Google e teste 7 dias grátis, sem cartão.</p>
+    <button class="b bw" type="button" data-a="goo" style="min-height:50px;font-size:15px;background:#fff;color:#1d2024;border-color:#747775"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 7.2-10.1 7.2-17.5z"/><path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-7.9-6.2a24 24 0 0 0 0 21.6z"/><path fill="#34A853" d="M24 48c6.5 0 11.900-2.1 15.900-5.800l-7.600-5.900c-2.100 1.400-4.900 2.300-8.300 2.300-6.300 0-11.600-4.200-13.500-10l-7.900 6.200C6.500 42.600 14.600 48 24 48z"/></svg> Entrar com Google</button>
+    <p class="ou"><span>ou com a sua senha</span></p>${campo('E-mail','em','email','username')}${campo('Senha','pw','password','current-password')}${erroP()}
     <button class="b bp bw" type="submit" style="min-height:50px;font-size:15px">${ic('lock',18)} Entrar</button>
-    <p class="sm mu" style="margin-top:14px">Esqueceu a senha? Peça um link novo para a 4D. Sem cadastro aberto: o acesso é liberado pela 4D.</p>
+    <p class="sm mu" style="margin-top:14px">Esqueceu a senha? Entre com o Google do mesmo e-mail.</p>
     <p class="sm"><a class="lk" href="gerenciador-demo.html">Ver a demonstração</a> &nbsp; <a class="lk" href="index.html">Voltar ao site</a></p>`,
   convite:()=>`<p><b>${esc(infoConv.empresa)}</b><br><span class="mu">${esc(infoConv.mail)}</span></p>${infoConv.existente?'<p class="mu">Este e-mail já tem uma senha na 4D. Ela continua a mesma.</p>':`<p class="mu">Crie a sua senha, com pelo menos 10 caracteres. Só você fica sabendo qual é.</p><input type="email" autocomplete="username" value="${esc(infoConv.mail)}" hidden>${campo('Nova senha','pw','password','new-password')}${campo('Repita a senha','pw2','password','new-password')}`}${erroP()}
     <button class="b bp bw" type="submit" style="min-height:50px;font-size:15px">${infoConv.existente?'Liberar meu acesso':'Salvar e entrar'}</button>`,
-  bloqueado:()=>{const L=state.lic;return `<h2>${!L?'E-mail sem empresa':L.motivo==='vencida'?'Licença vencida':L.motivo==='suspensa'?'Acesso suspenso':'Gerenciador não liberado'}</h2><p class="mu">${!L?'Este e-mail não está ligado a nenhuma empresa. Fale com a 4D.':L.motivo==='vencida'?`A licença da ${esc(L.emp)} venceu em ${dmy(L.ate)}. Nada foi apagado. Para renovar, entre com a conta Google deste mesmo e-mail.`:L.motivo==='suspensa'?`O acesso da ${esc(L.emp)} está suspenso. Fale com a 4D. Nada foi apagado.`:`O plano da ${esc(L.emp)} não inclui o Gerenciador de Campo. Fale com a 4D.`}</p>
-    ${L?.motivo==='vencida'?'<a class="b bp bw" href="planos.html#meu-plano" style="margin-bottom:10px">Renovar</a>':''}<button class="b${L?.motivo==='vencida'?'':' bp'} bw" type="button" data-a="denovo">Verificar de novo</button><button class="b bw" type="button" data-a="logout" style="margin-top:10px">Sair</button>`}};
+  bloqueado:()=>{const L=state.lic;return `<h2>${!L?'E-mail sem empresa':L.motivo==='vencida'?(testando()?'O teste grátis terminou':'Licença vencida'):L.motivo==='suspensa'?'Acesso suspenso':'Gerenciador não liberado'}</h2><p class="mu">${!L?'Este e-mail não está ligado a nenhuma empresa. Fale com a 4D.':L.motivo==='vencida'?(testando()?`Os 7 dias da ${esc(L.emp)} terminaram em ${dmy(L.ate)}. Os serviços e as fotos continuam guardados. Escolha um plano para continuar.`:`A licença da ${esc(L.emp)} venceu em ${dmy(L.ate)}. Nada foi apagado.`):L.motivo==='suspensa'?`O acesso da ${esc(L.emp)} está suspenso. Fale com a 4D. Nada foi apagado.`:`O plano da ${esc(L.emp)} não inclui o Gerenciador de Campo. Fale com a 4D.`}</p>
+    ${L?.motivo==='vencida'?`<button class="b bp bw" type="button" data-a="plano" data-v="${testando()?'planos':'conta'}" style="margin-bottom:10px">${testando()?'Escolher um plano':'Renovar'}</button>`:''}<button class="b${L?.motivo==='vencida'?'':' bp'} bw" type="button" data-a="denovo">Verificar de novo</button><button class="b bw" type="button" data-a="logout" style="margin-top:10px">Sair</button>`}};
 function vLogin(){
   return `<div class="login"><section class="lhero">${contours()}
     <div class="brand"><span class="lg">${logo()}</span><div><b>4D Agrimensor</b><small>Gerenciador de Campo</small></div></div>
@@ -651,7 +662,7 @@ function vLogin(){
   <section class="lform"><form id="lf" novalidate>
     <span class="lg" style="width:64px;margin-bottom:16px">${logo()}</span>
     <h1 style="font-size:28px">Gerenciador de Campo</h1>${PORTA[state.r]()}
-    <div class="cred"><span class="lg">${logo()}</span><span><b style="color:var(--ink)">4D Agrimensura</b><br>Quer usar na sua empresa? Fale com a 4D.</span></div>
+    <div class="cred"><span class="lg">${logo()}</span><span><b style="color:var(--ink)">4D Agrimensura</b><br>Dúvidas? <a class="lk" href="https://wa.me/5566984424543" target="_blank" rel="noopener">Fale com a 4D</a></span></div>
   </form></section></div>`;
 }
 
@@ -663,7 +674,7 @@ function shell(body){
   return `<div class="shell"><aside class="side">
     <div class="brand"><span class="lg">${logo()}</span><div><b>4D Agrimensor</b><small>Gerenciador de Campo</small></div></div>
     ${NAV.map(([k,i,t])=>`<button class="nv" data-a="go" data-v="${k}" aria-current="${pgNav===k}">${ic(i)}${t}${n[k]!=null?`<span class="ct">${n[k]}</span>`:''}</button>`).join('')}
-    <div class="foot"><b>Licença ${esc(state.lic.plano)}</b><br>${state.ops.filter(o=>o.st!=='off').length} de ${state.lic.max} equipes<br>Liberada pela 4D Agrimensura</div>
+    <div class="foot"><b>${testando()?'Teste grátis':`Plano ${esc(state.lic.plano)}`}</b><br>${state.ops.filter(o=>o.st!=='off').length} de ${state.lic.max} ${state.lic.max>1?'equipes':'equipe'}<br>Até ${dmy(state.lic.ate)}${testando()?'<br><button class="lk" data-a="plano" data-v="planos" style="min-height:32px">Ver planos</button>':''}</div>
   </aside><div class="main">
     <header class="top"><div class="co"><b>${esc(state.lic.emp)}</b><span><span id="sv">${ESTADO[estado]}</span> · <span id="at">campo atualizado às ${hm(buscaEm)}</span></span></div>
       <button class="ib" data-a="sol" aria-label="Tema claro" aria-pressed="${state.sol}">${ic('sun')}</button>
@@ -671,7 +682,7 @@ function shell(body){
     </header>
     <div id="pg"><div class="wrap">${banLic()}${body}</div></div></div></div>`;
 }
-const banLic=()=>{const L=state.lic,d=L.dias;if(d>7)return '';const f=d+L.tol;return `<div class="ban">${ic('bell',24)}<div class="tx"><b>${d<0?`A licença venceu em ${dmy(L.ate)}`:d?`A licença vence em ${d} dia${d>1?'s':''}`:'A licença vence hoje'}</b><br><span class="sm mu">${d<0?(f?`O acesso é bloqueado em ${f} dia${f>1?'s':''}, sem apagar nada. `:'Hoje é o último dia antes do bloqueio. Nada será apagado. '):''}</span></div><a class="b bp" href="planos.html${L.plano==='Teste'?'">Ver planos':'#meu-plano">Renovar'}</a></div>`};
+const banLic=()=>{const L=state.lic,d=L.dias,t=testando();if(d>(t?3:7))return '';const f=d+L.tol;return `<div class="ban">${ic('bell',24)}<div class="tx"><b>${d<0?`A licença venceu em ${dmy(L.ate)}`:d?`${t?'O teste grátis termina':'A licença vence'} em ${d} dia${d>1?'s':''}`:t?'O teste grátis termina hoje':'A licença vence hoje'}</b><br><span class="sm mu">${d<0?(f?`O acesso é bloqueado em ${f} dia${f>1?'s':''}, sem apagar nada. `:'Hoje é o último dia antes do bloqueio. Nada será apagado. '):t?'Escolha um plano para continuar. Os seus serviços ficam guardados.':''}</span></div><button class="b bp" data-a="plano" data-v="${t?'planos">Ver planos':'conta">Renovar'}</button></div>`};
 
 /* ---------- painel ---------- */
 function vPainel(){
@@ -1443,16 +1454,16 @@ function vNuvem(){
 /* ---------- conta ---------- */
 function vConta(){
   const L=state.lic,n=state.ops.filter(o=>o.st!=='off').length;
-  return `<div class="ph"><div><h1>Conta e licença</h1><p class="mu" style="margin:0">Acesso ao Gerenciador liberado pela 4D Agrimensura.</p></div><button class="b" data-a="logout">${ic('out',18)} Sair</button></div>
+  return `<div class="ph"><div><h1>Conta e licença</h1><p class="mu" style="margin:0">Plano, equipe e ajustes da empresa.</p></div><button class="b" data-a="logout">${ic('out',18)} Sair</button></div>
   <div class="grid g2"><div class="grid" style="align-content:start">
-    <div class="card"><h3>Licença</h3><table><tbody><tr><td class="mu">Empresa</td><td><b>${esc(L.emp)}</b></td></tr><tr><td class="mu">Plano</td><td>${esc(L.plano)} · até ${L.max} equipes</td></tr><tr><td class="mu">Equipes em uso</td><td class="num">${n} de ${L.max}</td></tr><tr><td class="mu">Válida até</td><td class="num">${dmy(L.ate)}</td></tr><tr><td class="mu">Liberada por</td><td>4D Agrimensura</td></tr></tbody></table>
-      <div class="bar" style="margin-top:10px"><i style="width:${n/L.max*100}%"></i></div></div>
+    <div class="card"><h3>Plano</h3><table><tbody><tr><td class="mu">Empresa</td><td><b>${esc(L.emp)}</b></td></tr><tr><td class="mu">Plano</td><td>${testando()?'Teste grátis':esc(L.plano)} · até ${L.max} ${L.max>1?'equipes':'equipe'}</td></tr><tr><td class="mu">Equipes em uso</td><td class="num">${n} de ${L.max}</td></tr><tr><td class="mu">Válido até</td><td class="num">${dmy(L.ate)}</td></tr></tbody></table>
+      <div class="bar" style="margin:10px 0 14px"><i style="width:${n/L.max*100}%"></i></div><button class="b bp" data-a="plano" data-v="${testando()?'planos">Escolher um plano':'conta">Ver ou renovar o plano'}</button></div>
     <div class="card"><h3>Pasta raiz na nuvem</h3><label class="f">Nome da pasta raiz<input class="in" id="craiz" value="${esc(state.cfg.raiz)}" maxlength="40"></label><span class="sm mu">Dentro dela: ano › 01-Serviço › 01-Equipe › 01-Fotos Marcos · 02-Fotos Bueiros · 03-Locação e Implantação. Nos serviços com drone, também 04-Voo com Drone.</span></div>
     <div class="card"><h3>Drone e documentos</h3><p class="sm mu">O painel avisa 30 dias antes de vencer.</p>${(state.cfg.docs||[]).map((d,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 150px 42px;gap:8px;margin-bottom:8px"><input class="in" list="docl" data-dn="${i}" value="${esc(d.n)}" placeholder="Nome do documento" aria-label="Documento" maxlength="60"><input class="in" type="date" data-dn="${i}" value="${esc(d.v)}" aria-label="Validade"><button class="ib" data-a="docx" data-v="${i}" aria-label="Excluir ${esc(d.n)}">✕</button></div>`).join('')}<datalist id="docl"><option>Seguro do drone (RETA)<option>Cadastro do drone na ANAC (SISANT)<option>Exame do piloto na ANAC<option>Avaliação de risco<option>Cadastro no Ministério da Defesa</datalist><button class="b bs" data-a="docn">${ic('plus',16)} Adicionar documento</button></div>
     <div class="card"><h3>Padrões de campo</h3><div class="row2"><label class="f">Tolerância da altura da antena (mm)<input class="in num" id="ctol" inputmode="numeric" value="${state.cfg.tol}"></label><label class="f">Tempo de rastreio sugerido (min)<input class="in num" id="ctmp" inputmode="numeric" value="${state.cfg.tempo}"></label></div><label class="f">Altura da base fixa do drone (m)<input class="in num" id="chbf" inputmode="decimal" maxlength="6" value="${esc(state.cfg.hbf||'')}" placeholder="Ex.: 2,000" autocomplete="off"></label><label class="f">Ordem das colunas no arquivo da coletora<select class="in" id="ccol"><option value="ne">Nome, Norte, Leste, cota, código (mais comum)</option><option value="en" ${state.cfg.col==='en'?'selected':''}>Nome, Leste, Norte, cota, código</option></select></label><span class="sm mu">Valem para a equipe na próxima vez que cada celular conectar.</span></div>
   </div><div class="grid" style="align-content:start">
     <div class="card"><h3>Seu acesso</h3><div class="li"><span class="av sm" style="background:var(--or)">${inits(state.user.nome)}</span><div class="tx"><b>${esc(state.user.mail)}</b><span>${esc(state.user.nome)}</span></div><span class="pill p-or">Gestor</span></div>
-      <p class="sm mu" style="margin:10px 0 0">Para trocar a senha, peça um link novo para a 4D. O acesso separado para outras pessoas do escritório ainda não está pronto.</p></div>
+      <p class="sm mu" style="margin:10px 0 0">Você entra com o Google deste e-mail ou com a senha, se já tiver criado uma. O acesso separado para outras pessoas do escritório ainda não está pronto.</p></div>
   </div></div>`;
 }
 
@@ -1472,6 +1483,8 @@ const marco=n=>({n,nm:'',E:null,N:null,st:'pend',op:null,h0:'',h1:'',dif:'',tipo
 function arquivo(v){const [k,id]=v.split('|'),s=cur(),o=opBy(id),n={imp:'implantacao.csv',lev:'levantamento.csv',loc:'pontos_locados.csv',c0:'coletora_marcos_implantados.csv',c1:'coletora_marcos_a_implantar.csv',c2:'coletora_pontos_para_locar.csv',kml:`${s.pasta}.kml`,bat:'batimetrias.kml',btc:'batimetrias.csv',btt:'coletora_secoes.txt',cad:'caderneta_da_base.csv'}[k],sub=SUB(s),dir={imp:sub[0],lev:sub[1]}[k]||sub[2];return{n,o,txt:csvFor(k,s,o),onde:o?`${s.pasta} › ${oFold(s,o)} › ${dir}`:`${s.pasta} › ${dir}`}}
 const A={
   close:()=>fecha(),
+  goo:()=>P4.google?P4.google():toast('Sem conexão. Recarregue a página.'),
+  plano:v=>plano(v),
   nvlib:()=>{leNV();if(!NV.f.sn.trim()){toast('Digite o nome do serviço');return $('#sn').focus()}if(!NV.tb.length)return toast('Marque pelo menos um trabalho para a equipe');
     LB={nv:true,sel:[...NV.ops]};libForm()},
   lbn:()=>{leLB();LB.cad=true;opForm()},
@@ -1619,7 +1632,7 @@ const A={
     closeM();state.pg='servicos';state.svc=null;R();toast(`${s.pasta} excluído`)},
   newop:()=>opForm(),
   saveop:()=>{const nome=$('#on').value.replace(/[\/\\:*?"<>|]/g,'').trim();if(!nome){toast('Digite o nome da equipe');$('#on').focus();return}
-    if(state.ops.filter(o=>o.st!=='off').length>=state.lic.max){toast(`A licença permite ${state.lic.max} equipes. Fale com a 4D para ampliar.`);return}
+    if(state.ops.filter(o=>o.st!=='off').length>=state.lic.max){toast(`A licença permite ${state.lic.max} ${state.lic.max>1?'equipes':'equipe'}. Veja os planos em Conta e licença.`);return}
     const o={id:crypto.randomUUID(),nome,tel:$('#ot').value.trim(),mail:$('#oe').value.trim(),st:'pend',dev:'',last:0,svc:null,act:'Aguardando ativação do celular',pos:null,cor:state.ops.length%COLORS.length};
     state.ops.push(o);[...document.querySelectorAll('[data-osv]:checked')].forEach(i=>{const s=svBy(i.value);if(s){s.ops.push(o.id);onum(s,o.id)}});if(LB)LB.sel.push(o.id);
     state.feed.unshift(ev(Date.now(),null,null,`Cadastro de ${nome} criado`,'key'));closeM();R();gera(o).finally(()=>{if(LB?.cad&&$('#md').hidden)fecha()})},
@@ -1631,7 +1644,7 @@ const A={
   reop:v=>{const o=opBy(v);if(state.ops.filter(x=>x.st!=='off').length>=state.lic.max){toast('Licença sem vagas.');return}o.st='pend';o.act='Aguardando ativação do celular';R();gera(o)},
   conn:async(v,el)=>{el.disabled=true;await grava();try{location.href=(await nuvem({acao:'conectar'})).link}catch(e){console.error(e);el.disabled=false;toast('Não foi possível abrir o Google. Confira a internet e tente de novo.')}},
   desliga:()=>ask('Desconectar o Google Drive?','O envio para, e as fotos e os serviços concluídos, que ficam no Drive, deixam de abrir aqui até você conectar de novo. Nada é apagado do Drive. Use sempre a mesma conta: em outra, as fotos e os serviços concluídos continuam só na conta antiga.','Desconectar',async()=>{try{await nuvem({acao:'desconectar'});toast('Google Drive desconectado')}catch(e){console.error(e);toast('Não foi possível desconectar. Tente de novo.')}await leNuvem();R()},true),
-  logout:async()=>{await grava();if(mudou().length&&!confirm('Há mudanças que não foram salvas. Sair mesmo assim?'))return;await db.auth.signOut({scope:'local'});limpa();vai('login')},
+  logout:async()=>{await grava();if(mudou().length&&!confirm('Há mudanças que não foram salvas. Sair mesmo assim?'))return;await db.auth.signOut({scope:'local'});P4.sair?.();limpa();vai('login')},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;if(el.tagName==='A')return;const f=A[el.dataset.a];if(!f)return;e.preventDefault();f(el.dataset.v,el)});
 /* limite de caracteres em todo campo de digitar, inclusive nos que forem criados depois */
