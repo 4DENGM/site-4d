@@ -406,13 +406,13 @@ async function leCampo(){
       const v=new Date(Date.parse(c.atualizado)-6e4).toISOString();if(!visto||v>visto)visto=v}
     if(data.length<1000)return mud}}
 const PESO={pend:0,ras:1,fim:2,ok:3};
-const regMar=(n,c)=>{const d=c.d,a=numero(d.h0),b=numero(d.h1);return{n,st:d.st,op:c.op,h0:d.h0||'',h1:d.h1||'',dif:d.h1&&isFinite(a-b)?Math.round(Math.abs(a-b)*1000):'',tipo:d.tipo||'',eqn:d.eqn||'',ser:d.ser||'',mot:d.mot||'',obs:d.obs||'',nm:d.nm||'',dur:d.dur||0,fa:d.f?.marco||null,fb:d.f?.ras||null,...(d.v?{v:d.v}:{}),t:d.ini||0,tf:d.st==='ok'?d.fim:0,at:c.at}};
+const regMar=(n,c)=>{const d=c.d,a=numero(d.h0),b=numero(d.h1);return{n,st:d.st,op:c.op,h0:d.h0||'',h1:d.h1||'',dif:d.h1&&isFinite(a-b)?Math.round(Math.abs(a-b)*1000):'',tipo:d.tipo||'',eqn:d.eqn||'',ser:d.ser||'',mot:d.mot||'',obs:d.obs||'',nm:d.nm||'',dur:d.dur||0,fa:d.f?.marco||null,fb:d.f?.ras||null,px:/^(cc|ce|mu|ou)$/.test(d.px)?d.px:'',pt:String(d.pt||'').slice(0,120),rr:Math.max(0,Math.min(99,+d.rv||0)),...(d.v?{v:d.v}:{}),t:d.ini||0,tf:d.st==='ok'?d.fim:0,at:c.at}};
 /* junta os registros de todos os operadores em cada serviço; no mesmo marco, vale o mais adiantado e mais recente */
 function junta(){
   const por={};for(const c of regs.values())(por[c.servico_id]||(por[c.servico_id]=[])).push({op:c.operador_id,t:c.tipo,c:c.chave,d:c.doc,at:Date.parse(c.atualizado)});
-  for(const s of state.svcs){const L=s.reg=por[s.id]||[],M={},P={},NM={};
-    L.forEach(c=>{if(c.t==='mar'){const r=regMar(c.c,c),x=M[c.c];if(r.nm)NM[c.c]=r.nm;if(!x||PESO[r.st]>PESO[x.st]||PESO[r.st]===PESO[x.st]&&r.at>x.at)M[c.c]=r}else if(c.t==='loc'&&c.d.loc)P[c.c]=c.op});
-    s.mar.forEach(m=>{Object.assign(m,marco(m.n),{E:m.E,N:m.N},M[m.n]&&{...M[m.n],n:m.n,nm:NM[m.n]||''})});
+  for(const s of state.svcs){const L=s.reg=por[s.id]||[],M={},P={},NM={},RV={};
+    L.forEach(c=>{if(c.t==='mar'){const r=regMar(c.c,c),x=M[c.c];RV[c.c]=(RV[c.c]||0)+r.rr+(r.st==='ok'?1:0);if(r.nm)NM[c.c]=r.nm;if(!x||PESO[r.st]>PESO[x.st]||PESO[r.st]===PESO[x.st]&&r.at>x.at)M[c.c]=r}else if(c.t==='loc'&&c.d.loc)P[c.c]=c.op});
+    s.mar.forEach(m=>{Object.assign(m,marco(m.n),{E:m.E,N:m.N},M[m.n]&&{...M[m.n],n:m.n,nm:NM[m.n]||'',rv:Math.max(0,RV[m.n]-1)})});
     s.pts.forEach(p=>{p.loc=P[p.n]||false});
     s.voos=L.filter(c=>c.t==='item'&&c.d.cat==='voo').map(c=>({...c.d,id:c.c,op:c.op,at:c.at})).sort((a,b)=>(a.ini||a.t||0)-(b.ini||b.t||0));
     s.bts=L.filter(c=>c.t==='item'&&c.d.cat==='bat').map(c=>({...c.d,id:c.c,op:c.op}));
@@ -507,6 +507,40 @@ async function baixaVis(){
   catch(e){console.error(e);toast('Não foi possível montar a planilha. Confira a internet e tente de novo.')}finally{montando=false;diz(' Baixar planilha (Excel)')}}
 /* a planilha do Drive é montada pelo servidor, sozinha; aqui só abre */
 const planDrive=s=>{if(!ligado()||!noDrive(s))return'';const id=noDrive(s)[1];return id?`<a class="b" href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">${ic('ext',18)} Abrir no Drive</a>`:''};
+
+/* ---------- relatório de marcos: planilha Excel com uma ficha por marco ---------- */
+let marcJs=null;
+const comMarc=()=>window.MARC?Promise.resolve():marcJs||(marcJs=new Promise((ok,no)=>{const x=document.createElement('script');x.src='assets/marcos.js?v=1';x.onload=ok;x.onerror=()=>{x.remove();marcJs=null;no(new Error('marcos.js'))};document.head.append(x)}));
+/* o que já dá para preencher: empresa do cadastro, rodovia pelo nome do serviço, extensão pelo trecho do mapa */
+const monoPad=s=>{const uf=/ - ([A-Z]{2})$/.exec(s.mun||'')?.[1],km=kmTrecho(s.mods.tra);return{emp:state.lic.emp||'4D Agrimensura',rod:/\b[A-Z]{2,3}[- ]?\d{2,3}\b/.exec(s.nome.toUpperCase())?.[0].replace(' ','-')||'',ext:km?nf(km,2):'',mun:s.mun||'',uf:window.MARC?.UFS[uf]||'',des:'Marco de concreto com altura de 0,20 m'}};
+const monoDe=s=>({...monoPad(s),...s.mono});
+async function monoForm(){
+  try{await comMarc()}catch{return toast('Sem internet. Tente de novo.')}
+  const s=cur(),h=monoDe(s),n=prontos(s).length,c=(k,t,max,ph='')=>`<label class="f">${t}<input class="in" data-mo="${k}" maxlength="${max}" value="${esc(h[k])}" placeholder="${ph}" autocomplete="off"></label>`;
+  modal(`${mdh('Relatório de marcos',`${n} ${n===1?'marco concluído':'marcos concluídos'}. Estes dados aparecem no topo de todas as fichas.`)}
+  ${c('emp','Empresa',80)}<div class="row2">${c('rod','Rodovia',40,'Ex.: MS-000')}${c('ext','Extensão (km)',20,'Ex.: 12,40')}</div><div class="row2">${c('mun','Municípios',160)}${c('uf','Estado',40)}</div>${c('des','Descrição do marco',160)}
+  <div class="mdf"><button class="b" data-a="close">Cancelar</button><button class="b bp" id="bmo" data-a="monob">${ic('doc',18)}<span> Baixar planilha (Excel)</span></button></div>`)}
+/* posição do marco: a da foto, se a precisão foi boa; senão, a do projeto. Pista: a do projeto; sem ela, a estrada do mapa */
+async function ladosDe(s){
+  const L=s.mar.filter(m=>!m.v&&!m.g).sort(porNome).map(m=>{const f=[m.fa,m.fb].find(f=>f?.la!=null&&f.acc<=15),g=f||geo(s,m);return{n:m.n,la:g?.la??null,lo:g?.lo??null,acc:f?f.acc:0}});
+  if(s.mods.tra?.length)return MARC.ladosPista(L,s.mods.tra);
+  try{return await MARC.ladosMapa(L)}catch(e){console.warn('lado da pista',e);return new Map()}}
+async function monoMar(s){const D=await ladosDe(s);
+  return prontos(s).map(m=>({n:m.n,op:m.op,mun:(s.mun||'').replace(/ - [A-Z]{2}$/,''),ini:m.t,fim:m.tf,eqn:m.eqn.split(' · ').pop(),ser:m.ser,tk:m.tipo,h0:m.h0,h1:m.h1,px:m.px,pt:m.pt,lado:D.get(m.n)||'',obs:m.obs,quem:opBy(m.op)?.nome||'',rv:m.rv||0,fa:m.fa,fb:m.fb}))}
+const fotoMar=s=>(m,f)=>f.up?foto(s,m.op,f):null,nomes=L=>L.length>8?`${L.slice(0,8).join(', ')} e mais ${L.length-8}`:junto(L),semFt=n=>n?` ${n} ${n===1?'foto ainda não chegou':'fotos ainda não chegaram'} do celular.`:'';
+const ERM={grande:'Arquivo grande demais (máximo 400 MB).',tipo:'Este arquivo não é uma planilha do Excel (.xlsx).',senha:'A planilha está com senha. Tire a senha e tente de novo.',modelo:'Esta planilha não foi criada pelo Gerenciador.',colunas:'As colunas da aba Campo foram trocadas de lugar. Volte a ordem original e tente de novo.',servico:'Esta planilha é de outro serviço.'};
+async function baixaMono(){
+  if(montando)return;const s=cur(),b=$('#bmo'),diz=t=>{if(b?.isConnected)b.lastChild.textContent=t},P=monoPad(s),h={};
+  document.querySelectorAll('[data-mo]').forEach(i=>{const v=i.value.replace(/\s+/g,' ').trim();if(v!==P[i.dataset.mo]&&(v||i.dataset.mo!=='emp'))h[i.dataset.mo]=v});s.mono=h;saveDepois();montando=true;diz(' Montando…');
+  try{const M=await monoMar(s),r=await MARC.planilha({id:s.id,marcos:M,cab:monoDe(s),serv:s.pasta,foto:fotoMar(s),anda:(a,t)=>diz(` Foto ${a} de ${t}`)}),q=M.filter(m=>!m.lado&&m.px!=='cc').map(m=>m.n);
+    baixaArq(r.blob,r.nome);if(q.length)modal(`${mdh('Planilha baixada',esc(r.nome))}<p>Confira o lado da pista na aba Campo: <b>${esc(nomes(q))}</b>.</p><p class="mu sm">O marco está em cima do eixo ou longe da pista. Escolha Direito ou Esquerdo na lista da célula.${semFt(r.faltou)}</p><div class="mdf"><button class="b bp" data-a="close">Entendi</button></div>`);else{closeM();toast('Planilha baixada.'+semFt(r.faltou))}}
+  catch(e){console.error(e);toast('Não foi possível montar a planilha. Confira a internet e tente de novo.')}finally{montando=false;diz(' Baixar planilha (Excel)')}}
+async function atualizaMono(f){
+  if(montando)return;montando=true;const s=cur(),b=$('#bmu span'),diz=t=>{if(b?.isConnected)b.textContent=t};diz(' Conferindo…');
+  try{await comMarc();const r=await MARC.atualiza({id:s.id,arquivo:f,marcos:await monoMar(s),outros:s.mar.map(m=>m.n),cab:monoDe(s),foto:fotoMar(s),anda:(a,t)=>diz(` Foto ${a} de ${t}`)}),re=r.mudou.filter(x=>x.refez).map(x=>x.n),L=[...r.mudou.map(x=>[x.n,x.t]),...r.novos.map(n=>[n,'marco novo'])],p=t=>`<p class="sm" style="margin:10px 0 0">${t}</p>`;
+    if(r.blob)baixaArq(r.blob,r.nome);
+    modal(`${mdh(r.blob?'Planilha atualizada':'Nada mudou no campo',r.blob?esc(r.nome):'A planilha já está com o último registro da equipe.')}${L.length?`<div style="max-height:44vh;overflow:auto">${L.map(([n,t])=>`<div class="li"><b class="num" style="min-width:72px">${esc(n)}</b><span class="sm">${esc(t)}</span></div>`).join('')}</div>`:''}${r.blob?p('O resto da planilha ficou como o escritório deixou.'):''}${re.length?p(`Coordenada a reprocessar: <b>${esc(nomes(re))}</b>.`):''}${r.manual.length?p(`Ficha mudada à mão, confira a foto: <b>${esc(nomes(r.manual))}</b>.`):''}${r.faltou?p(semFt(r.faltou)+' Atualize de novo quando chegar.'):''}${r.semNovo?p('Há marco novo, mas as abas foram mudadas e a ficha não pôde ser criada. Baixe a planilha outra vez para copiar a ficha.'):''}${r.fora.length?p(`Na planilha, mas fora do serviço: ${esc(nomes(r.fora))}.`):''}<div class="mdf"><button class="b bp" data-a="close">Fechar</button></div>`)}
+  catch(e){console.error(e);toast(ERM[e.cod]||'Não consegui atualizar a planilha. Confira a internet e tente de novo.')}finally{montando=false;diz(' Atualizar planilha')}}
 
 /* ---------- ZIP sem compressão (fotos já são comprimidas) ---------- */
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xEDB88320:n>>>1;return n>>>0});
@@ -856,14 +890,16 @@ function tEquipe(s){
   <button class="b" data-a="newop" style="margin-top:12px">${ic('plus')} Cadastrar equipe</button>`;
 }
 const bFoto=(op,f,n,r)=>f.up?`<button class="lk" data-a="photo" data-v="${op}|${esc(f.id)}|${esc(n)}">${r}</button>`:`<span class="mu" title="A foto ainda está no celular">${r} (a enviar)</span>`;
-const sitMar=m=>m.g?'Georreferenciado':marSt[m.st][0];
+const refaz=m=>m.st==='pend'&&m.rr>0,sitMar=m=>m.g?'Georreferenciado':refaz(m)?'Refazendo o rastreio':marSt[m.st][0];
 const marSt={pend:['A implantar',''],ras:['Rastreando','p-wa'],fim:['Tempo concluído','p-er'],ok:['Concluído','p-ok']};
+const prontos=s=>s.mar.filter(m=>!m.v&&!m.g&&m.st==='ok').sort(porNome);
 function tMarcos(s){
   const km=kmTrecho(s.mods.tra),LM=s.mar.filter(m=>!m.v);
   return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><p class="mu" style="margin:0;flex:1;min-width:240px">Os marcos aparecem no mapa do celular da equipe, com aviso ao chegar perto. Importe um KML ou KMZ do Google Earth, ou um CSV com <span class="num">nome;E;N;cota geométrica</span>.</p><label class="b bp">${ic('up',18)} Importar marcos<input type="file" accept=".kml,.kmz,.csv,.txt" data-imp="mar" hidden></label><button class="b" data-a="addmar">${ic('plus',18)} Adicionar marco</button></div>
   ${km?`<div class="card" style="margin-bottom:12px;padding:10px 14px;display:flex;gap:10px;align-items:center"><span style="flex:1"><b>Trecho no mapa da equipe</b> <span class="mu num">· ${nf(km,1)} km</span></span><button class="lk" data-a="deltra">Excluir do mapa</button></div>`:''}
+  ${(n=>n?`<div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><h3 style="margin:0 0 2px">Relatório com ${n} ${n===1?'marco':'marcos'}</h3><span class="sm mu">Uma ficha por marco, com fotos, rastreio e lado da pista. As coordenadas entram depois do processamento. Já ajustou a planilha? Use Atualizar: só muda o marco em que a equipe mexeu.</span></div><button class="b bp" data-a="mono">${ic('doc',18)} Baixar planilha (Excel)</button><label class="b" id="bmu">${ic('up',18)}<span> Atualizar planilha</span><input type="file" accept=".xlsx,.xlsm" data-mono hidden></label></div>`:'')(prontos(s).length)}
   ${LM.length?'':'<div class="card empty">Nenhum marco ainda. Importe o arquivo ou adicione um marco.</div>'}
-  <div class="tw" ${LM.length?'':'hidden'}><table><thead><tr><th>Marco</th><th>Situação</th><th>Equipe</th><th>Altura início / fim</th><th>Dif.</th><th>Tipo de medida</th><th>Fotos</th><th>Horário</th></tr></thead><tbody>${LM.map(m=>{const o=opBy(m.op);return `<tr><td><b>${esc(m.n)}</b><br><span class="sm mu num">${m.E==null?'sem coordenada':`E ${nf(m.E,3)} · N ${nf(m.N,3)}${m.g&&m.z!=null?` · cota geométrica ${nf(m.z,3)}`:''}`}</span></td><td><span class="pill ${m.g?'p-bl':marSt[m.st][1]}">${sitMar(m)}</span>${m.st==='pend'?`<br><button class="lk sm" data-a="tipomar" data-v="${esc(m.n)}" title="Trocar o tipo deste marco">${m.g?'Mudar para a implantar':'Mudar para georreferenciado'}</button> <span class="mu sm">·</span> <button class="lk sm" data-a="delmar" data-v="${esc(m.n)}">Excluir</button>`:''}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'<span class="mu">—</span>'}</td><td class="num">${m.h0?`${m.h0} / ${m.h1||'…'} m`:'—'}</td><td class="num">${m.dif!==''?(m.dif>state.cfg.tol?`<span class="pill p-er">${m.dif} mm</span>`:`${m.dif} mm`)+(m.mot?`<br><span class="sm mu">${esc(m.mot)}</span>`:''):'—'}</td><td class="sm">${esc(m.tipo)||'—'}${m.eqn?`<br><span class="mu">${esc(m.eqn)}</span>`:''}</td><td class="sm num">${[['A',m.fa],['B',m.fb]].filter(x=>x[1]).map(([k,f])=>bFoto(m.op,f,nomeMar(m,k),`${esc(m.n)}_${k}`)).join(' · ')||'—'}</td><td class="sm num">${m.t?`${dmy(m.t)} ${hm(m.t)}`:'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+  <div class="tw" ${LM.length?'':'hidden'}><table><thead><tr><th>Marco</th><th>Situação</th><th>Equipe</th><th>Altura início / fim</th><th>Dif.</th><th>Tipo de medida</th><th>Fotos</th><th>Horário</th></tr></thead><tbody>${LM.map(m=>{const o=opBy(m.op);return `<tr><td><b>${esc(m.n)}</b><br><span class="sm mu num">${m.E==null?'sem coordenada':`E ${nf(m.E,3)} · N ${nf(m.N,3)}${m.g&&m.z!=null?` · cota geométrica ${nf(m.z,3)}`:''}`}</span></td><td><span class="pill ${m.g?'p-bl':refaz(m)?'p-wa':marSt[m.st][1]}">${sitMar(m)}</span>${m.st==='pend'&&!refaz(m)?`<br><button class="lk sm" data-a="tipomar" data-v="${esc(m.n)}" title="Trocar o tipo deste marco">${m.g?'Mudar para a implantar':'Mudar para georreferenciado'}</button> <span class="mu sm">·</span> <button class="lk sm" data-a="delmar" data-v="${esc(m.n)}">Excluir</button>`:''}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm">${esc(o.nome)}</span></div>`:'<span class="mu">—</span>'}</td><td class="num">${m.h0?`${m.h0} / ${m.h1||'…'} m`:'—'}</td><td class="num">${m.dif!==''?(m.dif>state.cfg.tol?`<span class="pill p-er">${m.dif} mm</span>`:`${m.dif} mm`)+(m.mot?`<br><span class="sm mu">${esc(m.mot)}</span>`:''):'—'}</td><td class="sm">${esc(m.tipo)||'—'}${m.eqn?`<br><span class="mu">${esc(m.eqn)}</span>`:''}</td><td class="sm num">${[['A',m.fa],['B',m.fb]].filter(x=>x[1]).map(([k,f])=>bFoto(m.op,f,nomeMar(m,k),`${esc(m.n)}_${k}`)).join(' · ')||'—'}</td><td class="sm num">${m.t?`${dmy(m.t)} ${hm(m.t)}`:'—'}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function tLev(s){
   if(!s.items.length)return `<div class="card empty">Nenhum item levantado ainda. Eles aparecem aqui quando a equipe registrar no app.</div>`;
@@ -1550,7 +1586,7 @@ const A={
   photo:async v=>{const [op,id,n]=v.split('|'),s=cur();modal(`${mdh(esc(n),esc(cpath(s,opBy(op))))}<div id="fv" class="card empty" style="min-height:240px;display:grid;place-items:center">Abrindo a foto…</div>`,true);
     try{const u=URLS[id]||(URLS[id]=URL.createObjectURL(await foto(s,op,{id}))),x=$('#fv');if(x)x.outerHTML=`<img src="${u}" alt="${esc(n)}" style="display:block;width:100%;border-radius:14px"><div class="mdf"><a class="b bp" href="${u}" download="${esc(n)}">Baixar foto</a></div>`}
     catch(e){console.error(e);const x=$('#fv');if(x)x.textContent='Não foi possível abrir a foto. Tente de novo.'}},
-  tudo:()=>baixaTudo(),vist:()=>baixaVis(),
+  tudo:()=>baixaTudo(),vist:()=>baixaVis(),mono:()=>monoForm(),monob:()=>baixaMono(),
   csv:v=>{const a=arquivo(v);modal(`${mdh(`${esc(a.n)}${a.o?` · ${esc(a.o.nome)}`:''}`,esc(a.onde))}<pre class="pre">${esc(a.txt)}</pre><p class="sm mu" style="margin:0">${/^coletora_/.test(a.n)?`Pronto para a coletora: nome, ${cur().mods.col==='en'?'Leste, Norte':'Norte, Leste'}, cota e código, separados por vírgula, sem cabeçalho. SIRGAS 2000 / UTM fuso ${cur().fuso||21} Sul.${/_SEM_COTA/.test(a.txt)?' Os pontos com SEM_COTA vão com cota 0,000: use só a posição.':''}`:/kml$/.test(a.n)?'Abre no Google Earth, no Google Maps e na maioria das coletoras. Coordenadas em graus (SIRGAS 2000).':'Separador “;” e vírgula decimal: abre direto no Excel.'}</p><div class="mdf"><button class="b" data-a="close">Fechar</button><button class="b bp" data-a="baixa" data-v="${esc(v)}">Baixar</button></div>`,true)},
   baixa:v=>{const a=arquivo(v);baixaArq(new Blob([(/csv$/.test(a.n)&&!/^coletora_/.test(a.n)?'\ufeff':'')+a.txt],{type:/kml$/.test(a.n)?'application/vnd.google-earth.kml+xml':'text/csv;charset=utf-8'}),a.n)},
   vlimpa:()=>{const n=nomeTudo(vooDe(cur())),c=contaV(cur()).n;askTudo(`${n}?`,`Apaga tudo o que foi desenhado no mapa, com os inícios de voo.${c?' Os voos que a equipe já recebeu continuam.':''} Os pontos de controle ficam.`,n,()=>tira((s,v)=>['area','mais','tra','eixo','larg','tl','vi','ex'].forEach(k=>delete v[k]),'Desenho excluído'))},
@@ -1706,7 +1742,7 @@ document.addEventListener('keydown',e=>{if(!$('#md').hidden||/^(INPUT|TEXTAREA|S
 document.addEventListener('keydown',e=>{if(e.target.id==='ir'&&e.key==='Enter'){e.preventDefault();vaiPara(e.target.value)}else if(e.target.id==='ir'&&e.key==='Escape')$('#irs').hidden=true});
 document.addEventListener('focusout',e=>{if(e.target.id==='ir')setTimeout(()=>{const b=$('#irs');if(b&&!b.contains(document.activeElement))b.hidden=true},200);if(e.target.id==='sm')setTimeout(()=>{const b=$('#sug');if(b&&!b.contains(document.activeElement))b.hidden=true},200)});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.dn;if(k!=null){const d=state.cfg.docs[+k];if(d)d[t.type==='date'?'v':'n']=t.value;saveDepois()}});
-document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.aut!=null&&t.files[0]){const f=[...t.files];t.value='';return anexaAut(f)}if(!t.dataset.imp||!t.files[0])return;
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.mono!=null&&t.files[0]){const f=t.files[0];t.value='';return atualizaMono(f)}if(t.dataset.aut!=null&&t.files[0]){const f=[...t.files];t.value='';return anexaAut(f)}if(!t.dataset.imp||!t.files[0])return;
 
   const f=t.files[0],para=t.dataset.imp;let A;try{A=await leArquivo(f)}catch(e){console.error(e);t.value='';return toast(e.message==='grande'?'Arquivo grande demais (máximo 30 MB, já descompactado).':e.message==='pontos'?'O arquivo tem pontos demais (máximo 200 mil). Separe em partes.':e.message==='tipo'?'Este arquivo não é KML, KMZ nem CSV.':'Não consegui ler este arquivo. Salve de novo como KML no Google Earth e tente outra vez.')}
   t.value='';let P=A.pts;const T=A.linhas,s=para.startsWith('nv:')?null:cur();
