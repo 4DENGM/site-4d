@@ -106,9 +106,9 @@ const CAMPO=[
   ['ALTURA NO INÍCIO (m)',12,'n3',m=>num(m.h0)],['ALTURA NO FIM (m)',12,'n3',m=>num(m.h1)],['DIFERENÇA (mm)',12,'n0',m=>num(m.h0)==null||num(m.h1)==null?'':Math.round(Math.abs(num(m.h0)-num(m.h1))*1000),r=>`IF(OR(J${r}="",K${r}=""),"",ROUND(ABS(J${r}-K${r})*1000,0))`],
   ['LADO DA PISTA',12,'tx',m=>m.px==='cc'?'':LADO[m.lado]||CF],['PERTO DE',16,'tx',m=>PERTO[m.px]||''],['COMPLEMENTO',24,'tx',m=>m.px==='ou'?limpo(m.pt):''],
   ['ITINERÁRIO',46,'tx',m=>frase(m),r=>`IF(N${r}="Canteiro central","Marco cravado no canteiro central da pista","Marco cravado "&IF(OR(M${r}="Direito",M${r}="Esquerdo"),"no lado "&LOWER(M${r})&" da pista","na lateral da pista")&IF(N${r}="Cerca",", próximo à cerca de divisa",IF(N${r}="Muro",", próximo ao muro",IF(O${r}<>"",", "&O${r},""))))`],
-  ['OBSERVAÇÃO DA EQUIPE',34,'tx',m=>m.obs],['EQUIPE',18,'tx',m=>m.quem],['RASTREIO Nº',10,'n0',m=>(m.rv||0)+1],['ÚLTIMA MUDANÇA',26,'tx',()=>''],['CONTROLE',10,'tx',m=>JSON.stringify(marca(m))]];
+  ['OBSERVAÇÃO DA EQUIPE',34,'tx',m=>m.obs],['EQUIPE',18,'tx',m=>m.quem],['RASTREIO Nº',10,'n0',m=>(m.rv||0)+1],['ÚLTIMA MUDANÇA',26,'tx',()=>''],['CONTROLE',10,'tx',m=>JSON.stringify({...marca(m),...(m.cc?{c:m.cc}:{})})]];
 /* o que veio do campo na última vez: só o que mudar aqui muda na planilha */
-const marca=m=>({mun:m.mun||'',ini:m.ini||0,fim:m.fim||0,eqn:m.eqn||'',ser:m.ser||'',tk:m.tk||'',h0:m.h0||'',h1:m.h1||'',lado:m.lado||'',px:m.px||'',pt:m.pt||'',obs:m.obs||'',quem:m.quem||'',rv:m.rv||0,a:m.fa?.id||'',b:m.fb?.id||'',p:selo(m.q)});
+const marca=m=>({mun:m.mun||'',ini:m.ini||0,fim:m.fim||0,eqn:m.eqn||'',ser:m.ser||'',tk:m.tk||'',h0:m.h0||'',h1:m.h1||'',lado:m.lado||'',px:m.px||'',pt:m.pt||'',obs:m.obs||'',quem:m.quem||'',rv:m.rv||0,a:m.fa?.id||'',b:m.fb?.id||'',p:selo(m.q),k:m.ck&&!m.cf?m.ck.id:''});
 const MUDA={mun:'B',ini:'CDF',fim:'EF',eqn:'G',ser:'H',tk:'I',h0:'J',h1:'K',lado:'M',px:'MNO',pt:'O',obs:'Q',quem:'R',rv:'S'};
 const PROC=[['MARCO',11,'nm',m=>m.n],['LATITUDE',22,'ed',m=>PQ(m).B],['LONGITUDE',22,'ed',m=>PQ(m).C],['ALTITUDE GEOMÉTRICA (m)',15,'e3',m=>PQ(m).D],['UTM (N)',18,'e3',m=>PQ(m).E],['UTM (E)',16,'e3',m=>PQ(m).F],['MC',9,'ed',m=>PQ(m).G],['FUSO',9,'ed',m=>PQ(m).H],['ONDULAÇÃO GEOIDAL MapGEO 2025 (m)',18,'e3',m=>PQ(m).I],['ERRO N (m)',11,'e3',m=>PQ(m).J],['ERRO E (m)',11,'e3',m=>PQ(m).K],['ERRO ALTITUDE (m)',12,'e3',m=>PQ(m).L],['TIPO DE PROCESSAMENTO',30,'ed',m=>PQ(m).M],['RASTREIO Nº',11,'ed',m=>PQ(m).N],['ORIGEM',26,'ed',m=>PQ(m).O]];
 /* Implantado: as mesmas colunas do modelo. c = coluna do Campo, p = coluna do Processado */
@@ -124,7 +124,7 @@ const cabe=h=>Object.fromEntries(CABE.map(([k])=>[k,limpo(h?.[k])||PADRAO[k]||''
 
 /* ---------- ficha: A4, 28 linhas, na mesma posição do modelo ---------- */
 const FICHA=[17.1,18,17.9,17.7,20.1,16.6],CINZA='3A3838',LARANJA='C55A11';
-function ficha(S,h,m,vA,vB){
+function ficha(S,h,m,vA,vB,vC){
   const F=folha(FICHA),n=m?m.n:'MODELO',v=Object.fromEntries(IMPL.map((c,i)=>[col(i),m?c[3](m,h):'']));
   const tr=(c)=>`IFERROR(${busca('Implantado',c,'$A$4')},"")`,p=(r,c,s,x,fx,vm)=>F.poe(r,c,S[s],x,fx,vm),larga=(r,s,x,fx,a=0,b=5,vm)=>{const T={A:'l',F:'r'};for(let c=a;c<=b;c++)F.poe(r,c,S[s+(c===a?'l':c===b?'r':'m')]??S[s],c===a?x:null,c===a?fx:'',c===a?vm:0);F.une(`${col(a)}${r}:${col(b)}${r}`)};
   const H=[15,15,45,20.1,3,15,15,15,25.5,15,15,2.25,20.1,27.6,20.1,38.25,0,20.1,20.1,20.1,39,20.1,210,20.1,210,2.25,20.1,39];H.forEach((x,i)=>F.H[i+1]=x);
@@ -149,11 +149,12 @@ function ficha(S,h,m,vA,vB){
   larga(20,'se','DESCRIÇÃO');larga(21,'cx',v.X,tr('X')+'&""');larga(22,'se','FOTOGRAFIAS');
   const ft=k=>`IFERROR(INDEX(FOTOS!$B$1:$B$10000,MATCH($A$4&"_${k}*",FOTOS!$A$1:$A$10000,0)),IFERROR(INDEX(FOTOS!$B$1:$B$10000,MATCH($A$4&"${k}*",FOTOS!$A$1:$A$10000,0)),"Sem foto"))`;
   larga(23,'cx',m?'Sem foto':'',ft('A'),0,2,vA);larga(23,'cx',m?'Sem foto':'',ft('B'),3,5,vB);
-  larga(24,'se','CROQUI');larga(25,'cx',CROQ,`IFERROR(INDEX(CROQUI!$B$1:$B$10000,MATCH($A$4,CROQUI!$A$1:$A$10000,0)),"Sem croqui")`);
+  larga(24,'se','CROQUI');larga(25,'cx',txC(m),`IFERROR(INDEX(CROQUI!$B$1:$B$10000,MATCH($A$4,CROQUI!$A$1:$A$10000,0)),"Sem croqui")`,0,5,vC);
   larga(26,'ff');larga(27,'se','ITINERÁRIO');larga(28,'cx',v.W,tr('W')+'&""');
   F.cond('B7:F19',[[AP],[RP]]);if(m?.soV)return F.V;
   return F.xml({cor:m?'':'7F7F7F',margem:'<pageMargins left="0.19685039370078741" right="0.11811023622047244" top="0.19685039370078741" bottom="0.19685039370078741" header="0" footer="0"/>',impr:'orientation="portrait"',ativa:m?.i===0})}
-const CROQ='Croqui: entra depois do processamento';
+/* ck = quadro do croqui (só existe com a coordenada processada); cf = a imagem não chegou */
+const CROQ='Croqui: entra depois do processamento',CROF='Croqui: a imagem não chegou. Atualize a planilha.',txC=m=>m?.ck?CROF:CROQ;
 function fichario(E){const st=E.st,S={},m3='#,##0.000',s=(k,o)=>S[k]=st(o);
   const tres=(k,o,e='tb')=>{s(k+'l',{...o,e:'l'+e});s(k+'m',{...o,e});s(k+'r',{...o,e:'r'+e})};
   tres('tp',{b:1,h:'left'});S.tpr=st({b:1,h:'right',e:'rtb'});tres('ti',{b:1,z:12},'t');tres('no',{b:1,z:12,f:LARANJA});tres('ff',{},'');tres('se',{b:1,c:'FFFFFF',f:CINZA},'');tres('cx',{w:1});
@@ -183,16 +184,22 @@ const nomeArq=s=>`Monografia de marcos - ${String(s||'').replace(/[\/\\:*?"<>|]/
 async function fotos(L,o){const T=L.flatMap(m=>[m.fa,m.fb].filter(Boolean).map(f=>[m,f])),R=new Map();let i=0,n=0;
   await Promise.all([0,1,2,3].map(async()=>{while(i<T.length){const[m,f]=T[i++];try{const b=await o.foto(m,f);if(b)R.set(f.id,await reduz(b))}catch(e){console.warn('foto',e)}o.anda?.(++n,T.length)}}));return R}
 
-/* o = {id do serviço, marcos: [{n,mun,ini,fim,eqn,ser,tk,h0,h1,px,pt,lado,obs,quem,rv,fa,fb}], cab: {emp,rod,ext,mun,uf,des,ref}, serv, foto(m,f) → Blob, anda(feitas,total)} */
+/* croqui de cada marco, dentro do mesmo Map das fotos. Dois marcos no mesmo quadro usam a mesma imagem */
+async function croquis(L,o,FT){const T=L.filter(m=>m.ck),U=[...new Map(T.map(m=>['croqui:'+m.ck.id,m])).entries()];let i=0,n=0,ruim=0; // três falhas seguidas: o serviço de imagem está fora, não adianta esperar por todos
+  await Promise.all([0,1,2].map(async()=>{while(i<U.length){const[k,m]=U[i++];if(ruim<3)try{const b=await o.croqui(m);if(b){FT.set(k,new Uint8Array(await b.arrayBuffer()));ruim=0}else ruim++}catch(e){ruim++;console.warn('croqui',e)}o.anda?.(++n,U.length,'Croqui')}}));
+  T.forEach(m=>{const b=FT.get('croqui:'+m.ck.id);if(b)m.cc=crc(b);else m.cf=1});return T.filter(m=>m.cf).map(m=>m.n)}
+
+/* o = {id do serviço, marcos: [{n,mun,ini,fim,eqn,ser,tk,h0,h1,px,pt,lado,obs,quem,rv,fa,fb}], cab: {emp,rod,ext,mun,uf,des,ref}, serv, foto(m,f) → Blob, croqui(m) → Blob, anda(feitas,total,o quê)}. Marco com ck ganha croqui */
 async function planilha(o){
-  const L=o.marcos,h=cabe(o.cab),n=L.length,E=estilos(),S=fichario(E),FT=await fotos(L,o),arqs=[],midia=[],RV=[],vm=(id,k)=>{let i=midia.indexOf(id);if(i<0)i=midia.push(id)-1;return RV.push(`<rv s="0"><v>${i}</v><v>${k}</v></rv>`)};let faltou=0;
+  const L=o.marcos.map(m=>({...m})),h=cabe(o.cab),n=L.length,E=estilos(),S=fichario(E),FT=await fotos(L,o),semCro=await croquis(L,o,FT),arqs=[],midia=[],RV=[],vm=(id,k)=>{let i=midia.indexOf(id);if(i<0)i=midia.push(id)-1;return RV.push(`<rv s="0"><v>${i}</v><v>${k}</v></rv>`)};let faltou=0;
   /* as fichas primeiro, depois a aba FOTOS: é a ordem que o Excel grava */
   const US=new Set(),unica=a=>{let b=a,i=2;while(US.has(b.toLowerCase()))b=a.slice(0,28)+'~'+i++;US.add(b.toLowerCase());return b};
-  const FX=L.map((m,i)=>{const q=f=>f&&FT.has(f.id)?vm(f.id,4):0;const ab=unica(nomeAba(m.n));return[ab,ficha(S,h,{...m,i,ab},q(m.fa),q(m.fb))]});
+  const FX=L.map((m,i)=>{const q=f=>f&&FT.has(f.id)?vm(f.id,4):0;const ab=unica(nomeAba(m.n));return[ab,ficha(S,h,{...m,i,ab},q(m.fa),q(m.fb),m.cc?vm('croqui:'+m.ck.id,4):0)]});
   const I=tabela(S,IMPL,L,h,AV.i,[[0,0,''],[1,10,'VÉRTICE IMPLANTADO'],[11,13,'ERRO'],[14,21,'DESCRIÇÃO'],[22,23,'TEXTOS DA FICHA'],[24,24,'']],45),P=tabela(S,PROC,L,h,AV.p,[[0,0,''],[1,8,'COORDENADAS PROCESSADAS'],[9,11,'ERRO'],[12,14,'PROCESSAMENTO']],20),C=tabela(S,CAMPO,L,h,AV.c,[[0,1,''],[2,5,'RASTREIO'],[6,11,'EQUIPAMENTO E ANTENA'],[12,15,'POSIÇÃO DO MARCO'],[16,19,'EQUIPE DE CAMPO'],[20,20,o.id||'']],32);
   C.esc.push(20);I.cond('B4:X1003',[[AP],[RP],[null,'AND($A4<>"",NOT(_xlfn.ISFORMULA(B4)),COLUMN(B4)<>5)']]);I.cond('Y4:Y1003',[[AP],[RP],['Pronto']]);C.cond('M4:M1003',[[CF]]);C.lista('M4:M1003',['Direito','Esquerdo',CF]);C.lista('N4:N1003',Object.values(PERTO));P.lista('M4:M1003',['Posicionamento por Ponto Preciso','Posicionamento por RTK','Ajustamento de rede'],1);
   const K=folha([24,46,44]);K.H[1]=22;K.poe(1,0,S.ct,'CABEÇALHO: o que você mudar aqui muda em todas as fichas');K.poe(2,2,S.ce,'Exemplo');CABE.forEach(([k,t,x],i)=>{K.H[3+i]=20;K.poe(3+i,0,S.cr,t);K.poe(3+i,1,S.cv,h[k]);K.poe(3+i,2,S.ce,x)});
-  const FO=folha([24,16]),CR=folha([24,40]);let r=1;L.forEach((m,i)=>{for(const[k,f]of[['A',m.fa],['B',m.fb]]){const tem=f&&FT.has(f.id);if(f&&!tem)faltou++;FO.H[r]=48;FO.poe(r,0,S.nm,`${m.n}_${k}`);FO.poe(r++,1,S.tx,tem?null:f?'Foto ainda não chegou':'Sem foto','',tem?vm(f.id,5):0)}CR.H[i+1]=30;CR.poe(i+1,0,S.nm,m.n);CR.poe(i+1,1,S.tx,CROQ)});
+  const FO=folha([24,16]),CR=folha([24,40]);let r=1;L.forEach((m,i)=>{for(const[k,f]of[['A',m.fa],['B',m.fb]]){const tem=f&&FT.has(f.id);if(f&&!tem)faltou++;FO.H[r]=48;FO.poe(r,0,S.nm,`${m.n}_${k}`);FO.poe(r++,1,S.tx,tem?null:f?'Foto ainda não chegou':'Sem foto','',tem?vm(f.id,5):0)}CR.H[i+1]=m.cc?78:30;CR.poe(i+1,0,S.nm,m.n)});
+  L.forEach((m,i)=>CR.poe(i+1,1,S.tx,m.cc?null:txC(m),'',m.cc?vm('croqui:'+m.ck.id,5):0));
   const fixa='<pane xSplit="1" ySplit="3" topLeftCell="B4" activePane="bottomRight" state="frozen"/>';
   const FS=[...FX,['MODELO',ficha(S,h,null,0,0)],['Implantado',I.xml({cor:'00B050',vista:fixa})],['Processado',P.xml({cor:'2E75B6',vista:fixa})],['Campo',C.xml({cor:'C55A11',vista:fixa})],['Cabecalho',K.xml({cor:'FFFF00',grade:0})],['FOTOS',FO.xml({cor:'C00000',impr:'orientation="portrait" fitToHeight="0"'})],['CROQUI',CR.xml({cor:'92D050',impr:'orientation="portrait" fitToHeight="0"'})]];
   const rel=L=>`${CAB}<Relationships xmlns="${PR}">${L.map(([i,t,a])=>`<Relationship Id="${i}" Type="${t}" Target="${a}"/>`).join('')}</Relationships>`,CT='application/vnd.openxmlformats-officedocument.spreadsheetml.',q=t=>`'${t.replace(/'/g,"''")}'`,rico=RV.length?PARTES:[];
@@ -202,7 +209,7 @@ async function planilha(o){
     ['xl/_rels/workbook.xml.rels',rel([...FS.map((_,i)=>[`rId${i+1}`,RL+'/worksheet',`worksheets/sheet${i+1}.xml`]),[`rId${FS.length+1}`,RL+'/styles','styles.xml'],...rico.map(([p,,t],i)=>[`rId${FS.length+2+i}`,t,p.slice(3)])])],
     ['xl/styles.xml',E.xml()],...FS.map(([,x],i)=>[`xl/worksheets/sheet${i+1}.xml`,x]));
   if(rico.length)arqs.push([PARTES[0][0],META(RV.length)],[PARTES[1][0],`${CAB}<richValueRels xmlns="http://schemas.microsoft.com/office/spreadsheetml/2022/richvaluerel" xmlns:r="${RL}">${midia.map((_,i)=>`<rel r:id="rId${i+1}"/>`).join('')}</richValueRels>`],['xl/richData/_rels/richValueRel.xml.rels',rel(midia.map((_,i)=>[`rId${i+1}`,RL+'/image',`../media/image${i+1}.jpg`]))],[PARTES[2][0],`${CAB}<rvData xmlns="${RD}" count="${RV.length}">${RV.join('')}</rvData>`],[PARTES[3][0],RVS],[PARTES[4][0],RVT],...midia.map((id,i)=>[`xl/media/image${i+1}.jpg`,FT.get(id)]));
-  return{nome:nomeArq(o.serv),blob:fecha(await Promise.all(arqs.map(([n,t])=>entra(n,t)))),faltou,n}}
+  return{nome:nomeArq(o.serv),blob:fecha(await Promise.all(arqs.map(([n,t])=>entra(n,t)))),faltou,semCro,n}}
 /* ---------- atualizar a planilha que o escritório já ajustou: muda só o marco em que a equipe mexeu ---------- */
 const LIM={arq:400e6,parte:120e6,n:9000};
 async function abreZip(f){
@@ -252,9 +259,17 @@ async function atualiza(o){
 
   /* ---- o que mudou ---- */
   const muda=[],novos=[];for(const m of o.marcos){const r=LC.get(m.n);if(!r){novos.push(m);continue}let a={};try{a=JSON.parse(CA.txt(r,20))||{}}catch{}const g=marca(m),K=Object.keys(g).filter(k=>(a[k]??(k==='rv'||k==='ini'||k==='fim'?0:''))!==g[k]);if(K.length)muda.push({m,r,a,g,K})}
-  const podeNovo=!novos.length||certa(IM,IMPL)&&LP&&CR&&aba('MODELO')&&!novos.some(m=>nomeAba(m.n)===m.n&&abas().some(s=>s.getAttribute('name').toLowerCase()===m.n.toLowerCase())),R={mudou:[],novos:[],manual:[],mantido:[],semProc:[],faltou:0,semNovo:podeNovo?0:novos.length,fora:[...LC.keys()].filter(n=>!o.marcos.some(m=>m.n===n)&&!(o.outros||[]).includes(n)),nome:o.arquivo.name.replace(/( - atualizada)?( \(\d+\))?\.xls[xm]$/i,x=>' - atualizada'+x.slice(-5).toLowerCase())};
+  const podeNovo=!novos.length||certa(IM,IMPL)&&LP&&CR&&aba('MODELO')&&!novos.some(m=>nomeAba(m.n)===m.n&&abas().some(s=>s.getAttribute('name').toLowerCase()===m.n.toLowerCase())),R={mudou:[],novos:[],manual:[],mantido:[],semProc:[],semCro:[],croEsc:[],faltou:0,semNovo:podeNovo?0:novos.length,fora:[...LC.keys()].filter(n=>!o.marcos.some(m=>m.n===n)&&!(o.outros||[]).includes(n)),nome:o.arquivo.name.replace(/( - atualizada)?( \(\d+\))?\.xls[xm]$/i,x=>' - atualizada'+x.slice(-5).toLowerCase())};
   if(!muda.length&&(!novos.length||!podeNovo))return R;
   const quer=[...muda.map(x=>({n:x.m.n,fa:x.K.includes('a')?x.m.fa:null,fb:x.K.includes('b')?x.m.fb:null,m:x.m})),...(podeNovo?novos.map(m=>({n:m.n,fa:m.fa,fb:m.fb,m})):[])],FT=await fotos(quer,{foto:(q,f)=>o.foto(q.m,f),anda:o.anda}),IMG=new Map(),img=async f=>{if(!IMG.has(f.id))IMG.set(f.id,await guardaFoto(FT.get(f.id)));return IMG.get(f.id)};
+  /* croqui: só troca o que o próprio sistema pôs. Imagem ou texto do escritório ficam */
+  const linC=n=>CR&&[...CR.L.keys()].find(r=>CR.txt(r,0)===n);
+  /* a imagem que está em uma célula, reconhecida pelo conteúdo: o Excel troca o nome do arquivo ao salvar */
+  async function crcDe(vm){try{const r=await abreRico(),rc=T(T(r.vmd,'bk')[vm-1],'rc')[0];if(+rc.getAttribute('t')!==r.tp)return null;const i=+T(T(r.fm,'bk')[+rc.getAttribute('v')],'rvb')[0].getAttribute('i'),rv=T(D.get(r.N[2]),'rv')[i];if(+rv.getAttribute('s')!==r.s)return null;const e=T(D.get(r.N[1]),'rel')[+T(rv,'v')[0].textContent],id=e.getAttributeNS(RL,'id')||e.getAttribute('r:id'),al=T(D.get(r.RR),'Relationship').find(x=>x.getAttribute('Id')===id).getAttribute('Target');return Z.get(irmao(r.N[1],al)).c}catch{return null}}
+  async function croNosso(n,a){if(!CR)return false;const r=linC(n),x=r&&CR.acha(r,1);if(!x)return true;const v=x.getAttribute('vm');if(v)return a.c!=null&&await crcDe(+v)===a.c;const t=CR.ler(x).trim();return t.startsWith('Croqui:')||!t&&a.c==null}
+  async function poeCroqui(m){let r=linC(m.n);const b=m.cc?{id:'croqui:'+m.ck.id}:null;if(!r){const u=Math.max(0,...[...CR.L.keys()].filter(r=>CR.txt(r,0)));r=u+1;CR.poe(r,0,m.n,{s:CR.estilo(u,0)});CR.poe(r,1,null,{s:CR.estilo(u,1)})}
+    if(b){CR.poe(r,1,null,{vm:await vmDe(await img(b),5)});const l=CR.L.get(r);l.setAttribute('ht','78');l.setAttribute('customHeight','1')}else CR.poe(r,1,txC(m));await fichaCel(m.n,25,0,'CROQUI!','croqui',b,txC(m))}
+  const ganha=[];if(CR){for(const x of muda){if(!x.K.includes('k'))continue;x.cro=await croNosso(x.m.n,x.a)?1:2;if(x.cro===1&&x.m.ck)ganha.push(x.m)}if(podeNovo)ganha.push(...novos.filter(m=>m.ck));R.semCro=await croquis(ganha,o,FT)}
   const LF=new Map();[...FO.L.keys()].forEach(r=>{const n=FO.txt(r,0).toUpperCase();if(n&&!LF.has(n))LF.set(n,r)});const lF=(n,k)=>{n=n.toUpperCase();return LF.get(`${n}_${k}`)??LF.get(n+k)??[...LF].find(([x])=>x.startsWith(`${n}_${k}`)||x.startsWith(n+k))?.[1]};
   const ultF=()=>Math.max(0,...[...FO.L.keys()].filter(r=>FO.txt(r,0))),estF=FO.ult()>0?[FO.estilo(ultF(),0),FO.estilo(ultF(),1),FO.L.get(ultF())]:[];
   async function poeFoto(n,k,f){let r=lF(n,k);if(!r){r=ultF()+1;FO.poe(r,0,`${n}_${k}`,{s:estF[0]});for(const a of['ht','customHeight'])if(estF[2]?.getAttribute(a))FO.L.get(r).setAttribute(a,estF[2].getAttribute(a));LF.set(`${n}_${k}`.toUpperCase(),r)}
@@ -262,18 +277,21 @@ async function atualiza(o){
   /* a ficha busca a foto na aba FOTOS; se alguém colou uma foto direto na ficha, ela fica */
   async function fichaDe(n){const na=nomeAba(n);for(const s of abas()){const x=s.getAttribute('name');if(x!==n&&x!==na&&!x.startsWith(na.slice(0,28)+'~'))continue;const F=await folhaX(x),c=F?.acha(4,0),fx=c&&T(c,'f')[0]?.textContent||'';if(fx===lit(n)||x===n&&na===n&&!fx.startsWith('"'))return F}return null}
   const livre=n=>{const a=nomeAba(n);let b=a,i=2;while(abas().some(s=>s.getAttribute('name').toLowerCase()===b.toLowerCase()))b=a.slice(0,28)+'~'+i++;return b};
-  async function fichaFoto(n,k,f){const F=await fichaDe(n);if(!F){R.manual.push(`${n} ${k}`);return}const r=23,c=k==='A'?0:3,x=F.acha(r,c),fx=x&&T(x,'f')[0]?.textContent;if(!fx||!fx.includes('FOTOS!')){if(x)R.manual.push(`${n} ${k}`);return}if(f&&FT.has(f.id))F.poe(r,c,null,{fx,vm:await vmDe(await img(f),4)});else F.poe(r,c,f?'Foto ainda não chegou':'Sem foto',{fx})}
+  const fichaFoto=(n,k,f)=>fichaCel(n,23,k==='A'?0:3,'FOTOS!',k,f,f?'Foto ainda não chegou':'Sem foto');
+  async function fichaCel(n,r,c,de,k,f,tx){const F=await fichaDe(n);if(!F){R.manual.push(`${n} ${k}`);return}const x=F.acha(r,c),fx=x&&T(x,'f')[0]?.textContent;if(!fx||!fx.includes(de)){if(x)R.manual.push(`${n} ${k}`);return}if(f&&FT.has(f.id))F.poe(r,c,null,{fx,vm:await vmDe(await img(f),4)});else F.poe(r,c,tx,{fx})}
   /* linha do marco na aba Processado. ant: o que o sistema escreveu da última vez */
   function poeProc(m,ant){const r=LP?.get(m.n);if(!r)return'sem';const q=PQ(m),E=[4,5,3].map(c=>PO.txt(r,c)),tem=E[0]!=='',igual=s=>{const v=s.split('|');return E.every((x,i)=>x!==''&&Math.abs(+x-+v[i])<.0006)};
     if(!m.q){if(!tem||!igual(ant))return'';for(let c=1;c<PROC.length;c++)PO.poe(r,c,null);return'coordenada retirada'}
     if(tem&&!igual(selo(m.q))&&!(ant&&igual(ant)))return'fica';
     const eq=tem&&igual(selo(m.q));PROC.forEach((c,i)=>{if(i&&(col(i)!=='M'||q.M))PO.poe(r,i,q[col(i)],{s:PO.estilo(r,i)??PO.estilo(4,i)})});return eq?'processamento conferido':tem?'coordenada nova':'coordenada processada'}
-  for(const{m,r,a,g,K}of muda){const D_=[],refez=K.includes('rv')||K.includes('ini');
+  for(const{m,r,a,g,K,cro}of muda){let fica=0;const D_=[],refez=K.includes('rv')||K.includes('ini');
     const cols=[...new Set(K.flatMap(k=>[...(MUDA[k]||'')]))];cols.forEach(L=>{const c=iCol(L);CA.poe(r,c,CAMPO[c][3](m))});
     if(refez){D_.push('rastreio refeito');const p=LP?.get(m.n);if(p&&PO.txt(p,4)&&!PO.txt(p,13))PO.poe(p,13,(a.rv||0)+1)}
     for(const[k,q,f,t]of[['a','A',m.fa,'foto do marco'],['b','B',m.fb,'foto do rastreio']]){if(!K.includes(k))continue;if(f&&!FT.has(f.id)){R.faltou++;g[k]=a[k]||'';continue}await poeFoto(m.n,q,f);await fichaFoto(m.n,q,f);D_.push(t+(f?' trocada':' retirada'))}
     const pos=K.some(k=>['lado','px','pt'].includes(k)),out=K.some(k=>['mun','eqn','ser','tk','h0','h1','obs','quem','fim'].includes(k));if(pos)D_.push('posição');if(out&&!refez)D_.push('dados do campo');
-    if(K.includes('p')){const r1=poeProc(m,a.p||'');if(r1==='fica'){R.mantido.push(m.n);g.p=a.p}else if(r1==='sem'){R.semProc.push(m.n);g.p=a.p}else if(r1)D_.push(r1)}
+    if(K.includes('p')){const r1=poeProc(m,a.p||'');if(r1==='fica'){fica=1;R.mantido.push(m.n);g.p=a.p}else if(r1==='sem'){R.semProc.push(m.n);g.p=a.p}else if(r1)D_.push(r1)}
+    /* a planilha ficou com outra coordenada: o croqui também fica como está */
+    if(a.c!=null)g.c=a.c;if(K.includes('k')){if(fica||!cro||m.cf)g.k=a.k||'';else if(cro===2){if(m.ck)R.croEsc.push(m.n)}else{await poeCroqui(m);delete g.c;if(m.cc)g.c=m.cc;D_.push(m.cc?a.c!=null?'croqui trocado':'croqui':'croqui retirado')}}
     if(D_.length){const t=D_.join(', ');CA.poe(r,19,`${hoje()}: ${t}`);R.mudou.push({n:m.n,t,refez})}if(JSON.stringify(g)!==CA.txt(r,20))CA.poe(r,20,JSON.stringify(g))}
 
   if(!mudou.size&&(!novos.length||!podeNovo))return R;
@@ -281,12 +299,11 @@ async function atualiza(o){
   if(podeNovo)for(const m of novos){const h=cabe(o.cab),base=F=>{const u=F.ult();return{u,r:u+1}};
     for(const[F,C]of[[CA,CAMPO],[PO,PROC],[IM,IMPL]]){const{u,r}=base(F);C.forEach((c,i)=>F.poe(r,i,c[3]?.(m,h),{fx:c[4]?.(r),s:F.estilo(u,i)}));for(const a of['ht','customHeight'])if(F.L.get(u)?.getAttribute(a))F.L.get(r).setAttribute(a,F.L.get(u).getAttribute(a))}
     CA.poe(CA.ult(),19,`${hoje()}: marco novo`,{s:CA.estilo(CA.ult(),19)});for(const k of['A','B']){const f=k==='A'?m.fa:m.fb;if(f&&!FT.has(f.id)){R.faltou++;const r=CA.ult(),g=JSON.parse(CA.txt(r,20));g[k.toLowerCase()]='';CA.poe(r,20,JSON.stringify(g))}await poeFoto(m.n,k,f)}
-    const uc=Math.max(0,...[...CR.L.keys()].filter(r=>CR.txt(r,0)));CR.poe(uc+1,0,m.n,{s:CR.estilo(uc,0)});CR.poe(uc+1,1,CROQ,{s:CR.estilo(uc,1)});
     const pm=aba('MODELO'),d=new DOMParser().parseFromString(xs.serializeToString(await doc(pm)),'application/xml');let i=1;while(Z.has(`xl/worksheets/ficha4d${i}.xml`)||D.has(`xl/worksheets/ficha4d${i}.xml`))i++;const pn=`xl/worksheets/ficha4d${i}.xml`;
     T(d,'tabColor').forEach(e=>e.remove());T(d,'sheetView').forEach(e=>e.removeAttribute('tabSelected'));['drawing','legacyDrawing','legacyDrawingHF','picture','tableParts'].forEach(n=>T(d,n).forEach(e=>e.remove()));T(d,'pageSetup').forEach(e=>e.removeAttributeNS(RL,'id'));[...d.documentElement.attributes].filter(a=>a.name==='xr:uid').forEach(a=>d.documentElement.removeAttribute(a.name));D.set(pn,d);toca(pn);
     const sm=abas().find(s=>s.getAttribute('name')==='MODELO'),ix=abas().indexOf(sm),rid=idLivre(),nid=Math.max(...abas().map(s=>+s.getAttribute('sheetId')))+1;rels.push(novo(toca(WR).documentElement,'Relationship',{Id:rid,Type:RL+'/worksheet',Target:'/'+pn}));novo(toca(CTS).documentElement,'Override',{PartName:'/'+pn,ContentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml'});const na=livre(m.n);novo(sm.parentNode,'sheet',{name:na,sheetId:nid,'r:id':rid},sm);
     T(wb,'definedName').forEach(e=>{const l=e.getAttribute('localSheetId');if(l!=null&&+l>=ix)e.setAttribute('localSheetId',+l+1)});T(wb,'workbookView').forEach(e=>['activeTab','firstSheet'].forEach(a=>{const l=e.getAttribute(a);if(l!=null&&+l>=ix)e.setAttribute(a,+l+1)}));const dn=T(wb,'definedNames')[0];if(dn)novo(dn,'definedName',{name:'_xlnm.Print_Area',localSheetId:ix},dn.firstChild).textContent=`'${na.replace(/'/g,"''")}'!$A$1:$F$28`;
-    const F=await folhaX(na),V=ficha(new Proxy({},{get:()=>0}),h,{...m,soV:1});F.L.forEach((_,r)=>F.C(r).forEach(x=>{const fx=T(x,'f')[0]?.textContent,k=x.getAttribute('r');if(fx)F.poe(r,refDe(x)[0],V[k]??'',{fx:k!=='A4'?fx:na===m.n?fx.replace('"MODELO"',()=>lit(m.n)):lit(m.n)})}));for(const[k,f]of[['A',m.fa],['B',m.fb]])await fichaFoto(m.n,k,f);R.novos.push(m.n)}
+    const F=await folhaX(na),V=ficha(new Proxy({},{get:()=>0}),h,{...m,soV:1});F.L.forEach((_,r)=>F.C(r).forEach(x=>{const fx=T(x,'f')[0]?.textContent,k=x.getAttribute('r');if(fx)F.poe(r,refDe(x)[0],V[k]??'',{fx:k!=='A4'?fx:na===m.n?fx.replace('"MODELO"',()=>lit(m.n)):lit(m.n)})}));for(const[k,f]of[['A',m.fa],['B',m.fb]])await fichaFoto(m.n,k,f);await poeCroqui(m);R.novos.push(m.n)}
 
   /* o Excel refaz as contas ao abrir; a lista antiga de fórmulas sai para não brigar com as novas */
   let cp=T(wb,'calcPr')[0];if(!cp){const dep=['oleSize','customWorkbookViews','pivotCaches','fileRecoveryPr','extLst'].map(n=>T(wb,n)[0]).find(e=>e?.parentNode===wb.documentElement)||null;cp=novo(wb.documentElement,'calcPr',{calcId:'191029'},dep)}cp.setAttribute('fullCalcOnLoad','1');toca(WB);
