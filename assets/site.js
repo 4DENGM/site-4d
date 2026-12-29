@@ -13,6 +13,7 @@ const SITE={
 /* ---------- 2. MENU: para criar uma página nova, copie um .html e some uma linha aqui ---------- */
 const MENU=[
  ['index.html#etapas','Programas'],
+ ['planos.html','Planos'],
  ['servicos.html','Serviços'],
  ['treinamento.html','Treinamento'],
  ['index.html#responsabilidade','Responsabilidade técnica'],

@@ -40,7 +40,8 @@ ul,ol{margin:0;padding:0;list-style:none}
 .menu i{position:absolute;left:13px;right:13px;height:2px;background:#fff;border-radius:2px;transition:.2s}
 .menu i:first-child{top:18px}.menu i:last-child{bottom:18px}
 .menu-on .menu i:first-child{top:22px;rotate:45deg}.menu-on .menu i:last-child{bottom:22px;rotate:-45deg}
-@media(max-width:1120px){
+@media(max-width:1310px){#topo{gap:20px}#nav{gap:0}#nav a{padding:0 9px;font-size:15px;white-space:nowrap}}
+@media(max-width:1200px){
  #topo{height:66px}.menu{display:block}#topo>.btn{display:none}
  #nav{display:none;position:fixed;inset:66px 0 0;margin:0;flex-direction:column;gap:0;background:var(--bg);padding:12px var(--lado) 32px;overflow:auto}
  .menu-on #nav{display:flex}.menu-on{overflow:hidden}

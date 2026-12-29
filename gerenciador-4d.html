@@ -640,8 +640,8 @@ const PORTA={
     <p class="sm"><a class="lk" href="gerenciador-demo.html">Ver a demonstração</a> &nbsp; <a class="lk" href="index.html">Voltar ao site</a></p>`,
   convite:()=>`<p><b>${esc(infoConv.empresa)}</b><br><span class="mu">${esc(infoConv.mail)}</span></p>${infoConv.existente?'<p class="mu">Este e-mail já tem uma senha na 4D. Ela continua a mesma.</p>':`<p class="mu">Crie a sua senha, com pelo menos 10 caracteres. Só você fica sabendo qual é.</p><input type="email" autocomplete="username" value="${esc(infoConv.mail)}" hidden>${campo('Nova senha','pw','password','new-password')}${campo('Repita a senha','pw2','password','new-password')}`}${erroP()}
     <button class="b bp bw" type="submit" style="min-height:50px;font-size:15px">${infoConv.existente?'Liberar meu acesso':'Salvar e entrar'}</button>`,
-  bloqueado:()=>{const L=state.lic;return `<h2>${!L?'E-mail sem empresa':L.motivo==='vencida'?'Licença vencida':L.motivo==='suspensa'?'Acesso suspenso':'Gerenciador não liberado'}</h2><p class="mu">${!L?'Este e-mail não está ligado a nenhuma empresa. Fale com a 4D.':L.motivo==='vencida'?`A licença da ${esc(L.emp)} venceu em ${dmy(L.ate)}. Fale com a 4D para renovar. Nada foi apagado.`:L.motivo==='suspensa'?`O acesso da ${esc(L.emp)} está suspenso. Fale com a 4D. Nada foi apagado.`:`O plano da ${esc(L.emp)} não inclui o Gerenciador de Campo. Fale com a 4D.`}</p>
-    <button class="b bp bw" type="button" data-a="denovo">Verificar de novo</button><button class="b bw" type="button" data-a="logout" style="margin-top:10px">Sair</button>`}};
+  bloqueado:()=>{const L=state.lic;return `<h2>${!L?'E-mail sem empresa':L.motivo==='vencida'?'Licença vencida':L.motivo==='suspensa'?'Acesso suspenso':'Gerenciador não liberado'}</h2><p class="mu">${!L?'Este e-mail não está ligado a nenhuma empresa. Fale com a 4D.':L.motivo==='vencida'?`A licença da ${esc(L.emp)} venceu em ${dmy(L.ate)}. Nada foi apagado. Para renovar, entre com a conta Google deste mesmo e-mail.`:L.motivo==='suspensa'?`O acesso da ${esc(L.emp)} está suspenso. Fale com a 4D. Nada foi apagado.`:`O plano da ${esc(L.emp)} não inclui o Gerenciador de Campo. Fale com a 4D.`}</p>
+    ${L?.motivo==='vencida'?'<a class="b bp bw" href="planos.html#meu-plano" style="margin-bottom:10px">Renovar</a>':''}<button class="b${L?.motivo==='vencida'?'':' bp'} bw" type="button" data-a="denovo">Verificar de novo</button><button class="b bw" type="button" data-a="logout" style="margin-top:10px">Sair</button>`}};
 function vLogin(){
   return `<div class="login"><section class="lhero">${contours()}
     <div class="brand"><span class="lg">${logo()}</span><div><b>4D Agrimensor</b><small>Gerenciador de Campo</small></div></div>
@@ -671,7 +671,7 @@ function shell(body){
     </header>
     <div id="pg"><div class="wrap">${banLic()}${body}</div></div></div></div>`;
 }
-const banLic=()=>{const L=state.lic,d=L.dias;if(d>7)return '';const f=d+L.tol;return `<div class="ban">${ic('bell',24)}<div class="tx"><b>${d<0?`A licença venceu em ${dmy(L.ate)}`:d?`A licença vence em ${d} dia${d>1?'s':''}`:'A licença vence hoje'}</b><br><span class="sm mu">${d<0?(f?`O acesso é bloqueado em ${f} dia${f>1?'s':''}, sem apagar nada. `:'Hoje é o último dia antes do bloqueio. Nada será apagado. '):''}Fale com a 4D para renovar.</span></div></div>`};
+const banLic=()=>{const L=state.lic,d=L.dias;if(d>7)return '';const f=d+L.tol;return `<div class="ban">${ic('bell',24)}<div class="tx"><b>${d<0?`A licença venceu em ${dmy(L.ate)}`:d?`A licença vence em ${d} dia${d>1?'s':''}`:'A licença vence hoje'}</b><br><span class="sm mu">${d<0?(f?`O acesso é bloqueado em ${f} dia${f>1?'s':''}, sem apagar nada. `:'Hoje é o último dia antes do bloqueio. Nada será apagado. '):''}</span></div><a class="b bp" href="planos.html${L.plano==='Teste'?'">Ver planos':'#meu-plano">Renovar'}</a></div>`};
 
 /* ---------- painel ---------- */
 function vPainel(){
