@@ -198,6 +198,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .chks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
 .ban{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--wa) 55%,var(--ln));background:color-mix(in srgb,var(--wa) 8%,var(--s1));margin-bottom:16px}
 .ban svg{color:var(--wa);flex:none}.ban .tx{flex:1}
+.ok-l{display:flex;gap:8px;align-items:center;margin:0 0 12px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 14%,transparent);overflow-wrap:anywhere}.ok-l svg{color:var(--ok);flex:none}
 .empty{padding:28px;text-align:center;color:var(--mu)}
 .tree{font-size:14px}
 .tr{display:flex;align-items:center;gap:8px;min-height:32px}
@@ -440,11 +441,11 @@ async function busca(){
 const mostraEm=ruim=>{const x=$('#at');if(x)x.textContent=ruim?'sem conexão com o servidor':`campo atualizado às ${hm(buscaEm)}`};
 setInterval(busca,20000);
 /* gera o código no servidor: aparece uma vez só, e o celular anterior é desconectado */
-async function gera(o){
+async function gera(o,M=[]){
   await grava();if(mudou().some(([tb,l])=>tb==='operadores'&&l.some(x=>x.id===o.id)))return toast('O cadastro ainda não foi salvo. Tente de novo.');
   if(!state.ops.includes(o))return; // o servidor recusou o cadastro (limite do plano)
   const {data,error}=await db.rpc('gerar_codigo',{p_operador:o.id});if(error){console.error(error);return toast('Não foi possível gerar o código. Confira a internet e tente de novo.')}
-  Object.assign(o,{st:'pend',dev:'',act:'Aguardando ativação do celular'});gravado.set('operadores:'+o.id,JSON.stringify(LINHAS.operadores()[state.ops.indexOf(o)]));R();codeModal(o,data)}
+  Object.assign(o,{st:'pend',dev:'',act:'Aguardando ativação do celular'});gravado.set('operadores:'+o.id,JSON.stringify(LINHAS.operadores()[state.ops.indexOf(o)]));R();codeModal(o,data,M);if(M.some(s=>s.st==='and'))nuvem({acao:'enviar'}).catch(()=>{})}
 
 /* ---------- nuvem: a autorização do Google fica só no servidor; aqui chega a situação ---------- */
 const NERR={reconectar:'O Google pediu para autorizar de novo.',cheio:'O Google Drive da empresa está cheio. Libere espaço, e o envio continua sozinho.',google:'O Google não respondeu. O sistema tenta de novo sozinho.',servidor:'Houve uma falha no envio. O sistema tenta de novo sozinho.',
@@ -849,8 +850,8 @@ function tResumo(s){
     <button class="b bw" data-a="tab" data-v="arq" style="margin-top:12px">${ic('fold',18)} Ver arquivos</button></div></div>`;
 }
 function tEquipe(s){
-  return `<p class="mu">Marque quem vai trabalhar neste serviço. Cada equipe ganha a própria pasta numerada.</p>
-  <div class="tw"><table><thead><tr><th>Equipe</th><th>Situação</th><th>Último sinal</th><th style="text-align:right">Liberado neste serviço</th></tr></thead><tbody>${state.ops.map(o=>{const on=s.ops.includes(o.id),dis=o.st==='off';return `<tr><td><div style="display:flex;gap:10px;align-items:center">${avatar(o)}<div><b>${esc(o.nome)}</b><br><span class="sm mu">${esc(o.tel||'')}</span></div></div></td><td>${sigTxt(o)}</td><td class="sm mu">${o.last?rel(o.last):'—'}</td><td style="text-align:right"><button class="sw" role="switch" aria-checked="${on}" aria-label="Liberar ${esc(o.nome)}" data-a="tog" data-v="${o.id}" ${dis?'disabled title="Equipe desativada"':''}></button></td></tr>`}).join('')}</tbody></table></div>
+  return `<p class="mu">${s.st==='pla'?'Serviço planejado. Ligue a chave da equipe para liberar: o serviço vai para o celular dela.':'Marque quem vai trabalhar neste serviço. Cada equipe ganha a própria pasta numerada.'}</p>
+  <div class="tw"><table><thead><tr><th>Equipe</th><th>Situação</th><th>Último sinal</th><th style="text-align:right">Liberado neste serviço</th></tr></thead><tbody>${state.ops.map(o=>{const esc_=s.ops.includes(o.id),on=esc_&&s.st!=='pla',dis=o.st==='off';return `<tr><td><div style="display:flex;gap:10px;align-items:center">${avatar(o)}<div><b>${esc(o.nome)}</b><br><span class="sm mu">${esc(o.tel||'')}</span></div></div></td><td>${sigTxt(o)}</td><td class="sm mu">${o.last?rel(o.last):'—'}</td><td style="text-align:right">${esc_&&!on?'<span class="sm mu" style="display:block;margin-bottom:4px">Escolhida, falta liberar</span>':''}<button class="sw" role="switch" aria-checked="${on}" aria-label="Liberar ${esc(o.nome)}" data-a="tog" data-v="${o.id}" ${dis?'disabled title="Equipe desativada"':''}></button></td></tr>`}).join('')}</tbody></table></div>
   <button class="b" data-a="newop" style="margin-top:12px">${ic('plus')} Cadastrar equipe</button>`;
 }
 const bFoto=(op,f,n,r)=>f.up?`<button class="lk" data-a="photo" data-v="${op}|${esc(f.id)}|${esc(n)}">${r}</button>`:`<span class="mu" title="A foto ainda está no celular">${r} (a enviar)</span>`;
@@ -1278,7 +1279,7 @@ function csvFor(k,s,o){
 function vEquipe(){
   const n=state.ops.filter(o=>o.st!=='off').length;
   return `<div class="ph"><div><h1>Equipe</h1><p class="mu" style="margin:0">Cadastre quem vai a campo e escolha os serviços de cada pessoa. ${n} de ${state.lic.max} vagas da licença em uso.</p></div><button class="b bp" data-a="newop">${ic('plus')} Cadastrar equipe</button></div>
-  <div class="tw"><table><thead><tr><th>Equipe</th><th>Situação</th><th>Celular</th><th>Serviços liberados</th><th>Agora</th><th style="text-align:right">Ações</th></tr></thead><tbody>${state.ops.map(o=>{const sv=state.svcs.filter(s=>s.ops.includes(o.id)&&s.st!=='con');return `<tr><td><div style="display:flex;gap:10px;align-items:center">${avatar(o)}<div><b>${esc(o.nome)}</b><br><span class="sm mu">${esc(o.tel||o.mail||'')}</span></div></div></td><td>${sigTxt(o)}</td><td class="sm">${o.dev?`${ic('phone',14)} ${esc(o.dev)}`:'<span class="mu">—</span>'}</td><td>${sv.map(s=>`<span class="chip">${esc(s.nome)}</span>`).join('')||'<span class="sm mu">Nenhum</span>'}</td><td class="sm mu" style="max-width:220px">${esc(o.act)}</td><td style="text-align:right;white-space:nowrap">${o.st==='off'?`<button class="b bs" data-a="reop" data-v="${o.id}">Reativar</button>`:`<button class="b bs" data-a="code" data-v="${o.id}">${ic('key',15)} ${o.st==='pend'?'Gerar código':'Novo código'}</button> <button class="b bs bd" data-a="offop" data-v="${o.id}">Desativar</button>`}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="tw"><table><thead><tr><th>Equipe</th><th>Situação</th><th>Celular</th><th>Serviços liberados</th><th>Agora</th><th style="text-align:right">Ações</th></tr></thead><tbody>${state.ops.map(o=>{const sv=state.svcs.filter(s=>s.ops.includes(o.id)&&s.st==='and');return `<tr><td><div style="display:flex;gap:10px;align-items:center">${avatar(o)}<div><b>${esc(o.nome)}</b><br><span class="sm mu">${esc(o.tel||o.mail||'')}</span></div></div></td><td>${sigTxt(o)}</td><td class="sm">${o.dev?`${ic('phone',14)} ${esc(o.dev)}`:'<span class="mu">—</span>'}</td><td>${sv.map(s=>`<span class="chip">${esc(s.nome)}</span>`).join('')||'<span class="sm mu">Nenhum</span>'}</td><td class="sm mu" style="max-width:220px">${esc(o.act)}</td><td style="text-align:right;white-space:nowrap">${o.st==='off'?`<button class="b bs" data-a="reop" data-v="${o.id}">Reativar</button>`:`<button class="b bs" data-a="code" data-v="${o.id}">${ic('key',15)} ${o.st==='pend'?'Gerar código':'Novo código'}</button> <button class="b bs bd" data-a="offop" data-v="${o.id}">Desativar</button>`}</td></tr>`}).join('')}</tbody></table></div>
   <div class="grid g3" style="margin-top:14px">${[['key','1. Cadastre','Nome, WhatsApp e serviços. O sistema gera um código de uso único, válido por 48 h.'],['chat','2. Envie o código','Pelo WhatsApp ou e-mail, com o link do app. A equipe instala e digita o código.'],['lock','3. Controle','Desative quando quiser: a pessoa sai dos serviços e a vaga do plano fica livre.']].map(([i,t,d])=>`<div class="card"><span style="color:var(--or)">${ic(i,22)}</span><h2 style="margin-top:6px">${t}</h2><p class="mu sm" style="margin:0">${d}</p></div>`).join('')}</div>`;
 }
 function opForm(){
@@ -1288,10 +1289,11 @@ function opForm(){
   ${LB?'':`<div class="f">Serviços liberados<div class="chks" style="margin-top:6px">${state.svcs.filter(s=>s.st!=='con').map(s=>`<label class="chk"><input type="checkbox" value="${s.id}" data-osv>${esc(s.nome)}</label>`).join('')}</div></div>`}
   <div class="mdf"><button class="b" data-a="close">Cancelar</button><button class="b bp" data-a="saveop">${ic('key',18)} Salvar e gerar código</button></div>`);
 }
-function codeModal(o,cod){
+function codeModal(o,cod,M=[]){
   const msg=msgOf(o,cod);
-  const tel=(o.tel||'').replace(/\D/g,'');
+  const tel=(o.tel||'').replace(/\D/g,''),lib=M.filter(s=>s.st==='and').map(s=>s.nome),pla=M.filter(s=>s.st==='pla').map(s=>s.nome);
   modal(`${mdh(`Código de ativação · ${esc(o.nome)}`,'Uso único, válido por 48 horas. Ele só aparece agora: envie antes de fechar.')}
+  ${lib.length?`<div class="ok-l">${ic('check',18)}<span><b>${esc(junto(lib))}</b>: liberado para a ${esc(nomeEq(o))}</span></div>`:''}${pla.length?`<p class="sm" style="color:var(--wa);font-weight:700;margin:0 0 12px">${esc(junto(pla))}: conecte o Google Drive e depois libere para a equipe.</p>`:''}
   <div class="code num" style="font-size:28px">${esc(cod)}</div>
   <h3 style="margin-top:16px">Mensagem</h3><pre class="pre" style="white-space:pre-wrap;max-height:none">${esc(msg)}</pre>
   <div class="mdf" style="justify-content:stretch">
@@ -1312,6 +1314,19 @@ function libForm(){
     <div class="mdf"><button class="b" data-a="close">${nv?ic('back',18)+' Voltar':'Cancelar'}</button><button class="b bp" data-a="lbok">${ic('check',18)} Liberar</button></div>`
   :`${mdh('Nenhuma equipe cadastrada')}<p class="mu">${nv?'Cadastre a equipe agora ou salve o serviço e libere depois.':'O serviço já está salvo. Cadastre a equipe para liberar.'}</p>
     <div class="mdf"><button class="b" data-a="close">Cancelar</button>${nv?`<button class="b" data-a="lbs">${ic('check',18)} Salvar</button>`:''}${cad('bp')}</div>`)}
+/* liberar de verdade: o serviço passa para Em andamento, e o aviso só aparece depois de salvo no servidor */
+const nomeEq=o=>/^equipe\b/i.test(o.nome)?o.nome:`equipe ${o.nome}`,junto=L=>L.length>1?`${L.slice(0,-1).join(', ')} e ${L[L.length-1]}`:L[0]||'';
+async function libera(s,ops,novas=ops){
+  s.ops=ops;ops.forEach(id=>onum(s,id));s.st='and';state.feed.unshift(ev(Date.now(),null,s.id,`Serviço liberado para a ${junto(novas.map(opBy).filter(Boolean).map(nomeEq))}`.slice(0,200),'clip'));closeM();R();await avisaLib(s.id,novas)}
+async function avisaLib(id,novas,extra=''){
+  await grava();const s=svBy(id);if(mudou().length||s?.st!=='and'||novas.some(o=>!s.ops.includes(o)))return; // não salvou: a página já mostra a falha
+  nuvem({acao:'enviar'}).catch(()=>{});leNuvem(); // o Drive não espera o próximo minuto
+  const L=novas.map(opBy).filter(Boolean),P=L.filter(o=>o.st==='pend'),li=(i,t,d)=>`<div class="li"><span class="pill p-ok" style="padding:6px">${ic(i,16)}</span><div class="tx"><b>${t}</b><span>${d}</span></div></div>`;
+  if(!$('#md').hidden)return toast(`Serviço liberado para a ${junto(L.map(nomeEq))}`); // outra janela já foi aberta
+  modal(`<div style="text-align:center"><span class="p-ok" style="display:inline-grid;place-items:center;width:60px;height:60px;border-radius:50%">${ic('check',32)}</span><h2 style="margin:12px 0 2px">Serviço liberado para a ${esc(junto(L.map(nomeEq)))}</h2><p class="mu num" style="margin:0 0 10px">${esc(s.pasta)}</p></div>
+    <div>${P.length?`<div class="ban" style="margin:0 0 4px">${ic('phone',22)}<div class="tx"><b>Falta ativar o celular</b><br><span class="sm mu">${esc(junto(P.map(o=>o.nome)))}: envie o código de ativação para o serviço chegar ao celular.</span></div></div>`:li('phone','Celular da equipe','Recebe em até 30 segundos, com o aplicativo aberto e internet.')}
+    ${ligado()?li('cloud','Google Drive','As pastas aparecem em até 2 minutos.'):''}</div>${extra?`<p class="sm mu" style="margin:10px 0 0">${esc(extra)}</p>`:''}
+    <div class="mdf">${P.length===1?`<button class="b" data-a="close">Agora não</button><button class="b bp" data-a="code" data-v="${P[0].id}">${ic('key',18)} Gerar código</button>`:'<button class="b bp" data-a="close">Entendi</button>'}</div>`)}
 const leLB=()=>{const m=document.querySelectorAll('[data-lb]');if(m.length)LB.sel=[...m].filter(i=>i.checked).map(i=>i.value)};
 /* fechar volta um passo: do cadastro para a lista de equipes, e dela para o novo serviço */
 function fecha(){
@@ -1444,7 +1459,7 @@ function vNuvem(){
   const card=state.ligando?`<div class="card" style="display:flex;gap:14px;align-items:center">${G}<div><b style="font-size:17px">Conectando…</b><br><span class="sm mu">Leva alguns segundos.</span></div></div>`
     :!liga?`<div class="card"><div style="display:flex;gap:14px;align-items:center">${G}<div><b style="font-size:17px">Google Drive</b><br><span class="sm mu">${N===undefined?'Não foi possível conferir a conexão agora.':'Ainda não conectado. Use a conta Google da empresa, que pode ser diferente do seu login.'}</span></div></div><button class="b bp bw" style="margin-top:14px" data-a="conn">${ic('cloud',18)} Conectar Google Drive</button></div>`
     :`<div class="card"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${G}<div style="flex:1;min-width:180px"><b style="font-size:17px">Google Drive</b><br><span class="sm mu" style="overflow-wrap:anywhere">${esc(N.conta)}</span></div><span class="pill ${ruim?'p-er':'p-ok'}">${ruim?'Parado':'Conectado'}</span></div>
-      <table style="margin-top:10px"><tbody><tr><td class="mu">Último envio</td><td class="num">${N.ultimo?`${dmy(N.ultimo)} às ${hm(N.ultimo)}`:'Ainda não houve'}</td></tr><tr><td class="mu">Situação</td><td>${N.faltam?`${N.faltam} serviço${N.faltam>1?'s':''} com novidades para enviar`:'Tudo enviado'}</td></tr></tbody></table>
+      <table style="margin-top:10px"><tbody><tr><td class="mu">Último envio</td><td class="num">${N.ultimo?`${dmy(N.ultimo)} às ${hm(N.ultimo)}`:'Ainda não houve'}</td></tr><tr><td class="mu">Situação</td><td>${N.faltam?ruim||N.erro?`${N.faltam} serviço${N.faltam>1?'s':''} com novidades para enviar`:`Enviando ${N.faltam} serviço${N.faltam>1?'s':''}. Costuma levar até 2 minutos.`:N.ultimo?'Tudo enviado':'Nenhum serviço liberado ainda. <button class="lk" data-a="go" data-v="servicos">Ver serviços</button>'}</td></tr></tbody></table>
       ${ruim||N.erro?`<p class="erro" role="alert" style="margin:10px 0 0">${NERR[ruim?'reconectar':N.erro]||NERR.servidor}</p>`:''}
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${ruim?`<button class="b bp" data-a="conn">Conectar de novo</button>`:`<a class="b bp" href="${N.raiz?drv(N.raiz):'https://drive.google.com/drive/my-drive'}" target="_blank" rel="noopener">${ic('ext',18)} Abrir a pasta no Drive</a>`}<button class="b" data-a="desliga">Desconectar</button></div></div>`;
   return `<div class="ph"><div><h1>Nuvem da empresa</h1><p class="mu" style="margin:0">As fotos e os dados de cada serviço liberado vão sozinhos para o Google Drive da empresa.</p></div></div>
@@ -1491,7 +1506,7 @@ const A={
   lbs:()=>{NV.f.sl=false;LB=null;A.savesvc()},
   lbok:()=>{leLB();const {nv,sel}=LB;if(!sel.length)return toast('Marque pelo menos uma equipe');LB=null;
     if(nv){NV.ops=sel;NV.f.sl=true;return A.savesvc()}
-    const s=cur();s.ops=sel;sel.forEach(id=>onum(s,id));s.st='and';state.feed.unshift(ev(Date.now(),null,s.id,'Serviço liberado para a equipe','clip'));closeM();R();toast(`${s.nome} liberado para ${sel.map(id=>opBy(id).nome).join(', ')}`)},
+    libera(cur(),sel)},
   pwv:()=>{const p=$('#pw');p.type=p.type==='password'?'text':'password'},
   tenta:()=>grava(),denovo:()=>abre(),
   go:v=>{state.pg=v;state.svc=null;R();$('#pg')&&($('#pg').scrollTop=0)},
@@ -1510,7 +1525,8 @@ const A={
   irnuvem:()=>{closeM();A.go('nuvem')},
   lerdados:()=>{semDados.delete(state.svc);R()},
   sst:v=>{if(v==='and'&&semDrive())return;const s=cur();if(v==='and'&&s.st==='con')return reabre(s);if(v==='and'){LB={nv:false,sel:s.ops.filter(id=>opBy(id)&&opBy(id).st!=='off')};return libForm()}s.st=v;state.feed.unshift(ev(Date.now(),null,s.id,v==='and'?'Serviço liberado para a equipe':v==='con'?'Serviço concluído pelo escritório':'Serviço reaberto','clip'));R();toast(v==='and'?`${s.nome} liberado para a equipe`:v==='con'?`${s.nome} concluído.${ligado()?' Os registros vão para o Drive e saem do servidor.':''}`:`${s.nome} reaberto`)},
-  tog:v=>{const s=cur(),i=s.ops.indexOf(v),o=opBy(v);if(i<0){s.ops.push(v);onum(s,v)}else s.ops.splice(i,1);R();toast(i<0?`${s.nome} liberado para ${o.nome} · pasta ${oFold(s,o)}`:`${s.nome} retirado de ${o.nome}`)},
+  tog:v=>{const s=cur(),i=s.ops.indexOf(v),o=opBy(v);if(s.st==='pla'){if(!semDrive())libera(s,i<0?[...s.ops,v]:[...s.ops]);return}
+    if(i<0){if(s.st==='con')return toast('Serviço concluído. Toque em “Reabrir” para liberar de novo.');libera(s,[...s.ops,v],[v])}else{s.ops.splice(i,1);R();toast(`${s.nome} retirado de ${o.nome}`)}},
   addmar:()=>{const s=cur(),n=novoMarco(s);s.mods.mar=aImpl(s).length;R();toast(`${n} adicionado`)},
   impmar:()=>{const s=cur(),{T}=impMar;let {P,fuso}=impMar;const tp=document.querySelector('[name=mt]:checked')?.value,tra=$('#mtr')?.checked;if(P.length&&!tp)return toast('Diga se os marcos são a implantar ou já georreferenciados');if(!P.length&&!tra)return closeM();
     const fa=+$('#mfu')?.value||fuso;if(fa!==fuso){if(temCoord(s))P=P.map(p=>{if(!naFaixa(p))return p;const g=utmInv(p.E,p.N,fa),u=utm(g.lat,g.lon,fuso);return{...p,E:+u.E.toFixed(3),N:+u.N.toFixed(3)}});else fuso=fa}
@@ -1606,7 +1622,7 @@ const A={
     if(X.tra&&!tem('voo'))s.mods.tra=simplifica(X.tra.A.linhas.filter(l=>l.length>1));
     state.svcs.unshift(s);state.feed.unshift(ev(Date.now(),null,id,`Serviço criado · pasta ${ano} › ${pasta}`,'fold'));state.pg='servico';state.svc=id;state.tab=tem('bat')?'bat':'resumo';
     if(X.tra&&tem('voo'))areaDe(X.tra.A);if(X.pc)ptsDe(X.pc.A);if(X.vvo)voosKml(X.vvo.A);
-    closeM();R();$('#pg').scrollTop=0;if(f.sl&&s.st==='pla')semDrive();else toast(avisos.length?`${pasta} criado. ${avisos[0]}: confira o fuso.`:`${pasta} criado${s.st==='and'?' e liberado para a equipe':' como planejado'}`);
+    closeM();R();$('#pg').scrollTop=0;if(f.sl&&s.st==='pla')semDrive();else if(s.st==='and')avisaLib(id,ops,avisos.length?`${avisos[0]}: confira o fuso.`:'');else toast(avisos.length?`${pasta} criado. ${avisos[0]}: confira o fuso.`:`${pasta} criado como planejado`);
     if(X.prj)sobePrj(s,X.prj.F)},
   updsvc:()=>{leNV();const s=cur(),v=NV,f=v.f,nome=f.sn.trim(),tem=k=>v.tb.includes(k);if(!nome){toast('Digite o nome do serviço');return $('#sn').focus()}
     if(!v.tb.length)return toast('Marque pelo menos um trabalho para a equipe');
@@ -1634,8 +1650,8 @@ const A={
   saveop:()=>{const nome=$('#on').value.replace(/[\/\\:*?"<>|]/g,'').trim();if(!nome){toast('Digite o nome da equipe');$('#on').focus();return}
     if(state.ops.filter(o=>o.st!=='off').length>=state.lic.max){toast(`A licença permite ${state.lic.max} ${state.lic.max>1?'equipes':'equipe'}. Veja os planos em Conta e licença.`);return}
     const o={id:crypto.randomUUID(),nome,tel:$('#ot').value.trim(),mail:$('#oe').value.trim(),st:'pend',dev:'',last:0,svc:null,act:'Aguardando ativação do celular',pos:null,cor:state.ops.length%COLORS.length};
-    state.ops.push(o);[...document.querySelectorAll('[data-osv]:checked')].forEach(i=>{const s=svBy(i.value);if(s){s.ops.push(o.id);onum(s,o.id)}});if(LB)LB.sel.push(o.id);
-    state.feed.unshift(ev(Date.now(),null,null,`Cadastro de ${nome} criado`,'key'));closeM();R();gera(o).finally(()=>{if(LB?.cad&&$('#md').hidden)fecha()})},
+    state.ops.push(o);const M=[...document.querySelectorAll('[data-osv]:checked')].map(i=>svBy(i.value)).filter(Boolean);M.forEach(s=>{s.ops.push(o.id);onum(s,o.id);if(s.st==='pla'&&ligado()){s.st='and';state.feed.unshift(ev(Date.now(),null,s.id,`Serviço liberado para a ${nomeEq(o)}`,'clip'))}});if(LB)LB.sel.push(o.id);
+    state.feed.unshift(ev(Date.now(),null,null,`Cadastro de ${nome} criado`,'key'));closeM();R();gera(o,M).finally(()=>{if(LB?.cad&&$('#md').hidden)fecha()})},
   askok:()=>{const f=askFn;askFn=null;closeM();f&&f()},
   code:v=>{const o=opBy(v);if(o.st==='pend')return gera(o);ask(`Gerar novo código para ${esc(o.nome)}?`,'O celular usado hoje será desconectado e vai precisar do código novo. O que já foi enviado continua aqui.','Gerar novo código',()=>gera(o))},
   copymsg:m=>{(navigator.clipboard?.writeText(m)||Promise.reject()).then(()=>toast('Mensagem copiada')).catch(()=>toast('Não foi possível copiar aqui. Selecione o texto e copie.'))},
