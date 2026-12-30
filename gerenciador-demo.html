@@ -1657,7 +1657,7 @@ function vNuvem(){
       <table style="margin-top:10px"><tbody><tr><td class="mu">Último envio</td><td class="num">${N.ultimo?`${dmy(N.ultimo)} às ${hm(N.ultimo)}`:'Ainda não houve'}</td></tr><tr><td class="mu">Situação</td><td>${N.faltam?ruim||N.erro?`${N.faltam} serviço${N.faltam>1?'s':''} com novidades para enviar`:`Enviando ${N.faltam} serviço${N.faltam>1?'s':''}. Costuma levar até 2 minutos.`:N.ultimo?'Tudo enviado':'Nenhum serviço liberado ainda. <button class="lk" data-a="go" data-v="servicos">Ver serviços</button>'}</td></tr></tbody></table>
       ${ruim||N.erro?`<p class="erro" role="alert" style="margin:10px 0 0">${NERR[ruim?'reconectar':N.erro]||NERR.servidor}</p>`:''}
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${ruim?`<button class="b bp" data-a="conn">Conectar de novo</button>`:`<a class="b bp" href="${N.raiz?drv(N.raiz):'https://drive.google.com/drive/my-drive'}" target="_blank" rel="noopener">${ic('ext',18)} Abrir a pasta no Drive</a>`}<button class="b" data-a="desliga">Desconectar</button></div></div>`;
-  return `<div class="grid g2"><div class="grid" style="align-content:start">${card}<div class="card"><b>Microsoft 365 (OneDrive)</b><br><span class="sm mu">Ainda não está pronto. Enquanto isso, baixe o ZIP em cada serviço, em Arquivos.</span></div></div>${how}</div>`;
+  return `<div class="grid g2"><div class="grid" style="align-content:start">${card}</div>${how}</div>`;
 }
 
 /* ---------- conta ---------- */
