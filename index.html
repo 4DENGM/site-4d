@@ -121,6 +121,8 @@ footer{background:var(--gr);color:#b9bdc2;padding:26px var(--lado) 34px;font-siz
 @media(max-width:380px){h1{font-size:33px}.seg button{padding:0 11px;font-size:14.5px}.apb,.peq .apb{gap:4px 11px}.apb img,.peq .apb img{width:54px}.apb b,.peq .apb b{font-size:22px}}
 @media(max-width:335px){.seg button{padding:0 7px;font-size:13.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* promoção no ar */
+.promo{display:block;padding:12px var(--lado);font-size:clamp(15.5px,1.3vw,17px);background:var(--or);color:#1a0c02;font-weight:600;line-height:1.35;text-align:center;text-wrap:balance;text-decoration:none}.promo:hover{background:#ff9148}.promo u{white-space:nowrap;margin-left:10px;text-underline-offset:5px;text-decoration-thickness:1.5px}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"4D Agrimensura","url":"https://4dagrimensura.com.br/","image":"https://4dagrimensura.com.br/icon-192.png","email":"4d.agrimensura@gmail.com","description":"Programas e serviços de topografia para estradas: aplicativo para a equipe de campo, gerenciador, plugins e automações, levantamento topográfico e treinamento. Campo Grande e região, com atendimento em todo o Brasil.","address":{"@type":"PostalAddress","addressLocality":"Campo Grande","addressRegion":"MS","addressCountry":"BR"},"areaServed":{"@type":"Country","name":"Brasil"},"sameAs":["https://www.instagram.com/4d_agrimensura/"]}</script>
 </head>
@@ -272,6 +274,12 @@ const secao=()=>{const l=+$('#est').value,AI=101500,PJ=100000,d=AI-l-PJ,U=.13,V=
  +`<path d="M160 ${V+28}L112 ${yp+4}M160 ${V+28}V${yp-6}M160 ${V+28}L208 ${yp+4}" stroke="#d6d9dd" stroke-width="7" stroke-linecap="round"/><rect x="138" y="${V+14}" width="44" height="15" rx="5" fill="#8b8f94"/><rect x="112" y="${V-15}" width="84" height="30" rx="9" fill="#fff"/><rect x="192" y="${V-18}" width="20" height="36" rx="5" fill="#8b8f94"/><circle cx="152" cy="${V}" r="7" fill="#7b57c9"/>`
  +`<text x="750" y="${Math.min(yt,yp)-14}" text-anchor="end" class="rs" style="fill:${c}">${d===0?'—':d>0?'↓':'↑'} ${s}</text><text class="m" x="16" y="318">Laranja: cota de projeto</text>`};
 $('#est').oninput=secao;secao();
+
+/* promoção criada na Administração: a faixa aparece sozinha e some no dia seguinte ao fim */
+addEventListener('load',()=>fetch('https://beafoncnslytvliffygk.supabase.co/functions/v1/topografo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"acao":"site_precos"}'}).then(r=>r.ok?r.json():null).then(j=>{
+ const NO={equipe:'Gerenciador mensal',empresa:'Gerenciador anual',completo:'4D Completo',mensal:'4D Topógrafo mensal',anual:'4D Topógrafo anual'},n=s=>+String(s).replace(/\./g,'').replace(',','.'),V=(j?.planos||[]).filter(p=>p.pagar&&NO[p.id]),L=V.filter(p=>p.de&&/^\d{4}-\d\d-\d\d$/.test(p.ate));if(!L.length)return;
+ const D=L.map(p=>Math.floor(100-n(p.preco)/n(p.de)*100+1e-9)),x=Math.max(...D),igual=L.length===V.length&&D.every(d=>d===x);
+ $('#inicio').insertAdjacentHTML('beforebegin',`<a class="promo" href="planos.html"><span>Promoção: ${L.length===1?NO[L[0].id]:igual?'todos os planos':'planos'} com ${x<1?'preço menor':(L.length===1||igual?'':'até ')+x+'% de desconto'}, só até ${L[0].ate.slice(5).split('-').reverse().join('/')}</span> <u>Ver os preços</u></a>`)}).catch(()=>{}));
 }
 </script>
 </body>
