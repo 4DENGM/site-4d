@@ -4,14 +4,14 @@
 (()=>{
 const N=Date.now(),M=6e4,H=36e5,D=864e5,Y=new Date().getFullYear(),BASE='https://demonstracao.invalid';
 const iso=t=>new Date(t).toISOString(),copia=x=>JSON.parse(JSON.stringify(x)),p2=n=>String(n).padStart(2,'0'),p3=n=>String(n).padStart(3,'0'),vg=(x,d)=>x.toFixed(d).replace('.',',');
-const T={operadores:[],servicos:[],painel:[],campo:[]};
+const T={operadores:[],servicos:[],painel:[],campo:[],modelo:[]};
 const NV={conta:'empresa@exemplo.com.br',estado:'ok',ultimo:iso(N-3*M),faltam:0,erro:null,raiz:'demo',pastas:{},guardados:{}};
 let K=null; // o que a demonstração usa do programa
 const avisa=t=>K?.toast(t);
 
 /* ---------- servidor de mentira ---------- */
 const consulta=tb=>{let desde='';const q={select:()=>q,gt:(c,v)=>{desde=v;return q},order:()=>q,range:async(a,b)=>({data:copia(T[tb].filter(x=>!desde||x.atualizado>desde).slice(a,b+1)),error:null}),then:(ok,no)=>Promise.resolve({data:copia(T[tb]),error:null}).then(ok,no),
-  upsert:async L=>{for(const x of copia(L)){const k=tb==='painel'?'empresa_id':'id',v=T[tb].find(y=>y[k]===x[k]);if(v)Object.assign(v,x);else T[tb].push(x);if(tb==='servicos'&&x.st!=='pla'&&!NV.pastas[x.id])setTimeout(()=>{if(NV.estado!=='ok')return;NV.pastas[x.id]=['demo','demo'];NV.ultimo=iso(Date.now())},5000)}return{error:null}}};return q};
+  upsert:async L=>{for(const x of copia(L)){const k=tb==='painel'||tb==='modelo'?'empresa_id':'id',v=T[tb].find(y=>y[k]===x[k]);if(v)Object.assign(v,x);else T[tb].push(x);if(tb==='servicos'&&x.st!=='pla'&&!NV.pastas[x.id])setTimeout(()=>{if(NV.estado!=='ok')return;NV.pastas[x.id]=['demo','demo'];NV.ultimo=iso(Date.now())},5000)}return{error:null}}};return q};
 const RPC={
   minha_licenca:()=>({id:'demo',empresa:'4D Agrimensura',gestor:'Gestor',plano:'Empresa',ops:10,ate:iso(N+240*D).slice(0,10),apps:['gerenciador','agrimensor'],dias:240,tolerancia:7,motivo:null}),
   numeracao:()=>({[Y]:Math.max(5,...T.servicos.filter(s=>s.ano===Y).map(s=>s.num))}),

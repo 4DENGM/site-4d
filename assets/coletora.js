@@ -73,7 +73,7 @@ function leJXL(t){
  if(!cru.length)throw erro('Não encontrei pontos neste arquivo.');
  for(x of cru){const n=cabe(tx(x,'Name'),40)||'?',c=cabe(tx(x,'Code'),60),met=tx(x,'SurveyMethod'),g=fi(x,'ComputedGrid')||fi(x,'Grid')||RD.get(x.getAttribute('ID'))||RD.get(n),w=fi(x,'WGS84');
   let N=num(tx(g,'North')),E=num(tx(g,'East')),z=num(tx(g,'Elevation'));
-  if(!utmOk(N,E)&&w&&A.mc!=null&&window.PROC4D){const u=PROC4D.utm(num(tx(w,'Latitude')),num(tx(w,'Longitude')),A.mc);N=u.N;E=u.E;z=num(tx(w,'Height'))}
+  if(!utmOk(N,E)&&w&&A.mc!=null&&globalThis.PROC4D){const u=PROC4D.utm(num(tx(w,'Latitude')),num(tx(w,'Longitude')),A.mc);N=u.N;E=u.E;z=num(tx(w,'Height'))}
   const base=/FromBase/i.test(tx(x,'Method'));if(!utmOk(N,E)||!isFinite(z)){if(!base)A.ruins.push(n);continue}
   const no=tx(x,'Notes','Note'),pn=no.match(/\bPN\s+(.{1,40}?)\s*$/);
   if(base){nota.set(n,{nome:n,marco:cabe(pn?.[1],40),N,E,z});continue}if(/KeyedIn/i.test(met)){A.K.push({n,c,N,E,z});continue}
@@ -170,7 +170,7 @@ function mede(r,x,T){
  const l1=x?.vis?.l1,pelaCota=()=>S[0]&&S[1]&&S[0].cota!=null&&S[1].cota!=null?(S[0].cota>=S[1].cota?0:1):0;let m=l1&&r.a!=null&&!r.duv?(l1==='mon'?r.a:1-r.a):r.mc!=null?r.mc:null;if(m==null){m=pelaCota();o.porCota=1;if(l1&&r.duv)av('Lados definidos pela cota do fundo')}
  o.im=m;o.mon=S[m];o.jus=S[1-m];o.N=o.mon&&o.jus?(o.mon.N+o.jus.N)/2:(o.mon||o.jus).N;o.E=o.mon&&o.jus?(o.mon.E+o.jus.E)/2:(o.mon||o.jus).E;
  if(o.mon&&o.jus){o.L=Math.hypot(o.mon.N-o.jus.N,o.mon.E-o.jus.E);if(o.mon.cota!=null&&o.jus.cota!=null&&o.L>1){o.i=(o.mon.cota-o.jus.cota)/o.L*100;if(!o.porCota&&o.mon.cota-o.jus.cota<-.03)av('O fundo da jusante está mais alto que o da montante')}
-  const az=r.az??(T?retas([],T)({N:o.N,E:o.E})?.az??null:null);if(az!=null){let g=Math.abs((Math.atan2(o.jus.E-o.mon.E,o.jus.N-o.mon.N)-az)*180/Math.PI)%180;g=Math.abs(g-90);o.escM=g;if(g>67.5)o.lon=1;else o.esc=ESC.reduce((a,b)=>Math.abs(b-g)<Math.abs(a-g)?b:a)}}
+  const az=r.az??(T?retas([],T)({N:o.N,E:o.E})?.az??null:null);o.az=az;if(az!=null){let g=Math.abs((Math.atan2(o.jus.E-o.mon.E,o.jus.N-o.mon.N)-az)*180/Math.PI)%180;g=Math.abs(g-90);o.escM=g;if(g>67.5)o.lon=1;else o.esc=ESC.reduce((a,b)=>Math.abs(b-g)<Math.abs(a-g)?b:a)}}
  else av(`Só a boca de ${o.mon?l1||r.mc!=null?'montante':'um lado':'jusante'} foi medida`);
  if(!todas.length)av('Sem fundo e sem topo: vale só a posição');else if(!md.length)av(todas.some(l=>l.t)?'Sem o fundo medido':todas.some(l=>l.f?.[7])?'Obstruído e sem o topo: o fundo verdadeiro não foi medido':'Sem o topo medido: não dá para conferir o diâmetro');
  if(md.length&&D>0){const lados=S.filter(s=>s?.L.some(l=>l.f!=null&&l.t!=null)).length,men=livre.length&&perto&&perto<D-.05&&livre.every(v=>v<=perto+.06);
@@ -179,5 +179,12 @@ function mede(r,x,T){
   if(o.dOr==='app'&&dCod>0&&Math.abs(dCod-D)>.05)av(`O código da coletora diz ${v2(dCod)}`)}
  const nl={Simples:1,Duplo:2,Triplo:3}[x?.lin];if(nl&&o.lin&&nl!==o.lin&&todas.length)av(`No app é ${x.lin.toLowerCase()}, e no arquivo ${o.lin===1?'há 1 linha':`há ${o.lin} linhas`}`);
  o.ob=todas.length>0&&S.some(s=>s?.L.some(l=>l.ob));o.as=Math.max(0,...S.flatMap(s=>s?s.L.map(l=>l.as):[]));return o}
-window.COLET4D={LIB,DIZ,ls8,simples,le,chave,padrao,grupo,leArquivo,leJXL,leCSV,corrige,monta,liga,poe,mede,di,sem,LIM};
+/* o que vai para a ficha do relatório: uma linha por boca, com a média das linhas quando há mais de uma. alt = o ortométrica, h geométrica */
+const mdL=(s,k)=>{const v=s.L.map(l=>l[k]).filter(v=>v!=null);return v.length?arr(v.reduce((a,b)=>a+b,0)/v.length):null};
+function resumo(r,x,T,alt){const m=mede(r,x,T),l=s=>s?{E:arr(s.E),N:arr(s.N),t:mdL(s,'t'),f:mdL(s,'f'),c:s.cota}:null;return{o:r.o,h:alt||'',mon:l(m.mon),jus:l(m.jus),i:m.i==null?null:arr(m.i,2),esc:m.lon?null:m.esc??null,lon:m.lon?1:0,D:m.D,lin:m.lin,gal:m.gal,E:arr(m.E),N:arr(m.N),...(m.mon&&m.jus||x?.vis?.l1||r.mc!=null?{}:{um:1,mon:l(m.mon||m.jus),jus:null})}}
+/* item do app com a medida da coletora; x vazio = bueiro medido sem registro no app, com o nome n */
+const LINS=['Simples','Duplo','Triplo','Quádruplo'];
+function item(x,r,T,alt,n){if(!r)return x;const k=resumo(r,x,T,alt),y=x||{id:n,cat:'bu',tip:k.gal?'Galeria':'Bueiro tubular',tipo:k.gal?'Galeria':'Bueiro tubular',est:'Medido na coletora, sem registro no aplicativo',fs:[],fotos:[],obs:''},tub=y.tipo==='Bueiro tubular',z={...y,rk:k,E:k.E,N:k.N,la:null,lo:null};
+ if(!z.lin&&LINS[k.lin-1])z.lin=LINS[k.lin-1];if(k.D){if(tub&&!(num(z.dia==='Outro'?z.diaO:z.dia)>0))z.dia=String(k.D);else if(!tub&&!(num(z.alt)>0))z.alt=String(k.D)}if(!z.pc)z.pc=[...new Set(r.P.map(p=>p[0]))].slice(0,8).join(', ');return z}
+globalThis.COLET4D={LIB,DIZ,ls8,simples,le,chave,padrao,grupo,leArquivo,leJXL,leCSV,corrige,monta,liga,poe,mede,item,di,sem,LIM};
 }
