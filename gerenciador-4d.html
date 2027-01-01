@@ -210,7 +210,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 #pg{flex:1;min-height:0;overflow:auto;padding:16px 16px 32px}
 .wrap{max-width:1500px;margin:0 auto}
 .avz{padding:10px 14px 0;flex:none}.avz .ban{margin:0}
-.cp{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr)}
+.cp{--pzm:300px;--pzl:clamp(var(--pzm),var(--pz,0px),50vw);position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--pzl);grid-template-rows:minmax(0,1fr)}
 .cp>#pg{padding:0}.cp>#pg.pd{padding:14px}
 .cp>#pg.mapa{overflow:hidden}#pg.mapa #tabc,#vmap,#bmap,.pnm #map{height:100%}
 #vmap .mg.vm,#bmap .mg.vm,.pnm .mg{height:100%;border:0;border-radius:0}
@@ -248,10 +248,31 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .pnm .lgm{position:absolute;left:10px;bottom:30px;z-index:1;margin:0;padding:6px 11px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);box-shadow:0 2px 8px #0004;pointer-events:none}
 .sgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid var(--ln);border-radius:12px;background:var(--bg)}.sgs button{min-height:36px;border:0;border-radius:9px;background:none;color:var(--mu);font-weight:800;font-size:13px;cursor:pointer;padding:0}.sgs button[aria-pressed=true]{background:var(--or);color:var(--on)}
 .mis{display:flex;flex-wrap:wrap;gap:5px}.mi{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border-radius:8px;background:var(--bg);border:1px solid var(--ln);font-size:12px;font-weight:800;color:var(--mu);cursor:pointer}.mi:hover{border-color:var(--or)}.mi.e-an{color:var(--ink);border-color:color-mix(in srgb,var(--or) 55%,var(--ln))}.mi.e-an svg{color:var(--or)}.mi.e-ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--ln))}.mi.e-re{color:var(--er);border-color:color-mix(in srgb,var(--er) 55%,var(--ln))}
+.mi u{display:none;text-decoration:none;color:var(--ink);font-weight:700}
 /* cartões no lugar da tabela, quando a tela é estreita */
 .mc{padding:11px 14px;border-bottom:1px solid var(--ln)}.mc .a{display:flex;align-items:center;gap:8px}.mc .a>b{flex:1;font-size:15.5px;font-weight:800;overflow-wrap:anywhere}.mc .c{font-size:13px;color:var(--mu);margin-top:3px;overflow-wrap:anywhere}.mc .c>b{color:var(--ink);font-weight:700}.mc .mis,.mc .vb{margin:9px 0 0}.mc .lk{min-height:30px;padding-right:16px}
 .wrap .mc{border:1px solid var(--ln);border-radius:14px;background:var(--s1);margin-bottom:10px;padding:12px 14px}
-@media(min-width:1800px){.cp{grid-template-columns:minmax(0,1fr) 340px}.et{height:66px}.et b{font-size:12.5px}}
+@media(min-width:1800px){.cp{--pzm:340px}.et{height:66px}.et b{font-size:12.5px}}
+/* a divisa com a aba da direita: puxar muda o tamanho. O menor é o padrão (--pzm) e o maior é metade da tela */
+.pxa{position:absolute;right:var(--pzl);top:0;bottom:0;width:12px;margin-right:-9px;z-index:5;cursor:col-resize;touch-action:none}
+.pxa::before{content:"";position:absolute;left:2px;top:0;bottom:0;width:3px;background:var(--or);opacity:0;transition:opacity .15s}
+.pxa::after{content:"";position:absolute;left:1px;top:50%;width:5px;height:44px;margin-top:-22px;border-radius:3px;background:var(--mu);opacity:.75}
+.pxa:hover::before,.pxa:focus-visible::before,.pxn .pxa::before{opacity:1}.pxa:hover::after,.pxa:focus-visible::after,.pxn .pxa::after{background:var(--or);opacity:1}.pxa:focus-visible{outline:0}
+.pxn,.pxn *{cursor:col-resize!important;user-select:none;-webkit-user-select:none}.pxn .cp>:not(.pxa){pointer-events:none}
+.cp.fino .pxa{display:none}
+/* aba larga: letras e botões crescem junto. Meio apertado: a tabela vira cartões, como já acontece nas telas pequenas */
+@media(max-width:699px){.pxa{display:none}}
+@media(min-width:700px){
+  .cp:not(.fino)>.pz>.pz1,.cp:not(.fino)>.pz>.pz2{container:aba/inline-size}.cp>#pg{container:meio/inline-size}.pnm{container:meio/inline-size}
+  @container aba (min-width:400px){.et{height:74px}.et b{font-size:13.5px}.et span{font-size:12px}.acs .b{font-size:14px;min-height:52px}.dl{font-size:14.5px}.nt{font-size:13.5px}.sgs button{font-size:14px}}
+  @container aba (min-width:440px){.svs .mi{height:31px;font-size:13px}.svs .mi u{display:inline}.svs .svb .tx>b{font-size:16px}.svs .svb .tx>span,.svs .svb .pc_{font-size:14px}.acs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @container aba (min-width:600px){.ets{grid-template-columns:repeat(5,minmax(0,1fr))}.acs{grid-template-columns:repeat(4,minmax(0,1fr))}.et b{font-size:14px}}
+  @container meio (max-width:1066px){.cp>#pg .tw th,.cp>#pg .tw td{padding-left:10px;padding-right:10px}}
+  @container meio (max-width:950px){.cp>#pg .tw th,.cp>#pg .tw td{padding-left:7px;padding-right:7px}.cp>#pg .tw th{white-space:normal;line-height:1.2}}
+  @container meio (max-width:830px){.tw.tc{display:none}.mcs{display:block}.er_{grid-template-columns:44px minmax(0,1fr) 110px 18px}}
+  @container meio (max-width:717px){.kst svg{display:none}.kst div{padding:9px 10px;font-size:12.5px}}
+  @container meio (max-width:578px){.kst{flex-wrap:wrap}.kst div{flex:1 1 45%;border-bottom:1px solid var(--ln)}}
+}
 /* painel estreito: as etapas viram uma coluna, e as ações abrem por cima. Vale sozinho nas telas menores */
 .cp.fino{grid-template-columns:minmax(0,1fr) 98px}
 .fino .pz2{display:none}.fino .pz1{padding:8px 7px;border:0;overflow-y:auto;flex:1}.fino .pz1 h4 span{display:none}.fino .pz1 h4 button{margin:0 auto;width:100%;height:30px}.fino .pz1 h4 svg{transform:rotate(180deg)}
@@ -444,7 +465,7 @@ if(ESRI&&Date.now()<ESRI_ATE&&window.MAPA)MAPA.sat=`https://ibasemaps-api.arcgis
 const SB='https://beafoncnslytvliffygk.supabase.co',PUB='sb_publishable_hLlE8cq9K_PFo8XNUZAgUA_k2Uf0qRV',KEY='ger4d-tela';
 const CFG={tol:3,tempo:60,raiz:'4D Agrimensura'};
 let ui={};try{ui=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const state={r:'abrindo',pg:'painel',svc:null,tab:'resumo',fil:'all',q:'',sol:!!ui.sol,malha:!!ui.malha,sat:!!ui.sat,fino:!!ui.fino,ab:false,pab:'sv',msel:null,user:null,conn:null,ops:[],svcs:[],feed:[],lic:null,cfg:{...CFG},merged:{}};
+const state={r:'abrindo',pg:'painel',svc:null,tab:'resumo',fil:'all',q:'',sol:!!ui.sol,malha:!!ui.malha,sat:!!ui.sat,fino:!!ui.fino,pzw:+ui.pzw>0&&+ui.pzw<9999?+ui.pzw:0,ab:false,pab:'sv',msel:null,user:null,conn:null,ops:[],svcs:[],feed:[],lic:null,cfg:{...CFG},merged:{}};
 const HX=new URLSearchParams(location.hash.slice(1)),convite=HX.get('convite');let volta=HX.has('nuvem')?{pedido:HX.get('nuvem'),codigo:HX.get('cod')}:null,infoConv=null,aviso='',lidoEm=0;
 const db=window.supabase?.createClient(SB,PUB,{auth:{storageKey:'ger4d-login'}});
 const LINHAS={
@@ -486,7 +507,7 @@ function atividade(id){
       else L.push(ev(c.at,c.op,s.id,`${c.c}: ${{pend:!c.d.v?'em preparação':c.d.nm?`nome “${c.d.nm}”`:'desmarcado',ras:'rastreio iniciado',fim:'tempo concluído',ok:'concluído'}[c.d.st]||''}`,{ras:'timer',fim:'bell'}[c.d.st]||'tri'))});
     L.push(...Object.values(g))}
   return L.sort((a,b)=>b.t-a.t)}
-const mexendo=()=>!$('#md').hidden||VM?.mao||VM?.api?.m.isMoving()||MG?.mao||MG?.api?.m.isMoving()||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
+const mexendo=()=>!!PXA||!$('#md').hidden||VM?.mao||VM?.api?.m.isMoving()||MG?.mao||MG?.api?.m.isMoving()||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
 /* a cada 20 s, com a página à vista, busca o que mudou no campo */
 let deve=false; // chegou novidade com uma janela aberta: a tela muda na próxima busca
 async function busca(){
@@ -944,7 +965,8 @@ function grava(){return fila=fila.then(async()=>{
     if(['23505','23514','42501'].includes(e.code)){ // número repetido, limite do plano ou licença bloqueada: volta ao que está no servidor
       mostraEstado('ok');closeM();await abre();toast(e.code==='23505'?'Outra pessoa criou um serviço ao mesmo tempo. Cadastre de novo.':e.code==='23514'?'O plano não permite mais equipes. Veja os planos em Conta e licença.':'O servidor não aceitou a mudança.')}
     else{mostraEstado('erro');toast(navigator.onLine?'O servidor não respondeu. Tente de novo.':'Sem internet: a mudança ainda não foi salva.')}}})}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({sol:state.sol,malha:state.malha,sat:state.sat,fino:state.fino}))}catch{}if(state.r==='main')grava()}
+const guardaUi=()=>{try{localStorage.setItem(KEY,JSON.stringify({sol:state.sol,malha:state.malha,sat:state.sat,fino:state.fino,pzw:state.pzw}))}catch{}};
+function save(){guardaUi();if(state.r==='main')grava()}
 let td;const saveDepois=()=>{clearTimeout(td);td=setTimeout(save,800)};
 addEventListener('beforeunload',e=>{if(mudou().length)e.preventDefault()});
 addEventListener('online',()=>{if(estado==='erro')grava()});
@@ -1056,6 +1078,18 @@ const bNovo=`<button class="b bp bs" data-a="newsvc">${ic('plus',18)}<span>Novo<
 /* painel da direita estreito: sozinho nas telas menores; nas grandes, quando a pessoa escolhe */
 const fino=()=>innerWidth>699&&(innerWidth<1100||!!state.fino);
 [699,1099].forEach(w=>matchMedia(`(max-width:${w}px)`).addEventListener('change',()=>{$('.cp:not(.pn)')?.classList.toggle('fino',fino());VM?.api?.m.resize()}));
+/* a aba da direita muda de tamanho puxando a divisa (ou com as setas do teclado). Dois cliques voltam ao tamanho padrão. Os limites estão no estilo; fica guardado só neste computador */
+let PXA=null;
+const lgPz=w=>{state.pzw=w>0?Math.round(w):0;document.documentElement.style.setProperty('--pz',state.pzw+'px')},
+  pzMin=()=>parseFloat(getComputedStyle($('.cp')).getPropertyValue('--pzm'))||300,
+  fimPz=()=>{const a=$('.cp>.pz');if(a){const w=a.offsetWidth;lgPz(w>pzMin()?w:0);$('.pxa')?.setAttribute('aria-valuenow',w)}guardaUi()},
+  alca=()=>`<div class="pxa" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Tamanho da aba da direita" aria-valuemin="300" aria-valuemax="${Math.round(innerWidth/2)}" aria-valuenow="${state.pzw||300}" title="Puxe para mudar o tamanho. Dois cliques voltam ao padrão"></div>`;
+lgPz(state.pzw);
+addEventListener('pointerdown',e=>{if(e.button||!e.target.closest?.('.pxa'))return;e.preventDefault();PXA={id:e.pointerId,x:e.clientX,w:$('.cp>.pz').offsetWidth};document.documentElement.classList.add('pxn')});
+addEventListener('pointermove',e=>{if(PXA?.id===e.pointerId)lgPz(PXA.w+PXA.x-e.clientX)});
+['pointerup','pointercancel','blur'].forEach(t=>addEventListener(t,()=>{if(!PXA)return;PXA=null;document.documentElement.classList.remove('pxn');fimPz()}));
+addEventListener('dblclick',e=>{if(e.target.closest?.('.pxa')){lgPz(0);fimPz()}});
+addEventListener('keydown',e=>{if(!e.target.classList?.contains('pxa')||!/^Arrow(Left|Right)$/.test(e.key))return;e.preventDefault();lgPz($('.cp>.pz').offsetWidth+(e.key==='ArrowLeft'?24:-24));fimPz()});
 /* as ações abertas por cima, no painel estreito e no celular */
 function poeAb(v){state.ab=v;$('.cp:not(.pn)')?.classList.toggle('ab',v);document.querySelectorAll('[data-a=ab][aria-expanded]').forEach(b=>b.setAttribute('aria-expanded',v))}
 function shell(body){
@@ -1092,13 +1126,13 @@ function etapas(s){
   return L}
 const tile=(k,i,n,tx,p=0,c='')=>`<button class="et ${c}" data-a="tab" data-v="${k}" aria-current="${state.tab===k}">${ic(i)}<b>${n}</b><span class="num">${tx}</span>${p?`<i style="width:${p*100}%"></i>`:''}</button>`;
 /* as etapas em miniatura, na lista de serviços: cada uma abre o serviço já nela */
-const chips=s=>`<div class="mis">${etapas(s).map(e=>{const con=s.st==='con',t=con?'':e.q?`${e.f}/${e.q}`:e.q==null&&e.f?e.f:'';return `<button class="mi num ${con?'e-ok':e.c}" data-a="svt" data-v="${s.id}|${e.k}" title="${e.n}${t?`: ${e.tx}`:''}" aria-label="${e.n}${t?`: ${e.tx}`:''}">${ic(e.i,15)}${t}</button>`}).join('')}</div>`;
+const chips=s=>`<div class="mis">${etapas(s).map(e=>{const con=s.st==='con',t=con?'':e.q?`${e.f}/${e.q}`:e.q==null&&e.f?e.f:'';return `<button class="mi num ${con?'e-ok':e.c}" data-a="svt" data-v="${s.id}|${e.k}" title="${e.n}${t?`: ${e.tx}`:''}" aria-label="${e.n}${t?`: ${e.tx}`:''}">${ic(e.i,15)}<u>${e.n}</u>${t}</button>`}).join('')}</div>`;
 const banLic=()=>{const L=state.lic,d=L.dias,t=testando();if(d>(t?3:7))return '';const f=d+L.tol;return `<div class="ban">${ic('bell',24)}<div class="tx"><b>${d<0?`A licença venceu em ${dmy(L.ate)}`:d?`${t?'O teste grátis termina':'A licença vence'} em ${d} dia${d>1?'s':''}`:t?'O teste grátis termina hoje':'A licença vence hoje'}</b><br><span class="sm mu">${d<0?(f?`O acesso é bloqueado em ${f} dia${f>1?'s':''}, sem apagar nada. `:'Hoje é o último dia antes do bloqueio. Nada será apagado. '):t?'Escolha um plano para continuar. Os seus serviços ficam guardados.':''}</span></div><button class="b bp" data-a="plano" data-v="${t?'planos">Ver planos':'conta">Renovar'}</button></div>`};
 
 /* ---------- painel ---------- */
 function vPainel(){
   const n=alertas().length,k=state.pab;
-  return `<div class="cp pn"><div class="pnm"><div class="kst">${kpis()}</div>${mapaPainel()}</div>
+  return `<div class="cp pn"><div class="pnm"><div class="kst">${kpis()}</div>${mapaPainel()}</div>${alca()}
   <aside class="pz"><div class="pz1"><div class="sgs">${[['sv','Serviços'],['at',`Atenção${n?` ${n}`:''}`],['eq','Equipes']].map(([v,t])=>`<button data-a="pab" data-v="${v}" aria-pressed="${k===v}">${t}</button>`).join('')}</div></div>
   ${k==='at'?`<div class="pz2">${alerts()}</div>`:k==='eq'?`<div class="pz2">${opsNow()}<h4 style="margin:20px 0 4px">Atividade em campo</h4>${feedList(atividade().slice(0,12))}</div>`:`<div class="pz2 svs" id="svs">${listaServ()}</div>`}</aside></div>`;
 }
@@ -1231,7 +1265,7 @@ function vServico(){
   const E=etapas(s),gd=falta(s),n=s.ops.length,arq=s.mods.arq?.length,cad=temT(s,'cad'),F={resumo:['Serviço',tResumo],equipe:['Equipe',tEquipe],marcos:['Marcos',tMarcos],voo:['Drone',tVoo],lev:['Levantamento',tLev],bat:['Batimetria',tBat],pts:['Locação',tPts],cad:['Caderneta',tCad],arq:['Arquivos',tArq]};
   if(!['resumo','equipe',...E.map(e=>e.k),...(cad?['cad']:[]),'arq'].includes(state.tab))state.tab='resumo';
   const t=state.tab,p=gd&&t!=='resumo'?{c:'pd'}:F[t][1](s);if(gd)p.d=vGuardado(s);
-  return `<div class="cp${fino()?' fino':''}${state.ab?' ab':''}"><div id="pg" class="${p.c||''}"><div id="tabc">${p.d}</div></div><button class="veu" data-a="ab" aria-label="Fechar as ações"></button>
+  return `<div class="cp${fino()?' fino':''}${state.ab?' ab':''}"><div id="pg" class="${p.c||''}"><div id="tabc">${p.d}</div></div><button class="veu" data-a="ab" aria-label="Fechar as ações"></button>${alca()}
   <aside class="pz" id="pz" aria-label="Etapas e ações"><div class="pz1"><h4><span>Etapas</span><button data-a="fino" aria-label="${state.fino?'Alargar':'Estreitar'} o painel" title="${state.fino?'Alargar':'Estreitar'} o painel">${ic('next',16)}</button><button class="fx" data-a="ab" aria-label="Fechar">✕</button></h4>
     <div class="ets">${tile('resumo','grid','Resumo',`${Math.round(prog(s)*100)}%`,prog(s))}${tile('equipe','users','Equipe',n?pl(n,'equipe','equipes'):'nenhuma')}${E.map(e=>tile(e.k,e.i,e.n,e.tx,gd?0:e.p,e.c)).join('')}${cad?tile('cad','nota','Caderneta',gd?'':s.cads.length?pl(s.cads.length,'base','bases'):'nenhuma'):''}${tile('arq','fold','Arquivos',arq?pl(arq,'projeto','projetos'):'')}<button class="et acx" data-a="ab" aria-expanded="${!!state.ab}">${ic('plus')}<b>Ações</b></button></div></div>
   <div class="pz2" id="pz2"><h4><span>${F[t][0]}</span><button class="fx" data-a="ab" aria-label="Fechar">✕</button></h4>${p.a?`<div class="acs">${p.a}</div>`:''}${p.x||(p.a?'':'<p class="nt" style="margin:0">Aguarde a leitura dos registros.</p>')}</div></aside></div>`;
