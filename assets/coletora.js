@@ -145,13 +145,21 @@ function monta(P,T){
   b.o=b.m.every(m=>m.P.every(p=>p.o==='p'))?'p':'r';b.cer=b.m.some(m=>m.P.some(p=>p.cer||p.sup));const s=b.m.map(m=>m.P.find(p=>p.lado)?.lado||'');b.mc=s[0]==='m'||s[1]==='j'?0:s[0]==='j'||s[1]==='m'?1:null});
  return B.sort((x,y)=>Math.min(...x.m.map(m=>m.P[0].i))-Math.min(...y.m.map(m=>m.P[0].i)))}
 
+/* eixo e bordos da pista em cima do bueiro: de cada um, o ponto medido mais perto da linha entre as bocas, até 4 m. Guardado como [nome, E ou B, N, E, cota, boca] */
+const naPista=P=>P.filter(p=>(p.tipo==='EX'||p.tipo==='BP')&&p.z!=null);
+function pista(b,P){if(!b.m[1])return[];const A=b.m[0].c,dN=b.m[1].c.N-A.N,dE=b.m[1].c.E-A.E,L=Math.hypot(dN,dE);if(L<2)return[];
+ const C=[];P.forEach(p=>{const n=p.N-A.N,e=p.E-A.E;if(Math.abs(n)>99||Math.abs(e)>99)return;const a=(n*dN+e*dE)/L,f=Math.abs(n*dE-e*dN)/L;if(f<=4&&a>-1&&a<L+1)C.push({p,a,f})});C.sort((x,y)=>x.f-y.f);
+ const ex=C.find(c=>c.p.tipo==='EX'),m=ex?ex.a:L/2;return[[ex,'E',-1],[C.find(c=>c.p.tipo==='BP'&&c.a<m),'B',0],[C.find(c=>c.p.tipo==='BP'&&c.a>m),'B',1]].filter(x=>x[0]).map(([c,t,k])=>[c.p.n,t,arr(c.p.N),arr(c.p.E),arr(c.p.z),k])}
+
 /* ---------- 6. Liga cada bueiro do arquivo ao bueiro registrado no app, pela posição das fotos ---------- */
 function encaixa(b,x){
  const f=r=>(x.fs||[]).find(f=>f.r===r&&f.E!=null),fa=f('a'),fb=f('b'),[A,B]=b.m.map(m=>m.c),X=x.E==null?null:{N:x.N,E:x.E};let d=Infinity,a=null,duv=0;
  if(fa&&fb&&B){const u=(di(A,fa)+di(B,fb))/2,v=(di(A,fb)+di(B,fa))/2;d=Math.min(u,v);a=u<=v?0:1;duv=Math.abs(u-v)<3}
  else if(fa||fb){const q=[];[[fa,0],[fb,1]].forEach(([g,k])=>g&&[A,B].forEach((m,i)=>m&&q.push([di(m,g),k?1-i:i])));q.sort((p,r)=>p[0]-r[0]);d=q[0][0];a=q[0][1];duv=!!q[1]&&q[1][1]!==a&&q[1][0]-d<3}
  if(X)d=Math.min(d,a==null?Math.min(...[A,B,b.c].filter(Boolean).map(m=>di(m,X))):d);
- const nums=new Set(b.P.map(p=>String(p[0]).toUpperCase())),pc=String(x.pc||'').toUpperCase(),fx=pc.match(/^\s*(\d+)\s*(?:-|A|ATE)\s*(\d+)\s*$/),pcOk=pc&&(nums.has(pc.trim())||pc.split(/[\s,;/]+/).some(k=>k&&nums.has(k))||fx&&[...nums].some(n=>+n>=+fx[1]&&+n<=+fx[2]));
+ /* nome do ponto que a equipe pôs em cada foto: liga o bueiro e diz qual boca é qual */
+ const nl=['a','b'].map(k=>String(x.vis?.[k]?.pt||'').trim().toUpperCase()),on=nl.map(q=>q?b.m.findIndex(m=>m.P.some(p=>String(p.n).toUpperCase()===q)):-1);if(B&&(on[0]>=0||on[1]>=0)&&on[0]!==on[1]&&d<80){a=on[0]>=0?on[0]:1-on[1];duv=0}
+ const nums=new Set(b.P.map(p=>String(p[0]).toUpperCase())),pc=(String(x.pc||'').trim()||nl.filter(Boolean).join(' ')).toUpperCase(),fx=pc.match(/^\s*(\d+)\s*(?:-|A|ATE)\s*(\d+)\s*$/),pcOk=pc&&(nums.has(pc.trim())||pc.split(/[\s,;/]+/).some(k=>k&&nums.has(k))||fx&&[...nums].some(n=>+n>=+fx[1]&&+n<=+fx[2]));
  const h=b.m[0].t&&x.t?Math.abs(b.m[0].t-x.t)/36e5:0;return{d,a,duv,pc:!!pcOk,k:d+Math.min(4,h*.3)-(pcOk&&d<80?100:0)}}
 function liga(B,X){
  const C=[];B.forEach((b,i)=>{b.x=null;X.forEach((x,j)=>{if(x.E!=null&&Math.abs(x.E-b.c.E)+Math.abs(x.N-b.c.N)>300)return;const e=encaixa(b,x);if(e.k<=40)C.push({i,j,...e})})});C.sort((p,q)=>p.k-q.k);
@@ -159,7 +167,7 @@ function liga(B,X){
 function poe(b,x,e){b.x=x;b.perto=0;if(!x){b.d=b.a=null;b.duv=0;return}e=e||encaixa(b,x);Object.assign(b,{d:e.d,a:e.a,duv:e.duv})}
 
 /* ---------- 7. Medidas. r = o que ficou guardado, x = bueiro do app (pode faltar), T = trecho do serviço ---------- */
-const COM=[.3,.4,.5,.6,.8,1,1.2,1.5,2],ESC=[0,15,30,45,60],v2=v=>v.toFixed(2).replace('.',','),arr=(v,c=3)=>+v.toFixed(c);
+const COM=[.3,.4,.5,.6,.8,1,1.2,1.5,2],ESC=[0,15,30,45,60],v2=v=>v.toFixed(2).replace('.',','),arr=(v,c=3)=>+v.toFixed(c),PER=Math.PI/180;
 function mede(r,x,T){
  const gal=x?x.tip==='Galeria':r.g===1,S=[0,1].map(k=>{const P=r.P.filter(p=>p[5]===k);if(!P.length)return null;const n=Math.max(...P.map(p=>p[6]))+1,L=[];for(let i=0;i<n;i++){const q=P.filter(p=>p[6]===i),f=q.find(p=>p[1]==='f'),t=q.find(p=>p[1]==='t');if(f||t)L.push({f,t})}const c=L.length?L.map(l=>l.f||l.t):P;return{P,L,N:c.reduce((a,p)=>a+p[2],0)/c.length,E:c.reduce((a,p)=>a+p[3],0)/c.length}});
  const dApp=x?num(gal?x.alt:x.dia==='Outro'?x.diaO:x.dia):NaN,cod=r.P.map(p=>p[8]).filter(Boolean),dCod=cod.length?meio(cod):NaN,todas=S.flatMap(s=>s?s.L:[]),md=todas.filter(l=>l.f&&l.t&&l.f[4]!=null&&l.t[4]!=null).map(l=>l.t[4]-l.f[4]),livre=todas.filter(l=>l.f&&l.t&&!l.f[7]&&l.f[4]!=null&&l.t[4]!=null).map(l=>l.t[4]-l.f[4]),dm=meio(livre),perto=COM.find(c=>Math.abs(c-dm)<=.06);
@@ -172,6 +180,11 @@ function mede(r,x,T){
  if(o.mon&&o.jus){o.L=Math.hypot(o.mon.N-o.jus.N,o.mon.E-o.jus.E);if(o.mon.cota!=null&&o.jus.cota!=null&&o.L>1){o.i=(o.mon.cota-o.jus.cota)/o.L*100;if(!o.porCota&&o.mon.cota-o.jus.cota<-.03)av('O fundo da jusante está mais alto que o da montante')}
   const az=r.az??(T?retas([],T)({N:o.N,E:o.E})?.az??null:null);o.az=az;if(az!=null){let g=Math.abs((Math.atan2(o.jus.E-o.mon.E,o.jus.N-o.mon.N)-az)*180/Math.PI)%180;g=Math.abs(g-90);o.escM=g;if(g>67.5)o.lon=1;else o.esc=ESC.reduce((a,b)=>Math.abs(b-g)<Math.abs(a-g)?b:a)}}
  else av(`Só a boca de ${o.mon?l1||r.mc!=null?'montante':'um lado':'jusante'} foi medida`);
+ /* cota do eixo e dos bordos, e a altura de aterro sobre o topo do tubo */
+ const pv=(t,k)=>r.v?.find(p=>p[1]===t&&p[5]===k)||null,tp=S.map(s=>s?mdL(s,'t')??(s.cota!=null&&D>0?s.cota+D:null):null);o.ve=pv('E',-1);o.vb=[pv('B',m),pv('B',1-m)];o.tp=[tp[m],tp[1-m]];
+ /* topo do tubo embaixo do eixo: entre o topo dos dois lados, na proporção da distância */
+ const fE=o.ve&&o.L>1?((o.ve[3]-o.mon.E)*(o.jus.E-o.mon.E)+(o.ve[2]-o.mon.N)*(o.jus.N-o.mon.N))/o.L**2:null,te=o.te=fE!=null&&o.tp.every(v=>v!=null)?o.tp[0]+(o.tp[1]-o.tp[0])*fE:null;
+ if([[o.ve,te],[o.vb[0],tp[m]],[o.vb[1],tp[1-m]]].some(([p,t])=>p&&t!=null&&p[4]<t))av('A pista está mais baixa que o topo do bueiro: confira as cotas');
  if(!todas.length)av('Sem fundo e sem topo: vale só a posição');else if(!md.length)av(todas.some(l=>l.t)?'Sem o fundo medido':todas.some(l=>l.f?.[7])?'Obstruído e sem o topo: o fundo verdadeiro não foi medido':'Sem o topo medido: não dá para conferir o diâmetro');
  if(md.length&&D>0){const lados=S.filter(s=>s?.L.some(l=>l.f!=null&&l.t!=null)).length,men=livre.length&&perto&&perto<D-.05&&livre.every(v=>v<=perto+.06);
   if(livre.some(v=>v>D+.06))av(`Mede ${v2(Math.max(...livre))} m, mais que ${gal?'a altura':'o diâmetro'} ${o.dOr==='app'?'do app':'do código'} (${v2(D)})`);
@@ -179,6 +192,13 @@ function mede(r,x,T){
   if(o.dOr==='app'&&dCod>0&&Math.abs(dCod-D)>.05)av(`O código da coletora diz ${v2(dCod)}`)}
  const nl={Simples:1,Duplo:2,Triplo:3}[x?.lin];if(nl&&o.lin&&nl!==o.lin&&todas.length)av(`No app é ${x.lin.toLowerCase()}, e no arquivo ${o.lin===1?'há 1 linha':`há ${o.lin} linhas`}`);
  o.ob=todas.length>0&&S.some(s=>s?.L.some(l=>l.ob));o.as=Math.max(0,...S.flatMap(s=>s?s.L.map(l=>l.as):[]));return o}
+/* pontos do relatório: os de cada boca (fundo e topo por linha), o bordo de cada lado e o eixo */
+function pontos(r,x,T){const m=mede(r,x,T),c=m.gal?'GAL':'BU',o=p=>({n:p[0],c:c+(p[1]==='l'?(m.gal?'L':''):p[1]==='t'?'T':p[1]==='f'?(p[7]?'O':'F'):''),N:p[2],E:p[3],z:p[4],q:p[1],ob:p[7]}),v=p=>p&&{n:p[0],c:p[1]==='E'?'EX':'BP',N:p[2],E:p[3],z:p[4]},
+  l=(s,b)=>{if(!s)return null;const P=s.P.map(o),f=(q,n)=>n&&P.find(p=>p.q===q&&p.n===n)||null;return{P,L:s.L.map(l=>({f:f('f',l.nf),t:f('t',l.nt)})),b:v(b)}},um=!(m.mon&&m.jus)&&!x?.vis?.l1&&r.mc==null;
+ return{m:l(um?m.mon||m.jus:m.mon,um?null:m.vb[0]),j:um?null:l(m.jus,m.vb[1]),e:v(m.ve),um,az:m.az??null}}
+/* lado da montante no sentido do trecho, e o giro do bueiro em relação à pista (0 = atravessa reto) */
+function cruza(M,J,az,T){const t=T?.length?retas([],T)({N:(M.N+J.N)/2,E:(M.E+J.E)/2}):null,a=az??t?.az,dN=J.N-M.N,dE=J.E-M.E;if(a==null||Math.hypot(dN,dE)<1)return null;
+ const s=t?dN*Math.sin(t.az)-dE*Math.cos(t.az):0;return{lm:!t||Math.abs(s)<1?'':s>0?'Direito':'Esquerdo',ang:Math.atan((dN*Math.cos(a)+dE*Math.sin(a))/(dE*Math.cos(a)-dN*Math.sin(a)||1e-9))/PER}}
 /* o que vai para a ficha do relatório: uma linha por boca, com a média das linhas quando há mais de uma. alt = o ortométrica, h geométrica */
 const mdL=(s,k)=>{const v=s.L.map(l=>l[k]).filter(v=>v!=null);return v.length?arr(v.reduce((a,b)=>a+b,0)/v.length):null};
 function resumo(r,x,T,alt){const m=mede(r,x,T),l=s=>s?{E:arr(s.E),N:arr(s.N),t:mdL(s,'t'),f:mdL(s,'f'),c:s.cota}:null;return{o:r.o,h:alt||'',mon:l(m.mon),jus:l(m.jus),i:m.i==null?null:arr(m.i,2),esc:m.lon?null:m.esc??null,lon:m.lon?1:0,D:m.D,lin:m.lin,gal:m.gal,E:arr(m.E),N:arr(m.N),...(m.mon&&m.jus||x?.vis?.l1||r.mc!=null?{}:{um:1,mon:l(m.mon||m.jus),jus:null})}}
@@ -186,5 +206,5 @@ function resumo(r,x,T,alt){const m=mede(r,x,T),l=s=>s?{E:arr(s.E),N:arr(s.N),t:m
 const LINS=['Simples','Duplo','Triplo','Quádruplo'];
 function item(x,r,T,alt,n){if(!r)return x;const k=resumo(r,x,T,alt),y=x||{id:n,cat:'bu',tip:k.gal?'Galeria':'Bueiro tubular',tipo:k.gal?'Galeria':'Bueiro tubular',est:'Medido na coletora, sem registro no aplicativo',fs:[],fotos:[],obs:''},tub=y.tipo==='Bueiro tubular',z={...y,rk:k,E:k.E,N:k.N,la:null,lo:null};
  if(!z.lin&&LINS[k.lin-1])z.lin=LINS[k.lin-1];if(k.D){if(tub&&!(num(z.dia==='Outro'?z.diaO:z.dia)>0))z.dia=String(k.D);else if(!tub&&!(num(z.alt)>0))z.alt=String(k.D)}if(!z.pc)z.pc=[...new Set(r.P.map(p=>p[0]))].slice(0,8).join(', ');return z}
-globalThis.COLET4D={LIB,DIZ,ls8,simples,le,chave,padrao,grupo,leArquivo,leJXL,leCSV,corrige,monta,liga,poe,mede,item,di,sem,LIM};
+globalThis.COLET4D={LIB,DIZ,ls8,simples,le,chave,padrao,grupo,leArquivo,leJXL,leCSV,corrige,monta,naPista,pista,liga,poe,mede,pontos,cruza,item,di,sem,LIM};
 }

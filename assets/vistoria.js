@@ -7,11 +7,14 @@ const COND=['Bom','Regular','Ruim',SEM];
 const AGUA=['Seco','Água parada','Água corrente'];
 const ACAO=['Nenhuma','Limpeza necessária','Reparo necessário','Limpeza e reparo','Substituição','Intervenção urgente'];
 /* problema: [nome, gravidade (1 = Regular, 2 = Ruim), ação: l = limpeza | r = reparo | s = substituição | u = urgente]. Quebrado no corpo ou no tubo pede substituição (acaoDe) */
-const PROB={as1:['Assoreado até 25%',1,'l'],as2:['Assoreado de 25% a 50%',2,'l'],as3:['Assoreado acima de 50%',2,'l'],so:['Soterrado',2,'l'],ob:['Obstruído',2,'l'],se:['Selado',2,'s'],es:['Estrangulado',2,'s'],tr:['Trincado',1,'r'],qu:['Quebrado',2,'r'],er:['Erosão',2,'r'],de:['Desalinhado',2,'r'],ju:['Juntas abertas',2,'r'],fe:['Ferragem exposta',2,'r'],co:['Corrosão',1,'r'],af:['Aterro afundado',2,'u'],ve:['Vegetação',1,'l']};
-const NP=['Assoreado','Soterrado','Obstruído','Selado','Estrangulado','Trincado','Quebrado','Erosão','Desalinhado','Juntas abertas','Ferragem exposta','Corrosão','Aterro afundado','Vegetação'];
-const O_LADO=['as1','as2','as3','so','ob','tr','qu','er','fe','ve'],O_CORPO=['ob','se','as1','as2','as3','es','tr','qu','de','ju','fe','co','af'],O_CAIXA=['as1','as2','as3','so','ob','tr','qu','fe','ve'];
+const PROB={as1:['Assoreado até 25%',1,'l'],as2:['Assoreado de 25% a 50%',1,'l'],as3:['Assoreado acima de 50%',2,'l'],so:['Soterrado',2,'l'],ob:['Obstruído',2,'l'],se:['Selado',2,'s'],es:['Estrangulado',2,'s'],tr:['Trincado',1,'r'],qu:['Quebrado',2,'r'],er:['Erosão',2,'r'],de:['Desalinhado',2,'r'],ju:['Juntas abertas',2,'r'],fe:['Ferragem exposta',2,'r'],co:['Corrosão',1,'r'],af:['Aterro afundado',2,'u'],ve:['Necessidade de limpeza',1,'l']};
+const NP=['Assoreado','Soterrado','Obstruído','Selado','Estrangulado','Trincado','Quebrado','Erosão','Desalinhado','Juntas abertas','Ferragem exposta','Corrosão','Aterro afundado','Necessidade de limpeza'];
+const O_LADO=['as1','as2','as3','so','ob','tr','qu','er','fe','ve'],O_CORPO=['ob','se','as1','as2','as3','es','tr','qu','de','ju','fe','co','af','ve'],O_CAIXA=['as1','as2','as3','so','ob','tr','qu','fe','ve'];
 const caixa=t=>t==='Boca de lobo'||t==='Caixa coletora';
+/* pt = nome do ponto da coletora na foto deste lado */
 const local=()=>({s:'',pr:{}});
+/* ponto da coletora como aparece nas planilhas: o do item ou o de cada lado */
+const ponto=x=>x.pc||(e(x)&&x.vis.v===2?['a','b'].map(k=>[x.vis[k]?.pt,x.vis.l1?(x.vis.l1==='mon')===(k==='a')?'montante':'jusante':'']).filter(p=>p[0]).map(p=>p[1]&&!caixa(x.tipo)?`${p[0]} (${p[1]})`:p[0]).join(', '):'');
 /* a = primeiro lado visitado, b = o outro, c = corpo; l1 diz se o primeiro é montante ou jusante. Trocar o lado só muda l1. */
 const novo=()=>({v:2,av:'',mot:'',l1:'',a:local(),b:local(),c:local(),agua:'',acao:''});
 const e=x=>!!(x&&x.modo==='v'&&x.vis);
@@ -58,8 +61,8 @@ const cond=L=>{const n=Math.max(L.g==='Ruim'?2:L.g==='Regular'?1:0,L.s==='ne'?1:
 const texto=L=>L.s==='bom'?'Bom estado':L.s==='nv'?SEM:[...(L.s==='ne'?['Sem boca e ala']:[]),...probs(L).map(k=>PROB[k][0])].join(', ');
 const temFoto=(x,r)=>Array.isArray(x.fotos)&&x.fotos.some(f=>f.r===r);
 const visto=(x,k)=>!!cond(x.vis[k])||temFoto(x,k);
-/* estado final: o pior entre os locais; se está bom mas falta avaliar alguma parte, é Parcial */
-function geral(x){x=n2(x);const v=x.vis;if(v.av==='n')return SEM;if(v.av==='c')return CAD;const L=locs(x).map(l=>cond(v[l[0]]));return L.includes('Ruim')?'Ruim':L.includes('Regular')?'Regular':L.every(c=>c==='Bom')?'Bom':L.every(c=>c===SEM)?SEM:'Parcial'}
+/* estado final: Bom, Regular ou Ruim, o pior entre os locais. O que não dá para avaliar não conta; se falta olhar alguma parte, é Parcial */
+function geral(x){x=n2(x);const v=x.vis;if(v.av==='n')return SEM;if(v.av==='c')return CAD;const L=locs(x).map(l=>cond(v[l[0]]));return L.includes('Ruim')?'Ruim':L.includes('Regular')?'Regular':L.every(c=>c===SEM)?SEM:L.every(c=>c==='Bom'||c===SEM)?'Bom':'Parcial'}
 const acaoDe=(k,p)=>p==='qu'&&k==='c'?'s':PROB[p][2];
 /* vale a ação mais séria: urgente, substituição, reparo, limpeza; limpeza com reparo viram uma só */
 function acaoAuto(x){x=n2(x);const v=x.vis;if(v.av!=='s')return'';const T=new Set();locs(x).forEach(([k])=>{probs(v[k]).forEach(p=>T.add(acaoDe(k,p)));if(v[k].s==='ne')T.add('r')});return T.has('u')?ACAO[5]:T.has('s')?ACAO[4]:T.has('l')&&T.has('r')?ACAO[3]:T.has('r')?ACAO[2]:T.has('l')?ACAO[1]:geral(x)==='Bom'?ACAO[0]:''}
@@ -110,6 +113,8 @@ function folha(px){
   const R=[],H=[],M=[],I=[],Q=[],CF=[],DV=[],HL=[];
   const cel=(r,c,v,s,fx)=>{const a=`r="${col(c)}${r}" s="${s}"`,nu=typeof v==='number'&&isFinite(v);(R[r]||(R[r]=[]))[c]=fx?`<c ${a}${nu?'':' t="str"'}><f>${X(fx)}</f><v>${nu?v:X(v??'')}</v></c>`:v==null||v===''?`<c ${a}/>`:nu?`<c ${a}><v>${v}</v></c>`:`<c ${a} t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`};
   const une=(r,c,n,v,s,fx,l=1)=>{for(let y=0;y<l;y++)for(let k=0;k<n;k++)cel(r+y,c+k,null,s);cel(r,c,v,s,fx);if(n>1||l>1)M.push(`${col(c)}${r}:${col(c+n-1)}${r+l-1}`)};
+  /* imagem k dentro da célula, no meio dela */
+  const rica=(r,c,s,k)=>{R[r][c]=`<c r="${col(c)}${r}" s="${s}" t="e" vm="${k}"><v>#VALUE!</v></c>`};
   /* foto dentro de uma caixa de c0 a c0+n colunas na linha r, inteira e centralizada */
   const foto=(r,c0,n,img,txt,l=1)=>{const bw=px.slice(c0,c0+n).reduce((a,b)=>a+b)-16,bh=H.slice(r,r+l).reduce((a,b)=>a+b)/.75-8,k=Math.min(bw/img.w,bh/img.h),w=img.w*k,h=img.h*k;let x=(bw-w)/2+13,c=c0;while(x>=px[c])x-=px[c++];
     I.push({r:r-1,c,x:Math.round(x*9525),y:Math.round(((bh-h)/2+4)*9525),w:Math.round(w*9525),h:Math.round(h*9525),img,txt})};
@@ -117,8 +122,17 @@ function folha(px){
   const lista=(ref,L)=>DV.push(`<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Opção fora da lista" error="Escolha uma das opções da lista." sqref="${ref}"><formula1>"${X(L.join(','))}"</formula1></dataValidation>`);
   const liga=(ref,onde,dica)=>HL.push(`<hyperlink ref="${ref}" location="${X(onde)}" tooltip="${X(dica)}"/>`);
   const xml=({paisagem=0,escala=0,cabe=0,vista='',filtro='',rodape=''}={})=>`${CAB}<worksheet ${NS} xmlns:r="${RL}">${escala?'':'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'}<sheetViews><sheetView showGridLines="0" workbookViewId="0">${vista}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${px.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${(w/7).toFixed(4)}" customWidth="1"/>`).join('')}</cols><sheetData>${R.map((L,r)=>`<row r="${r}"${H[r]?` ht="${H[r]}" customHeight="1"`:''}>${L.filter(Boolean).join('')}</row>`).filter(Boolean).join('')}</sheetData>${filtro?`<autoFilter ref="${filtro}"/>`:''}${M.length?`<mergeCells count="${M.length}">${M.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}${CF.join('')}${DV.length?`<dataValidations count="${DV.length}">${DV.join('')}</dataValidations>`:''}${HL.length?`<hyperlinks>${HL.join('')}</hyperlinks>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.35" right="0.35" top="0.4" bottom="0.5" header="0.2" footer="0.25"/><pageSetup paperSize="${paisagem?8:9}" ${escala?`scale="${escala}"`:cabe?'fitToWidth="1" fitToHeight="1"':'fitToWidth="2" fitToHeight="0"'} orientation="${paisagem?'landscape':'portrait'}"/><headerFooter><oddFooter>&amp;L&amp;8${X(rodape.replace(/&/g,'&&'))}&amp;R&amp;8Página &amp;P de &amp;N</oddFooter></headerFooter>${Q.length?`<rowBreaks count="${Q.length}" manualBreakCount="${Q.length}">${Q.map(r=>`<brk id="${r}" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}${I.length?'<drawing r:id="rId1"/>':''}</worksheet>`;
-  return{H,I,Q,cel,une,foto,cond,lista,liga,xml};
+  return{H,I,Q,cel,une,rica,foto,cond,lista,liga,xml};
 }
+/* imagem dentro da célula (Excel 365). A = caminhos das imagens; L = [qual imagem, origem: 5 posta na célula, 4 trazida por fórmula] */
+function naCelula(A,L){
+  const RD='http://schemas.microsoft.com/office/spreadsheetml/2017/richdata',MS='http://schemas.microsoft.com/office/2017/06/relationships/',VE='application/vnd.ms-excel.',n=L.length,B=f=>L.map((_,i)=>f(i)).join('');
+  return[['xl/metadata.xml','application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml',RL+'/sheetMetadata',`${CAB}<metadata ${NS} xmlns:xlrd="${RD}"><metadataTypes count="1"><metadataType name="XLRICHVALUE" minSupportedVersion="120000" copy="1" pasteAll="1" pasteValues="1" merge="1" splitFirst="1" rowColShift="1" clearFormats="1" clearComments="1" assign="1" coerce="1"/></metadataTypes><futureMetadata name="XLRICHVALUE" count="${n}">${B(i=>`<bk><extLst><ext uri="{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}"><xlrd:rvb i="${i}"/></ext></extLst></bk>`)}</futureMetadata><valueMetadata count="${n}">${B(i=>`<bk><rc t="1" v="${i}"/></bk>`)}</valueMetadata></metadata>`],
+    ['xl/richData/richValueRel.xml',VE+'richvaluerel+xml','http://schemas.microsoft.com/office/2022/10/relationships/richValueRel',`${CAB}<richValueRels xmlns="http://schemas.microsoft.com/office/spreadsheetml/2022/richvaluerel" xmlns:r="${RL}">${A.map((_,i)=>`<rel r:id="rId${i+1}"/>`).join('')}</richValueRels>`],
+    ['xl/richData/_rels/richValueRel.xml.rels','','',`${CAB}<Relationships xmlns="${PR}">${A.map((a,i)=>`<Relationship Id="rId${i+1}" Type="${RL}/image" Target="../media/${a}"/>`).join('')}</Relationships>`],
+    ['xl/richData/rdrichvalue.xml',VE+'rdrichvalue+xml',MS+'rdRichValue',`${CAB}<rvData xmlns="${RD}" count="${n}">${L.map(([i,k])=>`<rv s="0"><v>${i}</v><v>${k}</v></rv>`).join('')}</rvData>`],
+    ['xl/richData/rdrichvaluestructure.xml',VE+'rdrichvaluestructure+xml',MS+'rdRichValueStructure',`${CAB}<rvStructures xmlns="${RD}" count="1"><s t="_localImage"><k n="_rvRel:LocalImageIdentifier" t="i"/><k n="CalcOrigin" t="i"/></s></rvStructures>`],
+    ['xl/richData/rdRichValueTypes.xml',VE+'rdrichvaluetypes+xml',MS+'rdRichValueTypes',`${CAB}<rvTypesInfo xmlns="${RD}2"><global><keyFlags>${['_Self','_DisplayString','_Flags','_Format','_SubLabel','_Attribution','_Icon','_Display','_CanonicalPropertyNames','_ClassificationId'].map((k,i)=>`<key name="${k}">${i?'':'<flag name="ExcludeFromFile" value="1"/>'}<flag name="ExcludeFromCalcComparison" value="1"/></key>`).join('')}</keyFlags></global></rvTypesInfo>`]]}
 /* foto menor para o arquivo não pesar */
 async function reduz(b){
   const m=await createImageBitmap(b),k=Math.min(1,1000/Math.max(m.width,m.height)),w=Math.round(m.width*k),h=Math.round(m.height*k),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(m,0,0,w,h);m.close();
@@ -133,7 +147,7 @@ const dia=(t,tz)=>new Date(t).toLocaleDateString('pt-BR',{timeZone:tz});
 /* nome do dispositivo como sai em projeto: BSTC, BDTC, BSCC. Só com linhas e material conhecidos; sem eles, o tipo por extenso */
 const LIN=['Simples','Duplo','Triplo','Quádruplo'],TUB='Bueiro tubular',OAC=[TUB,'Bueiro celular','Galeria'];
 const disp=(ti,li,ma,di,la,al)=>!ti?'':(LIN.includes(li)&&/^(Con|Met)/.test(ma||'')&&OAC.includes(ti)?`B${li[0]}${ti===TUB?'T':'C'}${ma[0]}`:ti)+(di!=null?` Ø ${m2(di)} m`:la!=null&&al!=null?` ${m2(la)} × ${m2(al)} m`:'');
-/* medida da coletora no item (x.rk): {o:'r' RTK ou 'p' pós-processado, h:'o' ortométrica ou 'h' geométrica, mon e jus:{E,N,t topo,f fundo medido,c fundo do tubo}, i declividade, esc, lon} */
+/* medida da coletora no item (x.rk): {o:'r' RTK ou 'p' pós-processado, h: tipo da altura, só para a conta, mon e jus:{E,N,t topo,f fundo medido,c fundo do tubo}, i declividade, esc, lon} */
 const ORIG={r:'RTK',p:'Pós-processado'},CEL='GPS do celular',PAR='Paralelo à pista';
 
 /* o = {itens, serv, mun, cli, fuso, tz, foto(x,f) → Blob, foto pronta {w,h,u} ou nada, anda(feitas,total), nota(faltou) → aviso no Resumo}; cada item leva o nome do operador em x.quem.
@@ -151,9 +165,9 @@ async function planilha(o){
     c2:st({b:1,h:'center',n:'#,##0.00'}),c3:st({b:1,h:'center',n:'#,##0.000'}),pc:st({b:1,n:'0.00" %"'}),gr:st({b:1,n:'0"°"'}),cap:st({z:7.5,h:'center',v:'top',c:'7A888B',bd:0}),lgT:st({b:1,z:14,h:'center',c:COR,bd:0}),topT:st({b:1,z:13,h:'center',v:'bottom',c:COR,bd:0}),topS:st({z:9.5,h:'center',v:'top',c:'54666A',bd:0}),
     tot:st({b:1,f:CLARO}),totQ:st({b:1,h:'center',f:CLARO,n:'0'}),totM:st({b:1,h:'center',f:CLARO}),g0:st({b:1,z:20,h:'center',n:'0'}),...Object.fromEntries(['Bom','Regular','Ruim'].map(g=>['g'+g,st({b:1,z:20,h:'center',n:'0',f:NOTA[g][0],c:NOTA[g][1]})]))};
   const TT=o.cab?'RELATÓRIO DE BUEIROS E GALERIAS':`RELATÓRIO GERAL · ${soCad?'CADASTRO':'VISTORIA VISUAL'} DE BUEIROS E GALERIAS`;
-  const LG=o.cab&&['org','emp'].map(k=>{const L=o.cab[k];if(!L)return null;let m=null;if(L.u){m={w:L.w,h:L.h,u:L.u,x:L.x};m.n=midia.push(m)}return{t:L.nome||'',m}});
-  /* logos no topo: contratante à esquerda e empresa à direita, com o nome do serviço no meio. Sem imagem, entra o nome */
-  const topo=(F,fx)=>{if(!LG)return 1;F.H[1]=28;F.H[2]=26;F.H[3]=13;[[0,LG[0],'Contratante'],[9,LG[1],'Elaborado por']].forEach(([c,L,t])=>{F.une(1,c,3,L&&!L.m?L.t:null,S.lgT,'',2);if(L?.m)F.foto(1,c,3,L.m,L.t,2);F.une(3,c,3,L?t:null,S.cap)});
+  const LC=[],LG=o.cab&&['org','emp'].map(k=>{const L=o.cab[k];if(!L)return null;let m=null;if(L.u){m={w:L.w,h:L.h,u:L.u,x:L.x};m.n=midia.push(m);m.k=LC.push(m)}return{t:L.nome||'',m}});
+  /* logos no topo, dentro da célula: contratante à esquerda e empresa à direita, com o nome do serviço no meio. Sem imagem, entra o nome */
+  const topo=(F,fx)=>{if(!LG)return 1;F.H[1]=28;F.H[2]=26;F.H[3]=13;[[0,LG[0],'Contratante'],[9,LG[1],'Elaborado por']].forEach(([c,L,t])=>{F.une(1,c,3,L&&!L.m?L.t:null,S.lgT,'',2);if(L?.m)F.rica(1,c,S.lgT,L.m.k);F.une(3,c,3,L?t:null,S.cap)});
     F.une(1,3,6,TT,S.topT);F.une(2,3,6,[o.serv,o.tre].filter(Boolean).join(' · '),S.topS,fx,2);return 4};
 
   /* uma aba por bueiro, com o nome do item; se dois operadores usaram o mesmo número, entram as iniciais */
@@ -183,14 +197,14 @@ async function planilha(o){
     ...G('MEDIDAS',[['me','Metragem linear (m)',84,'me',met],['om','Origem da metragem',150,'lc',x=>met(x)==null?semMet(x):orM(x)],temRk&&['de','Declividade (%)',84,'l2',dec],temRk&&['es','Esconsidade (graus)',96,'lc',x=>x.rk?.lon?PAR:x.rk?.esc??null]]),
     ...G('AVALIAÇÃO',ve.es?[['si','Situação',150,'lc',x=>x.vis.av==='n'?SEM:x.vis.av==='c'?CAD:'Avaliado'],['mo',temCad?'Motivo ou estado informado':'Motivo',150,'lc',x=>x.vis.av==='s'?'':x.vis.mot],...PT.map(([k,t])=>['p_'+k,t,146,'lc',x=>{const L=lc(x,k);return L?cond(L):''}]),['ge','Estado final',150,'lb',geral]]:[]),
     ...G('O QUE FOI VISTO',PT.map(([k,t])=>['t_'+k,(k==='co'?'Visto no ':'Visto na ')+t.toLowerCase(),170,'l',x=>{const L=lc(x,k);return L?texto(L):''}])),
-    ...G('CONCLUSÃO',[ve.es&&['ag','Água',84,'lc',x=>x.vis.av==='s'?x.vis.agua:''],ve.ac&&['ac','Ação sugerida',130,'lc',acao],ve.ob&&['ob','Observação',240,'l',x=>x.obs],['op','Vistoriado por',104,'l',x=>x.quem],['po','Ponto da coletora',74,'lc',x=>x.pc],com2&&['fo','Fotos',50,'l0',x=>x.fotos.length]])];
+    ...G('CONCLUSÃO',[ve.es&&['ag','Água',84,'lc',x=>x.vis.av==='s'?x.vis.agua:''],ve.ac&&['ac','Ação sugerida',130,'lc',acao],ve.ob&&['ob','Observação',240,'l',x=>x.obs],['op','Vistoriado por',104,'l',x=>x.quem],['po','Ponto da coletora',74,'lc',ponto],com2&&['fo','Fotos',50,'l0',x=>x.fotos.length]])];
   const K=Object.fromEntries(COL.map((c,i)=>[c[0],col(i)])),L1=3,L2=n+2,W=folha(COL.map(c=>c[2])),faixa=k=>`${K[k]}${L1}:${K[k]}${L2}`;
   W.H[1]=18;W.H[2]=40;COL.forEach((c,i)=>{if(c[5]){let j=i+1;while(j<COL.length&&!COL[j][5])j++;W.une(1,i,j-i,c[5],S.sec)}W.cel(2,i,c[1],S.cabC)});
   const p0=ve.es?K['p_'+PT[0][0]]:'',p1=ve.es?K['p_'+PT[PT.length-1][0]]:'';
   IT.forEach((x,i)=>{const r=L1+i,tm=Math.max(ve.ob?String(x.obs||'').length/44:0,...PT.map(([k])=>{const L=lc(x,k);return L?texto(L).length/30:0}));W.H[r]=Math.max(18,Math.min(120,Math.ceil(tm)*12.5+4));
     const P=`${p0}${r}:${p1}${r}`,q=locs(x).length,c=k=>K[k]+r,dd=`SQRT((${c('Em')}-${c('Ej')})^2+(${c('Nm')}-${c('Nj')})^2)`,bu=temBu&&!caixa(x.tipo);
     const fundoFx=(q,C,T,F)=>{const v=rk(x,q,'c'),j=fundo(x,q);return x.rk&&v!=null&&j!=null&&Math.abs(v-j)<.002?(D=>`IF(AND(ISNUMBER(${c(T)}),ISNUMBER(${D})),IF(OR(NOT(ISNUMBER(${c(F)})),${c(F)}-(${c(T)}-${D})>0.05),${c(T)}-${D},${c(F)}),IF(ISNUMBER(${c(F)}),${c(F)},""))`)(c(x.tipo===TUB?'di':'al')):''};
-    const FX={ge:()=>`IF(${c('si')}<>"Avaliado",${c('si')},IF(COUNTIF(${P},"Ruim")>0,"Ruim",IF(COUNTIF(${P},"Regular")>0,"Regular",IF(COUNTIF(${P},"Bom")=${q},"Bom",IF(COUNTIF(${P},"${SEM}")=${q},"${SEM}","Parcial")))))`,
+    const FX={ge:()=>`IF(${c('si')}<>"Avaliado",${c('si')},IF(COUNTIF(${P},"Ruim")>0,"Ruim",IF(COUNTIF(${P},"Regular")>0,"Regular",IF(COUNTIF(${P},"${SEM}")=${q},"${SEM}",IF(COUNTIF(${P},"Bom")+COUNTIF(${P},"${SEM}")=${q},"Bom","Parcial")))))`,
       me:()=>bu?`IF(COUNT(${c('Em')}:${c('Nj')})=4,IF(ROUND(${dd},0)>0,ROUND(${dd},0),""),"")`:'',
       om:()=>`IF(${c('me')}="","${semMet(x)}",IF(_xlfn.ISFORMULA(${c('me')}),"${orM(x)}","${ESC}"))`,
       sg:()=>x.vis.av==='n'&&!x.rk?'':`IF(AND(OR(${LIN.map(l=>`${c('li')}="${l}"`).join(',')}),OR(LEFT(${c('ma')},3)="Con",LEFT(${c('ma')},3)="Met"),OR(${OAC.map(t=>`${c('ti')}="${t}"`).join(',')})),"B"&LEFT(${c('li')},1)&IF(${c('ti')}="${TUB}","T","C")&LEFT(${c('ma')},1),${c('ti')}&"")&IF(ISNUMBER(${c('di')})," Ø "&FIXED(${c('di')},2)&" m",IF(AND(ISNUMBER(${c('la')}),ISNUMBER(${c('al')}))," "&FIXED(${c('la')},2)&" × "&FIXED(${c('al')},2)&" m",""))`,
@@ -205,8 +219,8 @@ async function planilha(o){
   const A=folha(Array(12).fill(60)),D={},Li=k=>`Lista!$${K[k]}$${L1}:$${K[k]}$${L2}`;let r=topo(A,'$D$5&IF($D$6="",""," · "&$D$6)');
   if(!LG){A.H[r]=30;A.une(r++,0,12,TT,S.tit)}
   A.une(r++,0,12,'DADOS DO SERVIÇO',S.sec);
-  const ts=IT.map(x=>x.t).filter(Boolean),a0=ts.length?dma(Math.min(...ts)):'',a1=ts.length?dma(Math.max(...ts)):'',hs=[...new Set(IT.map(x=>x.rk?.h||'').filter(Boolean))];
-  [['serv','Serviço',o.serv],['tre','Trecho',o.tre||''],['mun','Município',o.mun],['cli','Contratante',o.cli],['per','Período da vistoria',a0===a1?a0:`${a0} a ${a1}`],['eq','Vistoriado por',[...new Set(IT.map(x=>x.quem).filter(Boolean))].join(', ')],['rt','Responsável técnico',o.rt||''],['reg','Registro profissional',o.reg||''],['ref','Referencial',`SIRGAS 2000 / UTM, fuso ${o.fuso||21}S`],...(temC?[['alt','Altitudes',hs.length===1?({o:'Ortométricas',h:'Geométricas (elipsoidais)'})[hs[0]]:'A informar']]:[])].forEach(([k,t,v])=>{A.H[r]=18;A.une(r,0,3,t,S.rot);A.une(r,3,9,v,S.ed);D[k]=[`${RG}$D$${r}`,v||''];r++});
+  const ts=IT.map(x=>x.t).filter(Boolean),a0=ts.length?dma(Math.min(...ts)):'',a1=ts.length?dma(Math.max(...ts)):'';
+  [['serv','Serviço',o.serv],['tre','Trecho',o.tre||''],['mun','Município',o.mun],['cli','Contratante',o.cli],['per','Período da vistoria',a0===a1?a0:`${a0} a ${a1}`],['eq','Vistoriado por',[...new Set(IT.map(x=>x.quem).filter(Boolean))].join(', ')],['rt','Responsável técnico',o.rt||''],['reg','Registro profissional',o.reg||''],['ref','Referencial',`SIRGAS 2000 / UTM, fuso ${o.fuso||21}S`]].forEach(([k,t,v])=>{A.H[r]=18;A.une(r,0,3,t,S.rot);A.une(r,3,9,v,S.ed);D[k]=[`${RG}$D$${r}`,v||''];r++});
   const fxS=`${D.serv[0]}&IF(${D.tre[0]}="",""," · "&${D.tre[0]})`;
 
   const quantos=g=>IT.filter(x=>geral(x)===g).length,conta=(t,v,fx)=>{A.H[r]=16;A.une(r,0,9,t,S.rot);A.une(r++,9,3,v,S.q,fx)};
@@ -239,7 +253,7 @@ async function planilha(o){
   r++;[(nGps||!temRk)&&'Metragem linear: enquanto não for corrigida, é a distância entre as fotos de montante e jusante, com o GPS do celular, em metro inteiro. Não use para medição. Corrija na aba Lista, coluna Metragem linear: a aba do bueiro e este relatório mudam sozinhos.',temRk&&`Comprimento em metro inteiro, entre as duas bocas.${ve.co?' A declividade usa a distância exata.':''} Correções na aba Lista mudam a aba do bueiro e este relatório.`,
     temT&&`Fundo do tubo: é o fundo medido quando está limpo; com assoreamento, é a cota do topo menos o diâmetro.${IT.some(x=>x.rk?.lin>1)?' Com mais de uma linha, a cota é a média das linhas.':''}`,ve.es&&'Vistoria visual de campo, sem ensaios e sem cálculo estrutural. Não substitui a inspeção de engenharia.',
     !temRk?'Coordenadas obtidas com o celular, na precisão indicada em cada ficha, e por isso sem cota. Para projeto, use o ponto medido com GNSS e processado.':nRk<n?`${nRk} de ${n} com coordenada medida com GNSS. Nos demais, a coordenada é do celular, na precisão indicada na ficha, e por isso sem cota.`:'',
-    ve.es&&'O estado final é o pior entre boca e ala montante, boca e ala jusante e corpo. Parcial: está bom no que foi visto, mas falta avaliar alguma parte.',o.nota?.(faltou)].filter(Boolean).forEach(t=>{A.H[r]=t.length>230?38:26;A.une(r++,0,12,t,S.nota)});
+    ve.es&&'O estado final é o pior entre boca e ala montante, boca e ala jusante e corpo. O que não deu para avaliar não entra na conta. Parcial: está bom no que foi visto, mas falta olhar alguma parte.',o.nota?.(faltou)].filter(Boolean).forEach(t=>{A.H[r]=t.length>230?38:26;A.une(r++,0,12,t,S.nota)});
 
   const nomeS=String(o.serv||'').replace(/[\/\\:*?"<>|]/g,'').trim(),rod=`${o.cab?'Relatório de bueiros':soCad?'Cadastro':'Vistoria visual'} · ${nomeS}`;
 
@@ -257,7 +271,7 @@ async function planilha(o){
     /* posição de cada boca e, com a coletora, as cotas */
     sec(`${ns++}. LOCALIZAÇÃO${temC?' E COTAS':''}`);const LD=x.rk?.um?[['Boca medida','m','mon']]:!cx&&(ok||x.rk)?[['Montante','m','mon'],['Jusante','j','jus']]:[['Local','','']],lar=temT?[2,2,2,2,2,2]:temC?[2,3,3,2,2]:[2,5,5],cab=['','Este (m)','Norte (m)',...(temC?['Cota de topo (m)','Fundo medido (m)',...(temT?['Fundo do tubo (m)']:[])]:[])],c0=j=>lar.slice(0,j).reduce((a,b)=>a+b,0);
     F.H[r]=16;cab.forEach((t,j)=>F.une(r,c0(j),lar[j],t,S.cabC));r++;const lc={};LD.forEach(([t,l,q])=>{if(q)lc[q]=r;F.H[r]=17;const s3=x.rk&&(!q||x.rk[q])?S.c3:S.c2;F.une(r,0,2,t,S.rot);(l?['E'+l,'N'+l,'T'+l,'F'+l,'C'+l]:['E','N','-','-','-']).slice(0,lar.length-1).forEach((k,j)=>puxa(r,c0(j+1),lar[j+1],k,j<2?s3:S.c3));r++});
-    F.H[r]=cm.or.length>26?26:15;par(r,0,'Coordenadas','or');F.une(r,6,2,temC&&x.rk?'Referencial e altitudes':'Referencial',S.rot);if(temC&&x.rk){F.H[r]=26;F.une(r++,8,4,`${D.ref[1]}\n${D.alt[1]}`,S.val,`${D.ref[0]}&CHAR(10)&${D.alt[0]}`)}else F.une(r++,8,4,D.ref[1],S.val,D.ref[0]);
+    F.H[r]=cm.or.length>26?26:15;par(r,0,'Coordenadas','or');F.une(r,6,2,'Referencial',S.rot);F.une(r++,8,4,D.ref[1],S.val,D.ref[0]);
     /* montante à esquerda e jusante à direita; vaga sem foto recebe uma complementar */
     const{PF,us}=vaga(x);
     const dep=[];let rf=0;if(ok||us.some(Boolean)){sec(`${ns++}. REGISTRO FOTOGRÁFICO`);rf=r;F.H[r]=204;[0,1].forEach(j=>{const f=us[j],m=f&&img.get(f),t=f&&ok&&!f.r?'Complementar':PF[j][1];F.une(r,j*6,6,m?null:f?'Foto não disponível nesta cópia':'Sem foto',S.cx);if(m)dep.push([m,j,`${x.id} ${t}`]);const q=['mon','jus'][j],l='mj'[j],e=cm['E'+l],n=cm['N'+l],cN={2:'E',3:'F',5:'H'}[lar[1]],rt=f&&f.r&&x.rk?.[q]&&!x.rk.um&&lc[q]&&+e&&+n;if(rt){const m3=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});F.une(r+1,j*6,6,`${t} · E ${m3(e)} · N ${m3(n)}`,S.leg,`IFERROR("${t} · E "&FIXED(C${lc[q]},3)&" · N "&FIXED(${cN}${lc[q]},3),"${t}")`)}else F.une(r+1,j*6,6,t,S.leg)});r+=2}
@@ -281,17 +295,17 @@ async function planilha(o){
 
   const FS=[['Relatório geral',A,{cabe:1,rodape:rod}],['Lista',W,{paisagem:1,filtro:`A2:${col(COL.length-1)}${L2}`,vista:'<pane xSplit="2" ySplit="2" topLeftCell="C3" activePane="bottomRight" state="frozen"/>',rodape:rod}],...abas];
   const CT='application/vnd.openxmlformats-officedocument.',arqs=[],tipos=[],arqM=m=>`foto${m.n}.${m.x==='png'?'png':'jpg'}`;let nd=0;
-  const REL=L=>`${CAB}<Relationships xmlns="${PR}">${L.map(([i,t,a])=>`<Relationship Id="${i}" Type="${RL}/${t}" Target="${a}"/>`).join('')}</Relationships>`;
+  const REL=L=>`${CAB}<Relationships xmlns="${PR}">${L.map(([i,t,a])=>`<Relationship Id="${i}" Type="${/^http/.test(t)?t:RL+'/'+t}" Target="${a}"/>`).join('')}</Relationships>`,RC=LC.length?naCelula(LC.map(arqM),LC.map((_,i)=>[i,5])):[];
   FS.forEach(([,f,op],i)=>{arqs.push([`xl/worksheets/sheet${i+1}.xml`,f.xml(op)]);tipos.push([`/xl/worksheets/sheet${i+1}.xml`,CT+'spreadsheetml.worksheet+xml']);
     if(!f.I.length)return;nd++;arqs.push([`xl/worksheets/_rels/sheet${i+1}.xml.rels`,REL([['rId1','drawing',`../drawings/drawing${nd}.xml`]])],[`xl/drawings/_rels/drawing${nd}.xml.rels`,REL(f.I.map((q,k)=>[`rId${k+1}`,'image',`../media/${arqM(q.img)}`]))]);tipos.push([`/xl/drawings/drawing${nd}.xml`,CT+'drawing+xml']);
     arqs.push([`xl/drawings/drawing${nd}.xml`,`${CAB}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${RL}">${f.I.map((q,k)=>`<xdr:oneCellAnchor><xdr:from><xdr:col>${q.c}</xdr:col><xdr:colOff>${q.x}</xdr:colOff><xdr:row>${q.r}</xdr:row><xdr:rowOff>${q.y}</xdr:rowOff></xdr:from><xdr:ext cx="${q.w}" cy="${q.h}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k+2}" name="Foto ${k+1}" descr="${X(q.txt)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${k+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${q.w}" cy="${q.h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join('')}</xdr:wsDr>`])});
-  midia.forEach(m=>arqs.push([`xl/media/${arqM(m)}`,m.u]));
+  midia.forEach(m=>arqs.push([`xl/media/${arqM(m)}`,m.u]));RC.forEach(([p,t,,x])=>{arqs.push([p,x]);if(t)tipos.push(['/'+p,t])});
   const iL=FS.findIndex(f=>f[0]==='Lista');
   arqs.unshift(['[Content_Types].xml',`${CAB}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/>${midia.some(m=>m.x==='png')?'<Default Extension="png" ContentType="image/png"/>':''}<Override PartName="/xl/workbook.xml" ContentType="${CT}spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}spreadsheetml.styles+xml"/>${tipos.map(([p,t])=>`<Override PartName="${p}" ContentType="${t}"/>`).join('')}</Types>`],
     ['_rels/.rels',REL([['rId1','officeDocument','xl/workbook.xml']])],
     ['xl/workbook.xml',`${CAB}<workbook ${NS} xmlns:r="${RL}"><sheets>${FS.map(([t],i)=>`<sheet name="${X(t)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="${iL}" hidden="1">Lista!$A$2:$${col(COL.length-1)}$${L2}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="${iL}">Lista!$A:$B,Lista!$1:$2</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
-    ['xl/_rels/workbook.xml.rels',REL([...FS.map((_,i)=>[`rId${i+1}`,'worksheet',`worksheets/sheet${i+1}.xml`]),['rId99','styles','styles.xml']])],['xl/styles.xml',estXml()]);
+    ['xl/_rels/workbook.xml.rels',REL([...FS.map((_,i)=>[`rId${i+1}`,'worksheet',`worksheets/sheet${i+1}.xml`]),['rId9999','styles','styles.xml'],...RC.filter(x=>x[1]).map(([p,,t],i)=>[`rId${9990+i}`,t,p.slice(3)])])],['xl/styles.xml',estXml()]);
   return{nome:`${o.arq||(soCad?'Cadastro':'Vistoria')} - ${nomeS||'bueiros'}.xlsx`,blob:zip(arqs),faltou,n};
 }
-globalThis.VIS={ficha,disp,SEM,MOT,AGUA,ACAO,PROB,caixa,local,novo,e,n2,locs,opcoes,nomeO,contra,marca,ajusta,aguas,foraMat,probs,cond,texto,visto,geral,acaoAuto,acao,soBoca,resumo,nomeFoto,faltas,outroLado,planilha};
+globalThis.VIS={ficha,disp,SEM,MOT,AGUA,ACAO,PROB,caixa,local,novo,e,n2,locs,opcoes,nomeO,contra,marca,ajusta,aguas,foraMat,probs,cond,texto,visto,geral,acaoAuto,acao,soBoca,resumo,nomeFoto,faltas,outroLado,ponto,planilha,zip,reduz,naCelula};
 })();

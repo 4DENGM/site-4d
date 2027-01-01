@@ -96,6 +96,10 @@ function semeia(){
   bu(s1,E2,3,1890,'Galeria','Simples','2,00','Concreto','','er','','Água corrente','Erosão na saída.',N-26*H);
   bu(s1,E1,1+3,3260,'Bueiro tubular','Simples','0,80','Metálico (chapa)','ve','','co af','Seco','Aterro cedendo sobre o tubo.',N-4*H);
   bu(s1,E1,5,4020,'Bueiro tubular','Simples','1,00','Concreto','tr','','','Seco','',N-3.4*H);
+  /* medida da coletora: fundo, topo, bordo e eixo. O BU-005 fica só com a posição do celular */
+  let nP=40;const rkL={},mede=(op,i,m,d,n,g,so=0)=>{const P=[],zr=353.4+i*.37,f0=zr-1.15-d,pn=(x,l,z)=>{const c=cm(na(L1,x,l));return[String(++nP),c.N,c.E,+z.toFixed(3)]},B=(l,k)=>{for(let j=0;j<n;j++){const x=m+(j-(n-1)/2)*(d+.35),f=f0-(k?.16:0),a=pn(x,l,f+(k?0:so)),b=pn(x,l,f+d);P.push([a[0],'f',a[1],a[2],a[3],k,j,0,d,0],[b[0],'t',b[1],b[2],b[3],k,j,0,d,0])}},v=(l,t,k)=>{const c=pn(m+.4,l,zr-Math.abs(l)*.02);return[c[0],t,c[1],c[2],c[3],k]};
+    B(-8,0);const V=[v(-3.6,'B',0),v(0,'E',-1),v(3.6,'B',1)];B(8,1);rkL[`${op}|BU-${p3(i)}`]={P,v:V,a:0,mc:null,az:null,o:'p',g}};
+  mede(E2,1,410,1,1,0);mede(E2,2,1180,1.2,2,0,.36);mede(E2,3,1890,2,1,1);mede(E1,4,3260,.8,1,0);s1.rk={A:[{n:'bueiros_demonstrativo.jxl',em:N-3*H,np:nP-40,k:'',b:[]}],L:rkL,X:[]};s1.rb={rod:'MT-000',tre:'Trecho demonstrativo'};
   const pq=cm(pt),it=(s,op,id,x,p,t,tp)=>{const q=cm(p);reg(s,op,'item',id,{id,modo:'',E:q.E,N:q.N,la:q.la,lo:q.lo,z:350,acc:4,pc:'',obs:'',t,fotos:[ft(tp,p,t)],...x},t+2*M)};
   it(s1,E2,'PO-001',{cat:'po',tipo:'Ponte de madeira',ext:'12',est:'Regular',txt:'Ponte de madeira · 12 m',bs:'BS-01',obs:'Guarda-corpo solto.'},pq,N-27.2*H,'po');
   it(s1,E1,'IT-001',{cat:'ou',tipo:'',desc:'Poço ao lado da faixa',txt:'Poço ao lado da faixa',bs:'BS-02'},na(L1,3600,32),N-3.8*H,'ou');

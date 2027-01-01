@@ -291,7 +291,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 .mdh{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
 .mdh>div{flex:1}
 .lgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}.lgc{display:grid;gap:8px;align-content:start}.lgp{height:84px;border:1px solid var(--ln);border-radius:10px;background:#fff;color:#1f5a66;display:grid;place-items:center;padding:8px;font-weight:700;text-align:center;overflow:hidden}.lgp img{max-width:100%;max-height:66px;display:block}
-.chv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;font-size:14px}.chv div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}@media(max-width:640px){.chv{grid-template-columns:1fr}}
+.mdl{display:grid;grid-template-columns:1fr 1fr;margin:0 0 14px}.mdl button{display:grid;gap:2px;justify-items:start;text-align:left;padding:9px 12px;font-size:14.5px}.mdl span{font-size:12.5px;font-weight:600;opacity:.85;line-height:1.3}@media(max-width:640px){.mdl span{display:none}}.mdl~.row2{row-gap:0}.chv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;font-size:14px}.chv div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}@media(max-width:640px){.chv{grid-template-columns:1fr}}
 .mdf{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .mdf .b svg{flex:none}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
@@ -326,12 +326,12 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:var(--s2)}
 <div id="md" hidden></div>
 <div id="falha" role="alert" hidden><span>A mudança ainda não foi salva.</span><button class="b bs" data-a="tenta">Tentar de novo</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="assets/vistoria.js?v=8"></script>
-<script src="assets/coletora.js?v=2"></script>
+<script src="assets/vistoria.js?v=9"></script>
+<script src="assets/coletora.js?v=3"></script>
 <script src="app/mapa.js?v=13"></script>
 <script src="assets/voo.js?v=11"></script>
 <script src="assets/tracado.js?v=4"></script>
-<script src="assets/demo.js?v=2"></script>
+<script src="assets/demo.js?v=3"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -556,40 +556,55 @@ async function foto(s,op,f){const p=`${state.lic.id}/${s.id}/${op}/${f.id}.jpg`;
   const {data,error}=await db.storage.from('fotos').download(p);if(error)throw error;return data} // ainda a caminho do Drive
 const nomeMar=(m,k)=>`${m.n}_${k}.jpg`,nomeIt=(x,i)=>`${x.id}_${i+1}_${fts(x.fs[i].t)}.jpg`;
 
-/* ---------- relatório de bueiros: um modelo só. Mudam as logos e o que aparece na ficha. A planilha está em assets/vistoria.js ---------- */
+/* ---------- relatório de bueiros em dois modelos (assets/bueiros.js) e a avaliação com todas as fotos (assets/vistoria.js) ---------- */
 const VIS=window.VIS,visDe=(s,op)=>VIS?s.items.filter(x=>VIS.ficha(x)&&(!op||x.op===op)):[];
 /* registros do app com a medida da coletora e, no fim, os bueiros medidos sem registro */
 function itRel(s,op,so=1){
-  if(s.rk)ligaRk(s);const T=trU(s),poe=(x,r,n)=>{const z=CO.item(x,r,T,s.rk.A?.[r.P[0][9]||0]?.k||'',n),g=geo(s,z);return{...z,la:g?.la??null,lo:g?.lo??null}};
+  if(s.rk)ligaRk(s);const T=trU(s),poe=(x,r,n)=>{const z=CO.item(x,r,T,s.rk.A?.[r.P[0][9]||0]?.k||'',n),g=geo(s,z);return{...z,pt:CO.pontos(r,x,T),la:g?.la??null,lo:g?.lo??null}};
   return[...visDe(s,op).map(x=>{const y={...x,tipo:x.tip,fotos:x.fs,quem:opBy(x.op)?.nome||''},r=x.cat==='bu'&&rkDe(s,x);return r&&CO?poe(y,r):y}),...(op||!so||!s.rk||!CO?[]:rkSo(s).map(({r,n})=>poe(null,r,n)))]}
 /* modelo da empresa: logos, responsável técnico e chaves. Fica em tabela própria, lida só quando precisa, e não vai para o celular */
 let MO=null,tMO=null;
-const leMod=async()=>{if(!MO){const{data,error}=await db.from('modelo').select('*');if(error)throw error;MO=data[0]?.doc||{}}return MO},
+/* logo com respiro em volta: no Excel ela preenche a célula inteira. m = já tem. As guardadas antes ganham o respiro uma vez só */
+const respiro=(g,w,h)=>{const p=Math.round(Math.max(w*.05,h*.1)),b=document.createElement('canvas');b.width=w+2*p;b.height=h+2*p;const c=b.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,b.width,b.height);c.imageSmoothingQuality='high';return[b,c,p]},
+  comResp=async l=>{const t=`image/${l.x==='png'?'png':'jpeg'}`,g=await createImageBitmap(new Blob([b64(l.d)],{type:t})),[b,c,p]=respiro(g,g.width,g.height);c.drawImage(g,p,p);g.close();return{w:b.width,h:b.height,x:l.x,d:b.toDataURL(t,.92).split(',')[1],m:1}};
+const leMod=async()=>{if(!MO){const{data,error}=await db.from('modelo').select('*');if(error)throw error;const D=data[0]?.doc||{};let n=0;for(const[o,k]of[[D,'emp'],...Object.keys(D.org||{}).map(k=>[D.org,k])])if(o[k]?.d&&!o[k].m)try{o[k]=await comResp(o[k]);n++}catch(e){console.warn('logo',e)}MO=D;if(n)modDepois()}return MO},
   gravaMod=async()=>{clearTimeout(tMO);const{error}=await db.from('modelo').upsert([{empresa_id:state.lic.id,doc:MO}]);if(error)throw error},
   modDepois=()=>{clearTimeout(tMO);tMO=setTimeout(()=>gravaMod().catch(e=>{console.error(e);toast('O modelo do relatório não foi salvo. Confira a internet.')}),900)};
 const ORGS=[['DNIT','Federal'],['DERACRE','AC'],['DER-AL','AL'],['SETRAP','AP'],['SEINFRA-AM','AM'],['SEINFRA-BA','BA'],['SOP-CE','CE'],['DER-DF','DF'],['DER-ES','ES'],['GOINFRA','GO'],['SINFRA-MA','MA'],['AGESUL','MS'],['SINFRA-MT','MT'],['DER-MG','MG'],['SEINFRA-PA','PA'],['DER-PB','PB'],['DER-PR','PR'],['DER-PE','PE'],['DER-PI','PI'],['DER-RJ','RJ'],['DER-RN','RN'],['DAER','RS'],['DER-RO','RO'],['SEINF-RR','RR'],['SIE-SC','SC'],['DER-SE','SE'],['DER-SP','SP'],['AGETO','TO']],
-  CHV=[['co','Cotas de topo e de fundo'],['ca','Fundo do tubo calculado'],['es','Estado e problemas'],['ac','Ação sugerida'],['ob','Observação da equipe'],['so','Bueiros sem registro no app']],LOGOS=15;
+  CHV=[['co','Cotas e altura de aterro'],['ca','Fundo calculado pelo topo'],['es','Estado e problemas'],['ac','Solução sugerida'],['ob','Observação da equipe'],['so','Bueiros sem registro no app']],LOGOS=15;
 /* contratante: o escolhido no serviço; sem escolha, o órgão escrito no cliente */
 const orgDe=s=>s.rb?.org??(ORGS.find(([g])=>new RegExp(`(^|[^A-Z])${g}([^A-Z]|$)`).test((s.cli||'').toUpperCase()))?.[0]||''),veDe=s=>({co:1,ca:1,es:1,ac:1,ob:1,so:1,...MO?.ve,...s.rb?.ve}),b64=d=>Uint8Array.from(atob(d),c=>c.charCodeAt(0));
-const cabDe=s=>{const g=orgDe(s),L=l=>l?{w:l.w,h:l.h,x:l.x,u:b64(l.d)}:{};return{org:g?{nome:g,...L(MO?.org?.[g])}:null,emp:{nome:state.lic.emp||'',...L(MO?.emp)}}};
+/* logos dos órgãos que já vêm prontas: um arquivo só, lido quando o relatório abre. A da empresa vale primeiro */
+let OJ=null,bueJs=null;
+const leOrg=async()=>{if(!OJ)try{const r=await fetch('assets/orgaos.json?v=1');if(r.ok)OJ=await r.json()}catch(e){console.warn('orgaos',e)}},lgDe=g=>[MO?.org,OJ].map(o=>o?.[g]).find(l=>l?.d)||null,
+  comBue=()=>window.BUE?Promise.resolve():bueJs||(bueJs=new Promise((ok,no)=>{const x=document.createElement('script');x.src='assets/bueiros.js?v=1';x.onload=ok;x.onerror=()=>{x.remove();bueJs=null;no(new Error('bueiros.js'))};document.head.append(x)}));
+/* 1 = ficha de cadastro, 2 = relatório fotográfico */
+const moDe=s=>s.rb?.mo||MO?.mo||(orgDe(s)==='GOINFRA'?1:2),rodDe=s=>s.rb?.rod??(/\b(?:BR|[A-Z]{2,3})[- ]?\d{2,3}\b/.exec(s.nome.toUpperCase())?.[0].replace(' ','-')||'');
+const cabDe=s=>{const g=orgDe(s),L=l=>l?{w:l.w,h:l.h,x:l.x,u:b64(l.d)}:{};return{org:g?{nome:g,...L(lgDe(g))}:null,emp:{nome:state.lic.emp||'',...L(MO?.emp)}}};
 /* x: o que muda de uma saída para a outra. Sem x, sai a ficha completa, com as fotos dos problemas */
 async function planVis(s,pega,anda,op,x={}){
-  try{await leMod()}catch(e){if(x.arq)throw e;console.warn('modelo',e)}
+  try{await Promise.all([leMod(),leOrg()])}catch(e){if(x.arq)throw e;console.warn('modelo',e)}
   return VIS.planilha({itens:itRel(s,op,x.so),serv:s.nome,mun:s.mun||'',cli:s.cli||'',fuso:s.fuso||21,tre:s.rb?.tre||'',rt:MO?.rt||'',reg:MO?.reg||'',cab:cabDe(s),foto:pega||((x,f)=>f.up?foto(s,x.op,f):null),anda,...x})}
+/* o relatório nos dois modelos. Na aba Logos vão a da empresa, as que têm imagem e, no fim, só o nome dos outros órgãos */
+async function planBue(s,anda){
+  await Promise.all([comBue(),leMod(),leOrg()]);const g=orgDe(s),V=veDe(s),emp=state.lic.emp||'',L=new Map(),poe=(n,l,t)=>{const k=n.toLowerCase();if(n&&!L.has(k))L.set(k,{nome:n,tx:t||'',...(l?{w:l.w,h:l.h,x:l.x,u:b64(l.d)}:{})})},tx=n=>OJ?.[n]?.n||ORGS.find(o=>o[0]===n)?.[1]||'';
+  poe(emp,MO.emp,'Logo da sua empresa');if(g)poe(g,lgDe(g),tx(g));[...new Set([...Object.keys(OJ||{}),...Object.keys(MO.org||{})])].sort().forEach(n=>poe(n,lgDe(n),tx(n)));ORGS.forEach(([n])=>poe(n,null,tx(n)));
+  return BUE.planilha({mo:moDe(s),itens:itRel(s,null,V.so),serv:s.nome,mun:s.mun||'',rod:rodDe(s),tre:s.rb?.tre||'',fuso:s.fuso||21,rt:MO.rt||'',reg:MO.reg||'',org:g,emp,logos:[...L.values()],foto:(x,f)=>f.up?foto(s,x.op,f):null,anda,T:trU(s),ve:V})}
 async function relForm(){
-  try{await leMod()}catch(e){console.error(e);return toast('Sem internet. Tente de novo.')}
-  const s=cur();if(s.rb?.org===undefined&&orgDe(s)){(s.rb=s.rb||{}).org=orgDe(s);saveDepois()}const T=itRel(s),so=s.rk?rkSo(s).length:0,g=orgDe(s),V=veDe(s),uf=/ - ([A-Z]{2})$/.exec(s.mun||'')?.[1],mais=Object.keys(MO.org||{}).filter(k=>!ORGS.some(o=>o[0]===k)),fora=g&&!ORGS.some(o=>o[0]===g)&&!mais.includes(g)?[g]:[],O=[...ORGS].sort((a,b)=>(b[1]===uf)-(a[1]===uf)),op=(v,t)=>`<option value="${esc(v)}" ${v===g?'selected':''}>${esc(t)}</option>`,
-    cx=(t,l,nome,k,corpo)=>`<div class="lgc"><b class="sm">${t}</b><div class="lgp">${l?`<img src="data:image/${l.x==='png'?'png':'jpeg'};base64,${l.d}" alt="Logo ${esc(nome)}">`:`<span>${esc(nome||'Sem logo')}</span>`}</div>${corpo}${k==='org'&&!g?'':`<div style="display:flex;gap:6px;flex-wrap:wrap">${bArq('img',l?'Trocar':'Colocar logo',`accept=".png,.jpg,.jpeg" data-rl="${k}"`,'bs')}${l?`<button class="b bs" data-a="rellx" data-v="${k}" aria-label="Tirar a logo de ${esc(nome)}">${ic('lixo',16)}</button>`:''}</div>`}</div>`,
+  try{await Promise.all([leMod(),leOrg()])}catch(e){console.error(e);return toast('Sem internet. Tente de novo.')}
+  const s=cur();if(s.rb?.org===undefined&&orgDe(s)){(s.rb=s.rb||{}).org=orgDe(s);saveDepois()}const T=itRel(s),so=s.rk?rkSo(s).length:0,g=orgDe(s),V=veDe(s),mo=moDe(s),uf=/ - ([A-Z]{2})$/.exec(s.mun||'')?.[1],mais=Object.keys(MO.org||{}).filter(k=>!ORGS.some(o=>o[0]===k)),fora=g&&!ORGS.some(o=>o[0]===g)&&!mais.includes(g)?[g]:[],O=[...ORGS].sort((a,b)=>(b[1]===uf)-(a[1]===uf)),op=(v,t)=>`<option value="${esc(v)}" ${v===g?'selected':''}>${esc(t)}</option>`,
+    cx=(t,l,nome,k,corpo)=>`<div class="lgc"><b class="sm">${t}</b><div class="lgp">${l?`<img src="data:image/${l.x==='png'?'png':'jpeg'};base64,${l.d}" alt="Logo ${esc(nome)}">`:`<span>${esc(nome||'Sem logo')}</span>`}</div>${corpo}${k==='org'&&!g?'':`<div style="display:flex;gap:6px;flex-wrap:wrap">${bArq('img',l?'Trocar':'Colocar logo',`accept=".png,.jpg,.jpeg" data-rl="${k}"`,'bs')}${(k==='emp'?MO.emp:MO.org?.[g])?`<button class="b bs" data-a="rellx" data-v="${k}" aria-label="Tirar a logo de ${esc(nome)}">${ic('lixo',16)}</button>`:''}</div>`}</div>`,
     tx=(k,t,v,max,ph='')=>`<label class="f">${t}<input class="in" data-rt="${k}" maxlength="${max}" value="${esc(v||'')}" placeholder="${ph}" autocomplete="off"></label>`;
   modal(`${mdh('Relatório de bueiros',`${pl(T.length,'bueiro','bueiros')}, uma folha para cada um.${temC_(T)}`)}
-  <div class="lgs">${cx('Contratante',MO.org?.[g],g,'org',`<select class="in" id="rlo" aria-label="Contratante" style="min-height:40px">${op('','Sem contratante')}${[...mais,...fora].map(k=>op(k,k)).join('')}${O.map(([k,u])=>op(k,`${k} · ${u}`)).join('')}<option value="+">Outro…</option></select>`)}${cx('Sua empresa',MO.emp,state.lic.emp,'emp','')}</div>
-  ${tx('tre','Trecho',s.rb?.tre,120,'Ex.: Entr. MS-000 até a ponte do rio')}<div class="row2">${tx('rt','Responsável técnico',MO.rt,80)}${tx('reg','Registro profissional',MO.reg,40)}</div>
-  <b class="sm" style="display:block;margin:2px 0 0">O que aparece na ficha</b><div class="chv">${CHV.filter(([k])=>k!=='so'||so).map(([k,t])=>`<div><span>${t}${k==='so'?` (${so})`:''}</span><button class="sw" role="switch" aria-checked="${!!V[k]}" aria-label="${t}" data-a="rels" data-v="${k}"></button></div>`).join('')}</div>
+  <div class="seg mdl" role="group" aria-label="Modelo do relatório">${[[1,'Ficha de cadastro','Formulário com croqui e quadros de marcar'],[2,'Relatório fotográfico','Tabela de dados e duas fotos grandes']].map(([k,t,d])=>`<button data-a="relm" data-v="${k}" aria-pressed="${k===mo}">${t}<span>${d}</span></button>`).join('')}</div>
+  <div class="lgs">${cx('Contratante',lgDe(g),g,'org',`<select class="in" id="rlo" aria-label="Contratante" style="min-height:40px">${op('','Sem contratante')}${[...mais,...fora].map(k=>op(k,k)).join('')}${O.map(([k,u])=>op(k,`${k} · ${u}`)).join('')}<option value="+">Outro…</option></select>`)}${cx('Sua empresa',MO.emp,state.lic.emp,'emp','')}</div>
+  <div class="row2">${tx('rod','Rodovia',rodDe(s),30,'Ex.: MS-000')}${tx('tre','Trecho',s.rb?.tre,120,'Ex.: Entr. MS-000 até a ponte do rio')}</div><div class="row2">${tx('rt','Responsável técnico',MO.rt,80)}${tx('reg','Registro profissional',MO.reg,40)}</div>
+  <b class="sm" style="display:block;margin:2px 0 0">O que aparece no relatório</b><div class="chv">${CHV.filter(([k])=>k==='so'?so:k!=='ac'||mo===2).map(([k,t])=>`<div><span>${t}${k==='so'?` (${so})`:''}</span><button class="sw" role="switch" aria-checked="${!!V[k]}" aria-label="${t}" data-a="rels" data-v="${k}"></button></div>`).join('')}</div>
   <div class="mdf"><button class="b" id="bra" data-a="relb" data-v="av">${ic('img',18)}<span> Avaliação com todas as fotos</span></button><button class="b bp" id="brl" data-a="relb">${ic('doc',18)}<span> Baixar relatório</span></button></div>`,true)}
 const temC_=T=>{const n=T.filter(x=>x.rk).length;return n?` ${n===T.length?'Todos':n} com medida da coletora.`:' Coordenadas do celular, sem cota.'};
 async function baixaRel(av){
-  if(montando)return;montando=true;const s=cur(),b=$(av?'#bra':'#brl'),t0=b?.lastChild.textContent,diz=t=>{if(b?.isConnected)b.lastChild.textContent=t},V=veDe(s);diz(' Montando…');
-  try{const r=await planVis(s,null,(a,t)=>diz(` Foto ${a} de ${t}`),null,av?{arq:'Avaliação de bueiros'}:{arq:'Relatório de bueiros',ve:V,so:V.so,so2:0});baixaArq(r.blob,r.nome);if(!av)closeM();toast((av?'Avaliação baixada.':'Relatório baixado.')+semFt(r.faltou))}
+  if(montando)return;montando=true;const s=cur(),b=$(av?'#bra':'#brl'),t0=b?.lastChild.textContent,diz=t=>{if(b?.isConnected)b.lastChild.textContent=t};diz(' Montando…');
+  try{const an=(a,t)=>diz(` Foto ${a} de ${t}`),r=await(av?planVis(s,null,an,null,{arq:'Avaliação de bueiros'}):planBue(s,an));baixaArq(r.blob,r.nome);if(!av)closeM();toast((av?'Avaliação baixada.':'Relatório baixado.')+semFt(r.faltou))}
   catch(e){console.error(e);toast('Não foi possível montar a planilha. Confira a internet e tente de novo.')}finally{montando=false;diz(t0)}}
 /* logo: PNG ou JPG de verdade, até 3 MB. Sai sem as margens vazias, reduzida e sem nada além da imagem */
 function medeImg(u){
@@ -603,8 +618,8 @@ async function leLogo(f){
   const k=Math.min(1,1200/Math.max(g.width,g.height)),a=document.createElement('canvas');a.width=Math.max(1,Math.round(g.width*k));a.height=Math.max(1,Math.round(g.height*k));const c=a.getContext('2d',{willReadFrequently:true});c.drawImage(g,0,0,a.width,a.height);g.close();
   const D=c.getImageData(0,0,a.width,a.height).data;let x0=a.width,y0=a.height,x1=-1,y1=-1;for(let y=0,i=0;y<a.height;y++)for(let x=0;x<a.width;x++,i+=4)if(D[i+3]>24&&(D[i]<242||D[i+1]<242||D[i+2]<242)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<0)throw er('Esta logo é branca e some no papel. Use a versão para fundo claro.');
-  const w=x1-x0+1,h=y1-y0+1,q=Math.min(1,520/w,210/h),b=document.createElement('canvas');b.width=Math.max(1,Math.round(w*q));b.height=Math.max(1,Math.round(h*q));const p=b.getContext('2d');p.fillStyle='#fff';p.fillRect(0,0,b.width,b.height);p.imageSmoothingQuality='high';p.drawImage(a,x0,y0,w,h,0,0,b.width,b.height);
-  const sai=(t,z)=>b.toDataURL(t,z).split(',')[1];let x='png',d=sai('image/png');for(const z of[.9,.75,.5]){if(d.length<=6e4)break;x='jpg';d=sai('image/jpeg',z)}return{w:b.width,h:b.height,x,d}}
+  const w=x1-x0+1,h=y1-y0+1,q=Math.min(1,520/w,210/h),lw=Math.max(1,Math.round(w*q)),lh=Math.max(1,Math.round(h*q)),[b,p,r]=respiro(0,lw,lh);p.drawImage(a,x0,y0,w,h,r,r,lw,lh);
+  const sai=(t,z)=>b.toDataURL(t,z).split(',')[1];let x='png',d=sai('image/png');for(const z of[.9,.75,.5]){if(d.length<=6e4)break;x='jpg';d=sai('image/jpeg',z)}return{w:b.width,h:b.height,x,d,m:1}}
 async function poeLogo(k,f){
   const s=cur(),g=orgDe(s);try{const l=await leLogo(f);if(k==='emp')MO.emp=l;else{if(!g)return;if(!MO.org?.[g]&&Object.keys(MO.org||{}).length>=LOGOS)return toast(`Cabem ${LOGOS} logos de contratante. Tire uma que não usa mais.`);MO.org={...MO.org,[g]:l}}await gravaMod();await relForm();toast('Logo guardada. Vale para os próximos relatórios.')}
   catch(e){console.error(e);toast(e.diz||'A logo não foi salva. Confira a internet e tente de novo.')}}
@@ -712,7 +727,7 @@ const CO=window.COLET4D,itBu=s=>s.items.filter(x=>x.cat==='bu'),chI=x=>x.op+'|'+
 /* medido na coletora e sem registro no app, ou com o registro excluído depois */
 const rkSo=s=>{const K=new Set(itBu(s).map(chI));return[...Object.entries(s.rk?.L||{}).filter(([k])=>!K.has(k)).map(([k,r])=>({k,r,n:k.slice(k.indexOf('|')+1)})),...(s.rk?.X||[]).map((r,i)=>({k:'+'+i,r,n:r.n||`C-${pad(i+1)}`}))]};
 const trUs=new WeakMap(),trU=s=>{const T=s.mods.tra;if(!T?.length)return null;if(!trUs.has(T))trUs.set(T,T.map(l=>l.map(([lo,la])=>utm(la,lo,s.fuso||21))));return trUs.get(T)};
-const recC=b=>({P:b.P,a:b.a??null,mc:b.mc??null,az:b.az==null?null:+b.az.toFixed(4),o:b.o,g:b.tipo==='GAL'?1:0,...(b.duv?{duv:1}:{})}),medeR=(s,r,x)=>CO.mede(r,x,trU(s));
+const recC=b=>({P:b.P,...(b.v?.length?{v:b.v}:{}),a:b.a??null,mc:b.mc??null,az:b.az==null?null:+b.az.toFixed(4),o:b.o,g:b.tipo==='GAL'?1:0,...(b.duv?{duv:1}:{})}),medeR=(s,r,x)=>CO.mede(r,x,trU(s));
 /* o registro do celular chegou depois do arquivo: liga sozinho quando só existe um bueiro possível de cada lado */
 function ligaRk(s){
   /* direção da pista guardada na medida: o trecho pode ter chegado depois do arquivo */
@@ -742,6 +757,8 @@ function contaCol(){
   B.forEach((b,i)=>{const Q=b.m.flatMap(m=>m.P);b.novo=Q.some(p=>!p.k);b.ks=[...new Set(Q.filter(p=>p.k).map(p=>p.k))];b.id=Q.map(p=>p.n+p.i).sort()[0];b.pr=Math.max(0,...Q.map(p=>Math.max(p.ph||0,p.pv||0)));if(b.az==null)b.az=b.ks.map(k=>recK(s,k)?.az).find(v=>v!=null)??null});
   /* ligação que a pessoa escolheu, agora ou antes, não muda sozinha */
   const livres=[];B.forEach(b=>{const at=b.ks.map(k=>porK.get(k)&&(!b.novo||recK(s,k).ok)?porK.get(k):null).find(Boolean),v=CL.man.has(b.id)?CL.man.get(b.id)&&porK.get(CL.man.get(b.id))||null:at;if(CL.man.has(b.id)||at){if(v&&us.has(v))return livres.push(b);if(v)us.add(v);CO.poe(b,v);b.man=1}else livres.push(b)});
+  /* eixo e bordo em cima de cada bueiro. O que este arquivo não traz continua como estava */
+  const PS=CO.naPista(P);B.forEach(b=>{const v=CO.pista(b,PS),o=b.ks.flatMap(k=>recK(s,k)?.v||[]);b.vn=v.length;b.v=o.length?[...v,...CO.pista(b,o.map(p=>({n:p[0],tipo:p[1]==='E'?'EX':'BP',N:p[2],E:p[3],z:p[4]}))).filter(q=>!v.some(w=>w[1]===q[1]&&w[5]===q[5]))]:v});
   CO.liga(livres,I.filter(x=>!us.has(x)));B.forEach(b=>b.m_=medeR(s,recC(b),b.x))}
 const recK=(s,k)=>k[0]==='+'?s.rk?.X?.[+k.slice(1)]:s.rk?.L?.[k];
 function sitC(b){
@@ -755,7 +772,7 @@ const nomP=b=>b.m.map(m=>m.P.map(p=>esc(p.n)).join(', ')).join(' <span class="mu
 /* confere os marcos medidos com a coordenada digitada na coletora */
 function marcC(){const A=CL.A,L=CL.P.filter(p=>p.tipo==='MG').map(p=>{const a=A.P[p.i],k=A.K.map(k=>[CO.di(k,a),k]).filter(x=>x[0]<1).sort((x,y)=>x[0]-y[0])[0];return k&&{n:k[1].n,d:k[0],z:Math.abs(a.z-k[1].z)}}).filter(Boolean);return L.length?{q:L.length,d:L.reduce((a,x)=>x.d>a.d?x:a),z:L.reduce((a,x)=>x.z>a.z?x:a)}:null}
 function colVe(){
-  const s=cur(),{A,P,R,B}=CL,q=g=>P.filter(p=>p.g===g).length,N=B.filter(b=>b.novo),I=itBu(s),us=new Set(B.map(b=>b.x).filter(Boolean)),fal=I.filter(x=>!us.has(x)&&!rkDe(s,x)),ord=b=>!b.x?1:sitC(b)[0][0]==='p-wa'?0:2,V=N.map((b,i)=>[b,B.indexOf(b)]).sort((x,y)=>ord(x[0])-ord(y[0])||String(x[0].x?.id||'~').localeCompare(String(y[0].x?.id||'~'))),cf=N.filter(b=>sitC(b)[0][0]==='p-wa').length;
+  const s=cur(),{A,P,R,B}=CL,q=g=>P.filter(p=>p.g===g).length,N=B.filter(b=>b.novo),np=N.length?0:B.filter(b=>b.vn).length,I=itBu(s),us=new Set(B.map(b=>b.x).filter(Boolean)),fal=I.filter(x=>!us.has(x)&&!rkDe(s,x)),ord=b=>!b.x?1:sitC(b)[0][0]==='p-wa'?0:2,V=N.map((b,i)=>[b,B.indexOf(b)]).sort((x,y)=>ord(x[0])-ord(y[0])||String(x[0].x?.id||'~').localeCompare(String(y[0].x?.id||'~'))),cf=N.filter(b=>sitC(b)[0][0]==='p-wa').length;
   const sem=new Map();P.forEach(p=>{if(p.g!=='sem')return;const k=CO.chave(p.c);sem.set(k,(sem.get(k)||0)+1)});const SC=[...sem].filter(x=>x[0]).sort((a,b)=>b[1]-a[1]),vz=sem.get('')||0,K0=Object.keys(CL.sabe),
     bp=R.B.filter(b=>b.aj&&!b.longe),br=R.B.filter(b=>!b.aj&&!b.longe),bl=R.B.filter(b=>b.longe),un=L=>[...new Set(L.map(b=>b.marco||'sem nome'))],mc=marcC(),op=k=>`<option value="">Escolher…</option>${[...CO.LIB].sort((a,b)=>/^(BU|GAL)/.test(b[0])-/^(BU|GAL)/.test(a[0])).map(([c,,d])=>`<option value="${c}" ${CL.sabe[k]===c?'selected':''}>${esc(d)}</option>`).join('')}`;
   const sel=(b,i)=>b.perto||CL.man.has(b.id)||!b.x&&(fal.length||b.man)?`<select class="in" data-clx="${i}" aria-label="Bueiro do app" style="min-width:136px;min-height:40px"><option value="">Só na coletora</option>${I.map(x=>`<option value="${esc(chI(x))}" ${x===b.x?'selected':''}>${esc(x.id)}${I.some(y=>y!==x&&y.id===x.id)?' · '+esc(opBy(x.op)?.nome||''):''}</option>`).join('')}</select>`:b.x?`<b class="nwr">${esc(b.x.id)}</b><br><span class="sm mu">${esc(b.x.tipo)}</span>`:`<b>${b.tipo==='GAL'?'Galeria':'Bueiro'}</b>`;
@@ -769,17 +786,17 @@ function colVe(){
   ${fal.length&&N.length?`<p class="sm" style="margin:10px 0 0">${fal.length>1?'Sem pontos neste arquivo':'Sem pontos neste arquivo'}: <b>${esc(nomes(fal.map(x=>x.id)))}</b>.</p>`:''}
   ${R.B.length?`<p class="sm" style="margin:10px 0 0">${bp.length?`Ajustado pela coordenada processada: <b>${esc(nomes(un(bp)))}</b>. `:''}${br.length?`${bp.length?'Ainda como RTK':'Coordenada RTK'}, falta processar: <b>${esc(nomes(un(br)))}</b>. Depois do processamento, leia este arquivo de novo.`:''}</p>`:''}
   ${mc?`<p class="sm" style="margin:10px 0 0">${pl(mc.q,'marco conferido','marcos conferidos')}: maior diferença de <b>${nf(mc.d.d,3)} m</b> na posição (${esc(mc.d.n)}) e <b>${nf(mc.z.z,3)} m</b> na altura (${esc(mc.z.n)}).</p>`:''}${vz?`<p class="sm mu" style="margin:10px 0 0">${pl(vz,'ponto está','pontos estão')} sem código. ${vz>1?'Eles vão':'Ele vai'} no arquivo de pontos, em “sem tipo”.</p>`:''}
-  <div class="row2" style="margin-top:12px"><label class="f" style="margin:0">Altura do arquivo<select class="in" id="clk">${[['','Não sei'],['o','Ortométrica, já corrigida'],['h','Geométrica, direto do GNSS']].map(([v,t])=>`<option value="${v}" ${v===(CL.k||CL.ka||'')?'selected':''}>${t}</option>`).join('')}</select></label>${A.fmt==='csv'?`<label class="f" style="margin:0">Como foi medido<select class="in" id="clt"><option value="">RTK</option><option value="p" ${CL.tp==='p'?'selected':''}>Pós-processado</option></select></label>`:''}</div>
-  <div class="mdf"><button class="b" data-a="clz">${ic('dl',18)} Baixar pontos separados</button><button class="b bp" data-a="clok" ${N.length?'':'disabled'}>${ic('check',18)} Guardar ${pl(N.length,'bueiro','bueiros')}</button></div>`,true)}
+  <div class="row2" style="margin-top:12px">${bp.length&&!CL.ka?`<label class="f" style="margin:0">Cota do arquivo<select class="in" id="clk">${[['','Não sei: ajusta só a posição'],['o','Já corrigida (ortométrica)'],['h','Direto do GNSS (geométrica)']].map(([v,t])=>`<option value="${v}" ${v===(CL.k||'')?'selected':''}>${t}</option>`).join('')}</select></label>`:''}${A.fmt==='csv'?`<label class="f" style="margin:0">Como foi medido<select class="in" id="clt"><option value="">RTK</option><option value="p" ${CL.tp==='p'?'selected':''}>Pós-processado</option></select></label>`:''}</div>
+  <div class="mdf"><button class="b" data-a="clz">${ic('dl',18)} Baixar pontos separados</button><button class="b bp" data-a="clok" ${N.length||np?'':'disabled'}>${ic('check',18)} Guardar ${np?`eixo e bordo de ${pl(np,'bueiro','bueiros')}`:pl(N.length,'bueiro','bueiros')}</button></div>`,true)}
 function guardaCol(){
-  const s=cur();if(CL?.s!==s?.id)return;const{A,B,R:aj}=CL,ve=s.rk||{},L={},X=[],FA=[...(ve.A||[])],n=B.filter(b=>b.novo).length;if(!n)return;
+  const s=cur();if(CL?.s!==s?.id)return;const{A,B,R:aj}=CL,ve=s.rk||{},L={},X=[],FA=[...(ve.A||[])],nb=B.filter(b=>b.novo).length,n=nb||B.filter(b=>b.vn).length;if(!n)return;
   FA[CL.ai]={n:A.nome,em:Date.now(),np:A.P.length,k:CL.k||CL.ka||'',b:aj.B.filter(b=>b.aj).slice(0,30).map(b=>[b.marco,...b.aj.map(v=>+v.toFixed(3))])};
   let k=Math.max(0,...(ve.X||[]).map(r=>+String(r.n||'').replace(/\D/g,'')||0));
-  B.forEach(b=>{const a=!b.novo&&b.ks.length===1&&recK(s,b.ks[0]),r=a&&a.P.length===b.P.length?{...a}:recC(b);if(b.x){if(a){Object.assign(r,{a:b.a,...(b.duv?{duv:1}:{})})}if(CL.man.has(b.id)||b.ks.some(k=>recK(s,k)?.ok))r.ok=1;delete r.n;L[chI(b.x)]=r}else{r.n=r.n||b.ks.map(q=>recK(s,q)?.n).find(Boolean)||`C-${pad(++k)}`;X.push(r)}});
+  B.forEach(b=>{const a=!b.novo&&b.ks.length===1&&recK(s,b.ks[0]),r=a&&a.P.length===b.P.length?{...a}:recC(b);if(a&&b.vn){const tr=r.P.find(p=>p[0]===b.P[0][0])?.[5]!==b.P[0][5];r.v=b.v.map(p=>tr&&p[5]>=0?[...p.slice(0,5),1-p[5]]:p)}if(b.x){if(a){Object.assign(r,{a:b.a,...(b.duv?{duv:1}:{})})}if(CL.man.has(b.id)||b.ks.some(k=>recK(s,k)?.ok))r.ok=1;delete r.n;L[chI(b.x)]=r}else{r.n=r.n||b.ks.map(q=>recK(s,q)?.n).find(Boolean)||`C-${pad(++k)}`;X.push(r)}});
   const rk={A:FA.map(x=>x||{}),L,X};if(JSON.stringify(rk).length>15e5)return toast('São bueiros demais para um serviço só. Exporte o arquivo em partes, uma para cada serviço.');s.rk=rk;if(!temCoord(s)&&!s.items.length)s.fuso=CL.fz;
   /* códigos que a empresa ensinou: valem para todos os serviços */
   const sb=Object.entries(CL.sabe).filter(x=>x[1]);if(sb.length)state.cfg.cc=Object.fromEntries([...Object.entries(state.cfg.cc||{}).filter(([k])=>!(k in CL.sabe)),...sb].slice(-150));
-  poeEx(s,A.nome,CL.P,CL.k||CL.ka||'');CL=null;state.feed.unshift(ev(Date.now(),null,s.id,`${pl(n,'bueiro recebeu','bueiros receberam')} as medidas da coletora`,'drain'));closeM();R();toast(`${pl(n,'bueiro guardado','bueiros guardados')} com as medidas da coletora`)}
+  poeEx(s,A.nome,CL.P,CL.k||CL.ka||'');CL=null;state.feed.unshift(ev(Date.now(),null,s.id,`${pl(n,'bueiro recebeu','bueiros receberam')} as medidas da coletora`,'drain'));closeM();R();toast(nb?`${pl(n,'bueiro guardado','bueiros guardados')} com as medidas da coletora`:`Eixo e bordo guardados em ${pl(n,'bueiro','bueiros')}`)}
 /* nome,N,E,cota,código: um arquivo para cada assunto, com a coordenada já ajustada */
 async function baixaCol(){
   const s=cur(),{P,B,A}=CL,en=s.mods.col==='en',seg=(t,n)=>CO.sem(t).replace(/[^\w .\-]/g,' ').replace(/\s+/g,' ').replace(/^[\s.\-]+/,'').slice(0,n).trim(),de=new Map();
@@ -792,12 +809,12 @@ function medVe(k){
   const s=cur(),x=itBu(s).find(x=>chI(x)===k)||null,r=recK(s,k);if(!r)return;const m=medeR(s,r,x),n=x?x.id:rkSo(s).find(y=>y.k===k)?.n||'',z=v=>v==null?'–':nf(v,3),lad=[m.mon,m.jus],nl=Math.max(1,m.lin),ar=s.rk.A?.[r.P[0][9]||0]||{},
     tr=(t,f,b)=>`<tr><td class="sm">${t}</td>${lad.map((l,i)=>`<td class="num" style="white-space:nowrap">${l?(b?`<b>${f(l)}</b>`:f(l)):'–'}</td>`).join('')}</tr>`,
     bl=i=>{const g=(l,c)=>l.L[i]?.[c],pt=l=>[g(l,'nf'),g(l,'nt')].filter(Boolean).map(esc).join(' e ')||'–';return`${nl>1?`<tr><td colspan="3" class="sm" style="background:var(--s2)"><b>Linha ${i+1}</b></td></tr>`:''}${tr('Pontos da coletora',pt)}${tr('Topo medido',l=>z(g(l,'t')))}${tr('Fundo medido',l=>z(g(l,'f'))+(g(l,'ob')?' <span class="sm mu">obstruído</span>':''))}${m.D?tr(`Fundo calculado <span class="mu">(topo − ${nf(m.D,2)})</span>`,l=>z(g(l,'c')),1)+tr('Assoreado',l=>g(l,'t')==null||g(l,'f')==null?'–':g(l,'as')?`${Math.round(g(l,'as')*100)} %`:'não'):''}`},
-    d=(t,v)=>`<span>${t}</span><b class="num">${v}</b>`;
+    d=(t,v)=>`<span>${t}</span><b class="num">${v}</b>`,at=(p,t)=>p&&t!=null?`${nf(p[4]-t,2)} m`:'–',bd=(t,g)=>`<tr><td class="sm">${t}</td>${[0,1].map(i=>`<td class="num" style="white-space:nowrap">${g(i)}</td>`).join('')}</tr>`;
   modal(`${mdh(`Medidas de ${esc(n)}`,`${ORI[r.o][0]} · ${esc(ar.n||'')}`)}
   ${m.av.length?`<div class="avr">${m.av.map(a=>`<p class="sm">${esc(a[0])}.</p>`).join('')}</div>`:''}
-  <div class="dl" style="margin-bottom:12px">${d('Comprimento',m.L?`${Math.round(m.L)} m`:'–')}${d('Declividade',m.i==null?'–':`${nf(m.i,2)} %`)}${d('Esconsidade',m.lon?'paralelo à pista':m.esc==null?(m.L?'<span class="mu">precisa do eixo ou do trecho da pista</span>':'–'):`${m.esc}°`)}${d(m.gal?'Altura':'Diâmetro',m.D?`${nf(m.D,2)} m${m.dOr==='cod'?' (do código)':m.dOr==='med'?' (pela medida)':''}`:'–')}</div>
-  <div class="tw"><table><thead><tr><th></th><th>Montante</th><th>Jusante</th></tr></thead><tbody>${tr('Este',l=>nf(l.E,3))}${tr('Norte',l=>nf(l.N,3))}${Array.from({length:Math.min(nl,6)},(_,i)=>bl(i)).join('')}</tbody></table></div>
-  <p class="sm mu" style="margin:10px 0 0">Altura ${({o:'ortométrica',h:'geométrica'})[ar.k]||'como está na coletora'}.${m.porCota?' Montante é o lado do fundo mais alto.':''}</p>
+  <div class="dl" style="margin-bottom:12px">${d('Comprimento',m.L?`${Math.round(m.L)} m`:'–')}${d('Declividade',m.i==null?'–':`${nf(m.i,2)} %`)}${d('Esconsidade',m.lon?'paralelo à pista':m.esc==null?(m.L?'<span class="mu">precisa do eixo ou do trecho da pista</span>':'–'):`${m.esc}°`)}${d(m.gal?'Altura':'Diâmetro',m.D?`${nf(m.D,2)} m${m.dOr==='cod'?' (do código)':m.dOr==='med'?' (pela medida)':''}`:'–')}${m.ve?d('Cota do eixo da pista',nf(m.ve[4],3))+d('Aterro no eixo',at(m.ve,m.te)):''}</div>
+  <div class="tw"><table><thead><tr><th></th><th>Montante</th><th>Jusante</th></tr></thead><tbody>${tr('Este',l=>nf(l.E,3))}${tr('Norte',l=>nf(l.N,3))}${Array.from({length:Math.min(nl,6)},(_,i)=>bl(i)).join('')}${m.vb.some(Boolean)?bd('Cota do bordo',i=>m.vb[i]?`${nf(m.vb[i][4],3)} <span class="sm mu">${esc(m.vb[i][0])}</span>`:'–')+bd('Aterro no bordo',i=>at(m.vb[i],m.tp[i])):''}</tbody></table></div>
+  ${m.porCota?'<p class="sm mu" style="margin:10px 0 0">Montante é o lado do fundo mais alto.</p>':''}
   <div class="mdf"><button class="b bd" data-a="medx" data-v="${esc(k)}">${ic('lixo',18)} Tirar medidas</button><button class="b bp" data-a="close">Fechar</button></div>`,true)}
 /* lista de códigos para a equipe e para a coletora */
 const LISTAS=[['LandStar 8','4D_codigos_LandStar8.csv',()=>CO.ls8()],['Outras coletoras','4D_codigos.csv',()=>CO.simples()]];
@@ -1271,7 +1288,7 @@ function tLev(s){
   return{d:`<div class="tw tc"><table><thead><tr><th>Item</th><th>Tipo</th><th>Estado</th><th>Equipe</th><th>Base</th><th>E / N</th><th>Medidas</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op),r=x.cat==='bu'&&rkDe(s,x),m=r&&medeR(s,r,x);return `<tr><td><b class="num">${esc(x.id)}</b><br><span class="sm mu num">${dmy(x.t)}<br>${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td>${estLev(x)}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm" style="min-width:62px">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${bs(x)}</td><td class="num sm" style="white-space:nowrap">${r?oR(r,m):x.E==null?'sem coordenada':`${nf(x.E,1)}<br>${nf(x.N,1)}<br><span class="mu">celular ±${esc(x.acc)} m</span>`}</td><td class="num sm" style="white-space:nowrap">${r?mR(chI(x),m):x.z==null?'—':`<span class="mu">cota cel.</span><br>${nf(x.z,1)}`}</td><td class="num sm">${ftLev(x).join('<br>')||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}${so.map(({k,r,n})=>{const m=medeR(s,r,null);return `<tr><td><b class="num">${esc(n)}</b></td><td>${m.gal?'Galeria':'Bueiro'}${m.D?`<br><span class="sm mu">${diaT(m)}</span>`:''}</td><td><span class="pill p-bl">Só na coletora</span></td><td>—</td><td>—</td><td class="num sm" style="white-space:nowrap">${oR(r,m)}</td><td class="num sm" style="white-space:nowrap">${mR(k,m)}</td><td>—</td><td class="sm mu">Sem registro no app</td></tr>`}).join('')}</tbody></table></div>
   <div class="mcs">${s.items.map(x=>{const o=opBy(x.op),r=x.cat==='bu'&&rkDe(s,x),m=r&&medeR(s,r,x);return `<div class="mc"><div class="a"><b class="num">${esc(x.id)}</b>${(e=>e==='—'?'':e.replace(/<br>.*$/,''))(estLev(x))}</div><div class="c">${esc(x.tipo)}</div><div class="c num">${[o&&`<b>${esc(o.nome)}</b>`,`${dmy(x.t)} ${hm(x.t)}`,`base ${bs(x).replace('<br>',' ')}`].filter(Boolean).join(' · ')}</div>${r?`<div class="c num">${cmpT(m)} · ${ORI[r.o][0]}${m.av.length?' <span class="pill p-wa">Conferir</span>':''} <button class="lk" data-a="med" data-v="${esc(chI(x))}">Ver medidas</button></div>`:''}${x.obs?`<div class="c">${esc(x.obs)}</div>`:''}${x.fs.length?`<div class="c">${ftLev(x).join(' ')}</div>`:''}</div>`}).join('')}${so.map(({k,r,n})=>{const m=medeR(s,r,null);return `<div class="mc"><div class="a"><b class="num">${esc(n)}</b><span class="pill p-bl">Só na coletora</span></div><div class="c num">${cmpT(m)} · ${ORI[r.o][0]} <button class="lk" data-a="med" data-v="${esc(k)}">Ver medidas</button></div></div>`}).join('')}</div>`,
   a:(nv||so.length?bAc('vist','','doc','Relatório de bueiros','bp'):'')+bDs+aC(nv||so.length?'':'bp')+planDrive(s),
-  x:`${nv||so.length?`<p class="nt"><b>${pl(nv+so.length,'ficha','fichas')}</b> no relatório, uma folha por bueiro. Corrija o que precisar na aba Lista: o resto muda sozinho.${ligado()&&nv?' A ficha completa vai sozinha para o Drive minutos depois do último registro e nunca apaga as suas correções.':''}</p>`:''}${B.length||so.length?xC:''}${temR?'':'<p class="nt">A cota do celular serve só para localizar o item.</p>'}`};
+  x:`${nv||so.length?`<p class="nt"><b>${pl(nv+so.length,'ficha','fichas')}</b> no relatório, uma folha por bueiro. No Excel, corrija nas abas Dados, Bueiros e Pontos: o resto muda sozinho.${ligado()&&nv?' A avaliação com todas as fotos vai sozinha para o Drive minutos depois do último registro e nunca apaga as suas correções.':''}</p>`:''}${B.length||so.length?xC:''}${temR?'':'<p class="nt">A cota do celular serve só para localizar o item.</p>'}`};
 }
 function tPts(s){
   const loc=s.pts.filter(p=>p.loc).length,n=s.pts.length,imp=bArq('up','Importar pontos','accept=".kml,.kmz,.csv,.txt" data-imp="pts"',n?'':'bp'),L=[...s.pts].sort((a,b)=>!!b.loc-!!a.loc).slice(0,200),sit=p=>p.loc?'<span class="pill p-ok">Locado</span>':'<span class="pill">A locar</span>';
@@ -1680,7 +1697,7 @@ function csvFor(k,s,o){
   const ops=o?[o]:quemFez(s),dh=x=>x?`${dmy(x)} ${hm(x)}`:'';
   if(k==='imp')return csv(['marco','e','n','cota_celular','altura_inicio','altura_fim','diferenca_mm','motivo','tipo_medida','equipamento','serie','inicio','fim','foto_marco','foto_rastreio','observacao','operador'],ops.flatMap(o=>marDe(s,o).map(m=>[m.n,cnum(m.E,3),cnum(m.N,3),cnum(m.fa?.z,2),m.h0,m.h1,m.dif,m.mot,m.tipo,m.eqn,m.ser,dh(m.t),dh(m.tf),m.fa?nomeMar(m,'A'):'',m.fb?nomeMar(m,'B'):'',m.obs,o.nome])));
   if(k==='cad')return csv(VOO.CB,ops.flatMap(o=>s.cads.filter(c=>c.op===o.id).map(c=>VOO.lB(c,HV))));
-  if(k==='lev')return csv(['item','categoria','tipo','linhas','diametro','largura','altura','material','estado','detalhes','e','n','cota_celular','precisao_m','ponto_coletora','data_hora','fotos','observacao','operador',...VOO.CI],ops.flatMap(o=>s.items.filter(x=>x.op===o.id).map(x=>[x.id,CATS[x.cat]||CATS.ou,x.tip,x.lin,x.dia,x.lar,x.alt,x.mat||x.mour,x.est,x.tipo,cnum(x.E,3),cnum(x.N,3),cnum(x.z,2),x.acc,x.pc,dh(x.t),x.fs.map((f,i)=>nomeIt(x,i)).join(' | '),x.obs,o.nome,...VOO.baseI(x,s.cads)])));
+  if(k==='lev')return csv(['item','categoria','tipo','linhas','diametro','largura','altura','material','estado','detalhes','e','n','cota_celular','precisao_m','ponto_coletora','data_hora','fotos','observacao','operador',...VOO.CI],ops.flatMap(o=>s.items.filter(x=>x.op===o.id).map(x=>[x.id,CATS[x.cat]||CATS.ou,x.tip,x.lin,x.dia,x.lar,x.alt,x.mat||x.mour,x.est,x.tipo,cnum(x.E,3),cnum(x.N,3),cnum(x.z,2),x.acc,VIS?VIS.ponto(x):x.pc,dh(x.t),x.fs.map((f,i)=>nomeIt(x,i)).join(' | '),x.obs,o.nome,...VOO.baseI(x,s.cads)])));
   return csv(['ponto','e','n','cota','operador'],ops.flatMap(o=>s.reg.filter(c=>c.t==='loc'&&c.d.loc&&c.op===o.id).map(c=>s.pts.find(p=>p.n===c.c)).filter(Boolean).map(p=>[p.n,cnum(p.E,3),cnum(p.N,3),cnum(p.z,3),o.nome])));
 }
 
@@ -1959,7 +1976,7 @@ const A={
   photo:async v=>{const [op,id,n]=v.split('|'),s=cur();modal(`${mdh(esc(n),esc(cpath(s,opBy(op))))}<div id="fv" class="card empty" style="min-height:240px;display:grid;place-items:center">Abrindo a foto…</div>`,true);
     try{const u=URLS[id]||(URLS[id]=URL.createObjectURL(await foto(s,op,{id}))),x=$('#fv');if(x)x.outerHTML=`<img src="${u}" alt="${esc(n)}" style="display:block;width:100%;border-radius:14px"><div class="mdf"><a class="b bp" href="${u}" download="${esc(n)}">Baixar foto</a></div>`}
     catch(e){console.error(e);const x=$('#fv');if(x)x.textContent='Não foi possível abrir a foto. Tente de novo.'}},
-  tudo:()=>baixaTudo(),vist:()=>relForm(),relb:v=>baixaRel(v==='av'),rels:(k,b)=>{const s=cur(),V=veDe(s),on=!V[k];(s.rb=s.rb||{}).ve={...s.rb.ve,[k]:+on};MO.ve={...MO.ve,[k]:+on};b.setAttribute('aria-checked',on);saveDepois();modDepois()},rellx:k=>{const g=orgDe(cur());if(k==='emp')delete MO.emp;else if(MO.org)delete MO.org[g];modDepois();relForm()},mono:()=>monoForm(),monob:()=>baixaMono(),
+  tudo:()=>baixaTudo(),vist:()=>relForm(),relm:k=>{const s=cur();MO.mo=(s.rb=s.rb||{}).mo=+k===1?1:2;saveDepois();modDepois();relForm()},relb:v=>baixaRel(v==='av'),rels:(k,b)=>{const s=cur(),V=veDe(s),on=!V[k];(s.rb=s.rb||{}).ve={...s.rb.ve,[k]:+on};MO.ve={...MO.ve,[k]:+on};b.setAttribute('aria-checked',on);saveDepois();modDepois()},rellx:k=>{const g=orgDe(cur());if(k==='emp')delete MO.emp;else if(MO.org)delete MO.org[g];modDepois();relForm()},mono:()=>monoForm(),monob:()=>baixaMono(),
   proc:()=>{CQ=null;procForm()},procok:()=>guardaProc(),colq:()=>colForm(),
   dsn:()=>desForm(),dsnb:()=>baixaDes(),dsnx:i=>{EX.F.splice(+i,1);desForm()},clok:()=>guardaCol(),clz:()=>baixaCol(),med:v=>medVe(v),cods:()=>codForm(),codi:()=>codImp(),codb:v=>{const[,n,f]=LISTAS[v];baixaArq(new Blob([f()],{type:'text/csv;charset=utf-8'}),n)},
   codt:v=>{const[,n,f]=LISTAS[v];closeM();sobePrj(cur(),[new File([f()],n,{type:'text/csv'})])},
@@ -2124,7 +2141,7 @@ document.addEventListener('focusout',e=>{if(e.target.id==='ir')setTimeout(()=>{c
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.dn;if(k!=null){const d=state.cfg.docs[+k];if(d)d[t.type==='date'?'v':'n']=t.value;saveDepois()}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.proc!=null&&t.files[0]){const f=[...t.files];t.value='';return leProc(f)}if(t.id==='ptp'&&CQ){CQ.tp=t.value;return}
   if(t.dataset.rl&&t.files[0]){const f=t.files[0];t.value='';return poeLogo(t.dataset.rl,f)}
-  if(t.dataset.rt){const k=t.dataset.rt,v=t.value.replace(/\s+/g,' ').trim().slice(0,+t.maxLength),s=cur();if(k==='tre'){(s.rb=s.rb||{}).tre=v;saveDepois()}else{MO[k]=v;modDepois()}return}
+  if(t.dataset.rt){const k=t.dataset.rt,v=t.value.replace(/\s+/g,' ').trim().slice(0,+t.maxLength),s=cur();if(k==='tre'||k==='rod'){(s.rb=s.rb||{})[k]=v;saveDepois()}else{MO[k]=v;modDepois()}return}
   if(t.id==='rlo'){const s=cur();if(t.value==='+'){const i=document.createElement('input');i.className='in';i.id='rlo';i.maxLength=40;i.placeholder='Nome do contratante';i.style.minHeight='40px';t.replaceWith(i);i.focus();return}(s.rb=s.rb||{}).org=t.value.replace(/\s+/g,' ').trim().slice(0,40);saveDepois();return relForm()}
   if(t.dataset.dsn!=null&&t.files[0]){const f=t.files[0];t.value='';return leEx(f)}if(t.id==='dse'){desEsc=+t.value||500;return}
   if(t.dataset.clt!=null&&t.files[0]){const f=t.files[0];t.value='';if(state.ab)poeAb(false);return leCol(f)}
