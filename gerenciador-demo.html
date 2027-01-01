@@ -342,7 +342,7 @@ const hm=t=>t?new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-d
 const dmy=t=>t?new Date(t).toLocaleDateString('pt-BR'):'—';
 const rel=t=>{if(!t)return 'nunca';const s=Math.max(0,(Date.now()-t)/1000);return s<45?'agora':s<3600?`há ${Math.round(s/60)||1} min`:s<86400?`há ${Math.round(s/3600)} h`:`há ${Math.round(s/86400)} d`};
 const MIN=60000,H=3600000,NOW=Date.now();
-const IC={lixo:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',volta:'<path d="M8 5 4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',dl:'<path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/>',nota:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',camadas:'<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12.5 9 5 9-5"/>',desce:'<path d="m6 9 6 6 6-6"/>',
+const IC={cad:'<rect x="3" y="16" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><path d="M5.5 16C5.5 9 9 5.5 16 5.5"/>',lixo:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',volta:'<path d="M8 5 4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',dl:'<path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/>',nota:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',camadas:'<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12.5 9 5 9-5"/>',desce:'<path d="m6 9 6 6 6-6"/>',
 grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
 road:'<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>',
 perfil:'<path d="M3 20h18M3 15l5-3 4 3 9-9M8 12v8M12 15v5M17 10v10"/>',
@@ -725,10 +725,12 @@ async function leCol(f){
   if(CL?.lendo)return;const s=cur();if(!CO)return toast('Não consegui abrir o leitor. Recarregue a página.');CL={lendo:1};toast('Lendo o arquivo…');
   try{await comProc();const A=await CO.leArquivo(f);if(cur()!==s){CL=null;return}CL={s:s.id,A,k:A.k,tp:'',sabe:{},man:new Map()};contaCol();$('#toast').classList.remove('on');colVe()}
   catch(e){CL=null;$('#toast').classList.remove('on');if(!e.diz)console.error(e);modal(`${mdh('Não consegui ler o arquivo')}<p class="mu">${esc(e.diz||'Confira a internet, exporte de novo na coletora e tente outra vez.')}</p><div class="mdf"><button class="b" data-a="close">Fechar</button>${bArq('up','Escolher outro','accept=".jxl,.xml,.csv,.txt" data-clt','bp')}</div>`)}}
+const marCo=s=>s.mar.filter(m=>!m.v&&m.E!=null&&(m.g||VOO.comQ(m))).map(m=>m.g?{n:m.n,N:m.N,E:m.E,h:m.z??null,H:null}:{n:m.n,N:m.N,E:m.E,h:m.q.h,H:VOO.orto(m.q)}),
+  mudaFz=(A,mc)=>{if(A.mc==null||A.mc===mc)return;const de=A.mc,cv=p=>{const g=PROC4D.geo(p.N,p.E,de),u=PROC4D.utm(g.lat,g.lon,mc);return{...p,N:u.N,E:u.E}};['P','K','B'].forEach(k=>A[k]=A[k].map(cv));A.mc=mc};
 function contaCol(){
   const s=cur(),A=CL.A,fz=CL.fz=temCoord(s)||s.items.length||A.mc==null?s.fuso||21:(A.mc+183)/6,mc=fz*6-183;
-  if(A.mc!=null&&A.mc!==mc){const cv=p=>{const g=PROC4D.geo(p.N,p.E,A.mc),u=PROC4D.utm(g.lat,g.lon,mc);return{...p,N:u.N,E:u.E}};['P','K','B'].forEach(k=>A[k]=A[k].map(cv));A.mc=mc}
-  const M=s.mar.filter(m=>!m.v&&m.E!=null&&(m.g||VOO.comQ(m))).map(m=>m.g?{n:m.n,N:m.N,E:m.E,h:m.z??null,H:null}:{n:m.n,N:m.N,E:m.E,h:m.q.h,H:VOO.orto(m.q)}),R=CO.corrige(A,M,chQ,CL.k),sabe={...state.cfg.cc,...CL.sabe};CL.R=R;if(!CL.k)CL.ka=R.k;
+  mudaFz(A,mc);
+  const R=CO.corrige(A,marCo(s),chQ,CL.k),sabe={...state.cfg.cc,...CL.sabe};CL.R=R;if(!CL.k)CL.ka=R.k;
   const P=CL.P=R.P.map((p,i)=>{const l=CO.le(p.c,sabe);return{...p,...l,g:CO.grupo(l),i,...(A.fmt==='csv'?{o:CL.tp==='p'?'p':'r'}:{})}});
   /* o que já estava guardado entra na conta: uma boca pode vir em cada arquivo. O mesmo arquivo lido de novo substitui o anterior */
   const V=[],poeV=(k,r)=>r.P.forEach(p=>V.push({n:p[0],parte:p[1],N:p[2],E:p[3],z:p[4],obs:!!p[7],diam:p[8],a:p[9]||0,tipo:r.g?'GAL':'BU',g:'bu',lado:'',o:r.o,t:0,i:1e6+V.length,k}));
@@ -777,7 +779,7 @@ function guardaCol(){
   const rk={A:FA.map(x=>x||{}),L,X};if(JSON.stringify(rk).length>15e5)return toast('São bueiros demais para um serviço só. Exporte o arquivo em partes, uma para cada serviço.');s.rk=rk;if(!temCoord(s)&&!s.items.length)s.fuso=CL.fz;
   /* códigos que a empresa ensinou: valem para todos os serviços */
   const sb=Object.entries(CL.sabe).filter(x=>x[1]);if(sb.length)state.cfg.cc=Object.fromEntries([...Object.entries(state.cfg.cc||{}).filter(([k])=>!(k in CL.sabe)),...sb].slice(-150));
-  CL=null;state.feed.unshift(ev(Date.now(),null,s.id,`${pl(n,'bueiro recebeu','bueiros receberam')} as medidas da coletora`,'drain'));closeM();R();toast(`${pl(n,'bueiro guardado','bueiros guardados')} com as medidas da coletora`)}
+  poeEx(s,A.nome,CL.P,CL.k||CL.ka||'');CL=null;state.feed.unshift(ev(Date.now(),null,s.id,`${pl(n,'bueiro recebeu','bueiros receberam')} as medidas da coletora`,'drain'));closeM();R();toast(`${pl(n,'bueiro guardado','bueiros guardados')} com as medidas da coletora`)}
 /* nome,N,E,cota,código: um arquivo para cada assunto, com a coordenada já ajustada */
 async function baixaCol(){
   const s=cur(),{P,B,A}=CL,en=s.mods.col==='en',seg=(t,n)=>CO.sem(t).replace(/[^\w .\-]/g,' ').replace(/\s+/g,' ').replace(/^[\s.\-]+/,'').slice(0,n).trim(),de=new Map();
@@ -809,6 +811,63 @@ function codForm(){
 function codImp(){
   const L=CO.LIB,G=L.filter(l=>l[5]),f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';f.srcdoc=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>@page{size:A4;margin:14mm}body{font:11pt Arial,sans-serif;color:#111;margin:0}h1{font-size:17pt;margin:0 0 2mm}h2{font-size:12pt;margin:6mm 0 2mm}table{width:100%;border-collapse:collapse}td{border:1px solid #999;padding:1.6mm 2.4mm}td:first-child{font-weight:700;width:18mm}.c{columns:2;column-gap:6mm}.c div{border-bottom:1px solid #ccc;padding:1.1mm 0;break-inside:avoid}.c b{display:inline-block;width:14mm}</style><h1>Códigos da coletora</h1><p style="margin:0">Use só o código. O nome do ponto pode ser o automático. Meça as duas bocas de cada bueiro.</p><h2>Bueiros e galerias</h2><table>${G.map(l=>`<tr><td>${l[0]}</td><td>${esc(l[2])}</td><td>${esc(l[5])}</td></tr>`).join('')}</table><h2>Demais pontos</h2><div class="c">${L.filter(l=>!l[5]).map(l=>`<div><b>${l[0]}</b>${esc(l[2])}</div>`).join('')}</div></html>`;
   f.onload=()=>{f.contentDocument.title='Códigos da coletora';f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000)};document.body.append(f)}
+
+/* ---------- desenho para CAD: DXF com as fotos no clique e arquivo de pontos para COGO Points. O gerador está em assets/desenho.js ---------- */
+let desJs=null,EX=null,desEsc=500;
+const comDes=()=>window.DES4D?Promise.resolve():desJs||(desJs=new Promise((ok,no)=>{const x=document.createElement('script');x.src='assets/desenho.js?v=1';x.onload=ok;x.onerror=()=>{x.remove();desJs=null;no(new Error('desenho.js'))};document.head.append(x)}));
+/* seções e outros pontos do arquivo da coletora: ficam só nesta janela do navegador, nada vai para o servidor */
+const exDe=s=>EX?.s===s.id?EX.F:[];
+function poeEx(s,n,P,k){const F=exDe(s).filter(f=>f.n!==n);F.push({n,k,P:P.map(p=>({n:p.n,c:CO.padrao(p)||p.c||'',N:p.N,E:p.E,z:p.z}))});EX={s:s.id,F:F.slice(-6)}}
+async function leEx(f){
+  const s=cur();if(!CO)return toast('Não consegui abrir o leitor. Recarregue a página.');toast('Lendo o arquivo…');
+  try{await comProc();const A=await CO.leArquivo(f);if(cur()!==s||$('#md').hidden)return;if(!temCoord(s)&&!s.items.length&&A.mc!=null)s.fuso=(A.mc+183)/6;mudaFz(A,(s.fuso||21)*6-183);
+    if(A.P.length+exDe(s).filter(x=>x.n!==A.nome).reduce((a,x)=>a+x.P.length,0)>4e4)throw Object.assign(new Error('pontos'),{diz:'Cabem até 40.000 pontos em um desenho. Tire um arquivo ou exporte em partes.'});
+    const R=CO.corrige(A,marCo(s),chQ,'');poeEx(s,A.nome,R.P.map(p=>({...p,...CO.le(p.c,state.cfg.cc||{})})),R.k);$('#toast').classList.remove('on');desForm()}
+  catch(e){if(!e.diz)console.error(e);toast(e.diz||'Não consegui ler o arquivo. Exporte de novo na coletora e tente outra vez.')}}
+/* as duas fotos da ficha do órgão: montante e jusante. Fora dela, a primeira foto do item */
+function fotosP(x){
+  if(!x||!x.fs.length)return{};if(!VIS.e(x))return{lo:x.fs[0]};const y=VIS.n2({...x,tipo:x.tip,fotos:x.fs}),g=k=>x.fs.find(f=>f.r===k);if(y.vis.av!=='s')return{lo:x.fs[0]};
+  if(VIS.caixa(y.tipo))return{lo:g('a')||x.fs[0]};const a=y.vis.l1==='jus'?'b':'a';return{mon:g(a),jus:g(a==='a'?'b':'a')}}
+function dadosDes(s){
+  if(s.rk)ligaRk(s);const F=[],us=new Set(),D={escala:desEsc,bueiros:[],fotos:[],pontos:[],marcos:[],F,falta:0,semQ:[],velho:0,np:0},nome=x=>s.items.some(y=>y!==x&&y.id===x.id)?`${x.id} ${safeN(opBy(x.op)?.nome||'')}`:x.id;
+  const foto_=(x,f,t)=>{if(!f)return null;const b=DES4D.nomeArq(t);let n=b,k=1;while(us.has(n.toLowerCase()))n=`${b} (${++k})`;us.add(n.toLowerCase());const o={arq:f.up?n+'.jpg':null};if(f.up)F.push({o,op:x.op,f});else D.falta++;return o},
+    solta=(x,f,t)=>{if(!f)return;const E=f.E??x.E,N=f.N??x.N;if(E!=null&&N!=null)D.fotos.push({E,N,t:`${t} (celular)`,foto:foto_(x,f,t)})};
+  const med=(x,r,id)=>{const m=medeR(s,r,x),c=m.gal?'GAL':'BU',P=x?fotosP(x):{},um=!(m.mon&&m.jus)&&!x?.vis?.l1&&r.mc==null,
+      cod=p=>c+(p[1]==='l'?(m.gal?'L':''):p[1]==='t'?'T':p[1]==='f'?(p[7]?'O':'F'):''),
+      lado=(l,q,t)=>{const f=P[q];if(!l){solta(x,f,`${id} ${t}`);return null}return{nome:um?'':t,N:l.N,E:l.E,z:l.cota,P:l.P.map(p=>({n:p[0],c:cod(p),N:p[2],E:p[3],z:p[4]})),foto:foto_(x,f,`${id} ${t}`)}},
+      lin=l=>{const M=new Map();if(l)l.P.forEach(p=>{if(p[1]==='l')return;const a=M.get(p[6]);if(!a||a.q!=='f'&&p[1]==='f')M.set(p[6],{q:p[1],N:p[2],E:p[3],z:l.L.find(v=>v.nf===p[0]||v.nt===p[0])?.ct??l.cota})});return M},a=lin(m.mon),b=lin(m.jus);
+    if(P.lo)solta(x,P.lo,id);
+    D.bueiros.push({id,lados:[lado(m.mon,'mon','Montante'),lado(m.jus,'jus','Jusante')],eixos:[...a].filter(([i])=>b.has(i)).map(([i,p])=>[p,b.get(i)]),
+      t1:[id,m.D?`${m.lin>1?(['','','duplo ','triplo ','quádruplo '][m.lin]||m.lin+' linhas '):''}${m.gal?'altura ':'Ø'}${nf(m.D,2)}`:''].filter(Boolean).join('  '),
+      t2:[m.L?`${Math.round(m.L)} m`:'',m.i==null?'':`${nf(m.i,1)} %`,m.lon||!m.esc?'':`esc. ${m.esc}°`].filter(Boolean).join('  ')})};
+  s.items.forEach(x=>{const r=x.cat==='bu'&&rkDe(s,x);if(r)return med(x,r,nome(x));const P=fotosP(x),n=nome(x);solta(x,P.mon,n+' Montante');solta(x,P.jus,n+' Jusante');solta(x,P.lo,n)});
+  rkSo(s).forEach(({r,n})=>med(null,r,n));
+  /* ponto de bueiro já guardado não entra duas vezes */
+  const K=new Map();D.bueiros.forEach(b=>b.lados.forEach(l=>l?.P.forEach(p=>{D.np++;const v=K.get(p.n);v?v.push(p):K.set(p.n,[p])})));
+  exDe(s).forEach(f=>f.P.forEach(p=>{const q=K.get(p.n)?.find(q=>CO.di(p,q)<40);if(q){if(CO.di(p,q)>.02)D.velho++}else D.pontos.push(p)}));D.np+=D.pontos.length;
+  /* a altura dos marcos tem que ser do mesmo tipo da altura dos pontos */
+  const M=marCo(s),k=(s.rk?.A||[]).map(a=>a?.k).find(Boolean)||exDe(s).map(f=>f.k).find(Boolean)||(M.some(m=>m.H!=null)?'o':M.some(m=>m.h!=null)?'h':'');D.k=k;
+  D.marcos=M.map(m=>({n:m.n,N:m.N,E:m.E,z:k==='h'?m.h:m.H,h:k==='h'}));D.semQ=paraQ(s).filter(m=>!VOO.comQ(m)).map(m=>m.n);return D}
+async function desForm(){
+  try{await comDes()}catch(e){console.error(e);return toast('Sem internet. Tente de novo.')}
+  const s=cur(),D=dadosDes(s),C=DES4D.CAM,X=exDe(s),nd=!D.np&&!D.fotos.length&&!D.marcos.length,nft=D.F.length,li=(c,t,n)=>`<div class="li"><div class="tx"><b class="num">${C[c][0]}</b><span>${t}</span></div><b class="num">${n}</b></div>`;
+  modal(`${mdh('Desenho para CAD',`SIRGAS 2000 · UTM fuso ${s.fuso||21} Sul${D.k?` · altura ${D.k==='h'?'geométrica':'ortométrica'}`:''}`)}
+  ${D.velho?`<div class="avr"><p class="sm">O arquivo da coletora tem ${pl(D.velho,'ponto','pontos')} de bueiro com coordenada mais nova que a guardada. Feche e leia o arquivo de novo em Levantamento.</p></div>`:''}
+  ${li('lev','Pontos medidos, com nome, código e cota',D.np)}${li('bu','Linha de cada bueiro, diâmetro, comprimento e declividade',D.bueiros.length)}${li('ft','Uma foto de cada lado. Ctrl + clique abre',nft)}${li('mar','Marcos com coordenada processada',D.marcos.length)}
+  <div class="card" style="margin:12px 0"><b>Seções e outros pontos</b><span class="sm mu" style="display:block">${X.length?'Já estão no desenho:':'Para levar tudo o que foi medido, e não só os bueiros, coloque o arquivo da coletora.'}</span>
+    ${X.map((f,i)=>`<div class="tr" style="margin-top:8px"><span class="ti">${ic('doc',17)}</span><b class="num" style="font-size:13px;overflow-wrap:anywhere">${esc(f.n)}</b><span class="sm mu num" style="white-space:nowrap">${pl(f.P.length,'ponto','pontos')}</span><button class="lk" data-a="dsnx" data-v="${i}" aria-label="Tirar ${esc(f.n)}" style="padding:6px">✕</button></div>`).join('')}
+    <div style="margin-top:10px">${bArq('mira',X.length?'Outro arquivo':'Arquivo da coletora','accept=".jxl,.xml,.csv,.txt" data-dsn','bs')}</div></div>
+  <label class="f">Escala dos textos<select class="in" id="dse">${[250,500,1000,2000].map(v=>`<option value="${v}" ${v===desEsc?'selected':''}>1:${nf(v,0)}</option>`).join('')}</select></label>
+  ${D.semQ.length?`<p class="nt">Fora do desenho, sem coordenada processada: <b>${esc(nomes(D.semQ))}</b>.</p>`:''}
+  <p class="nt">Sai um ZIP com o DXF, as fotos e um arquivo de pontos. <b>Extraia o ZIP antes de abrir</b>, para as fotos abrirem no clique. No Civil 3D, o arquivo de pontos entra em Importar pontos, formato PNEZD com vírgula.</p>
+  <div class="mdf"><button class="b" data-a="close">Cancelar</button><button class="b bp" id="bds" data-a="dsnb" ${nd?'disabled':''}>${ic('dl',18)}<span> Baixar desenho</span></button></div>`)}
+async function baixaDes(){
+  if(montando)return;montando=true;const s=cur(),b=$('#bds'),diz=t=>{if(b?.isConnected)b.lastChild.textContent=t};diz(' Montando…');
+  try{const D=dadosDes(s),L=[],n=safeN(s.pasta)||'Desenho';let i=0,ok=0,erro=0;
+    await Promise.all([0,1,2,3].map(async()=>{while(i<D.F.length){const x=D.F[i++];try{L.push([`Fotos/${x.o.arq}`,await foto(s,x.op,x.f)]);ok++}catch(e){console.error(e);x.o.arq=null;erro++}diz(` Foto ${ok} de ${D.F.length}`)}}));
+    const P=DES4D.pnezd(D);baixaArq(await zip([[`${n}.dxf`,DES4D.dxf(D)],...(P?[[`${n} - pontos PNEZD.txt`,P]]:[]),...L]),`${n} - desenho.zip`);
+    closeM();toast(`Desenho baixado. Extraia o ZIP antes de abrir.${erro?` ${pl(erro,'foto falhou','fotos falharam')}. Tente de novo.`:semFt(D.falta)}`)}
+  catch(e){console.error(e);toast('Não foi possível montar o desenho. Confira a internet e tente de novo.')}finally{montando=false;diz(' Baixar desenho')}}
 
 /* ---------- ZIP sem compressão (fotos já são comprimidas) ---------- */
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xEDB88320:n>>>1;return n>>>0});
@@ -873,7 +932,7 @@ let td;const saveDepois=()=>{clearTimeout(td);td=setTimeout(save,800)};
 addEventListener('beforeunload',e=>{if(mudou().length)e.preventDefault()});
 addEventListener('online',()=>{if(estado==='erro')grava()});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||state.r!=='main'||Date.now()-lidoEm<6e4||!$('#md').hidden||/INPUT|SELECT/.test(document.activeElement?.tagName)||mudou().length)return;abre(true)});
-const limpa=()=>{MO=null;fimMapaG();fimVM();state.msel=null;state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;state.nuvem=undefined;regs.clear();lidos.clear();semDados.clear();visto=null;Object.keys(URLS).forEach(k=>{URL.revokeObjectURL(URLS[k]);delete URLS[k]});state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
+const limpa=()=>{MO=null;EX=null;fimMapaG();fimVM();state.msel=null;state.ops=[];state.svcs=[];state.feed=[];state.lic=null;state.user=null;state.nuvem=undefined;regs.clear();lidos.clear();semDados.clear();visto=null;Object.keys(URLS).forEach(k=>{URL.revokeObjectURL(URLS[k]);delete URLS[k]});state.pg='painel';state.svc=null;gravado.clear();mostraEstado('ok')};
 const vai=(r,av='')=>{state.r=r;aviso=av;R()};
 async function abre(quieto){
   if(!db)return vai('login','Não foi possível abrir o login. Confira a internet e recarregue a página.');
@@ -1203,14 +1262,15 @@ function tMarcos(s){
 const estLev=x=>VIS?.e(x)?((g,t)=>`<span class="pill ${{Bom:'p-ok',Regular:'p-wa',Ruim:'p-er',Parcial:'p-bl'}[g]||''}">${esc(g)}</span>${t!==g?`<br><span class="sm mu">${esc(t.slice(g.length+2))}</span>`:''}`)(VIS.geral({...x,tipo:x.tip}),VIS.resumo({...x,tipo:x.tip,fotos:x.fs})):!x.est?'—':x.est==='Bom'?'<span class="pill p-ok">Bom</span>':`<span class="pill p-wa">${esc(x.est)}</span>`,
   ftLev=x=>x.fs.map((f,i)=>bFoto(x.op,f,nomeIt(x,i),VIS?.e(x)?esc(VIS.nomeFoto({...x,tipo:x.tip,fotos:x.fs},f)):`Foto ${i+1}`));
 function tLev(s){
+  const bDs=bAc('dsn','','cad','Desenho (DXF)');
   const nv=visDe(s).length,bs=x=>(b=>b?`<b>${esc(b.mar)}</b><br>${esc(b.h0)} m`:x.bs==='foto'?'Só vistoria<br>fotográfica':'<span class="mu">não informada</span>')(VOO.acBase(x,s.cads));
   if(s.rk)ligaRk(s);const so=rkSo(s),B=itBu(s),sm=B.filter(x=>!rkDe(s,x)),temR=so.length||B.length>sm.length,aC=(c='')=>bArq('mira',temR?'Outro arquivo da coletora':'Arquivo da coletora','accept=".jxl,.xml,.csv,.txt" data-clt',c)+bAc('cods','','nota','Lista de códigos'),
     xC=`<p class="nt">${so.length&&!B.length?`<b>${pl(so.length,'bueiro medido','bueiros medidos')}</b> na coletora, sem registro no app.`:temR?`<b>${B.length-sm.length} de ${pl(B.length,'bueiro','bueiros')}</b> com medida da coletora.${sm.length?` ${sm.length>1?'Faltam':'Falta'} ${esc(nomes(sm.map(x=>x.id)))}.`:''}`:'Coloque aqui o arquivo que sai da coletora, em JobXML (.jxl) ou CSV. O sistema acha os bueiros e calcula comprimento, declividade e cotas.'}</p>`,
     oR=(r,m)=>`${nf(m.E,3)}<br>${nf(m.N,3)}<br><span class="pill ${ORI[r.o][1]}" style="margin-top:4px">${ORI[r.o][0]}</span>`,mR=(k,m)=>`${cmpT(m)}<br>${m.av.length?'<span class="pill p-wa" style="margin:4px 0">Conferir</span><br>':''}<button class="lk" data-a="med" data-v="${esc(k)}">Ver medidas</button>`;
-  if(!s.items.length&&!so.length)return{d:'<div class="empty">Nenhum item levantado ainda. Eles aparecem aqui quando a equipe registrar no app.</div>',a:aC(),x:xC+'<p class="nt">A planilha com as fichas aparece aqui quando houver itens.</p>'};
+  if(!s.items.length&&!so.length)return{d:'<div class="empty">Nenhum item levantado ainda. Eles aparecem aqui quando a equipe registrar no app.</div>',a:aC()+bDs,x:xC+'<p class="nt">A planilha com as fichas aparece aqui quando houver itens.</p>'};
   return{d:`<div class="tw tc"><table><thead><tr><th>Item</th><th>Tipo</th><th>Estado</th><th>Equipe</th><th>Base</th><th>E / N</th><th>Medidas</th><th>Fotos</th><th>Observação</th></tr></thead><tbody>${s.items.map(x=>{const o=opBy(x.op),r=x.cat==='bu'&&rkDe(s,x),m=r&&medeR(s,r,x);return `<tr><td><b class="num">${esc(x.id)}</b><br><span class="sm mu num">${dmy(x.t)}<br>${hm(x.t)}</span></td><td>${esc(x.tipo)}</td><td>${estLev(x)}</td><td>${o?`<div style="display:flex;gap:6px;align-items:center">${avatar(o,'sm')}<span class="sm" style="min-width:62px">${esc(o.nome)}</span></div>`:'—'}</td><td class="num sm">${bs(x)}</td><td class="num sm" style="white-space:nowrap">${r?oR(r,m):x.E==null?'sem coordenada':`${nf(x.E,1)}<br>${nf(x.N,1)}<br><span class="mu">celular ±${esc(x.acc)} m</span>`}</td><td class="num sm" style="white-space:nowrap">${r?mR(chI(x),m):x.z==null?'—':`<span class="mu">cota cel.</span><br>${nf(x.z,1)}`}</td><td class="num sm">${ftLev(x).join('<br>')||'—'}</td><td class="sm">${esc(x.obs)||'—'}</td></tr>`}).join('')}${so.map(({k,r,n})=>{const m=medeR(s,r,null);return `<tr><td><b class="num">${esc(n)}</b></td><td>${m.gal?'Galeria':'Bueiro'}${m.D?`<br><span class="sm mu">${diaT(m)}</span>`:''}</td><td><span class="pill p-bl">Só na coletora</span></td><td>—</td><td>—</td><td class="num sm" style="white-space:nowrap">${oR(r,m)}</td><td class="num sm" style="white-space:nowrap">${mR(k,m)}</td><td>—</td><td class="sm mu">Sem registro no app</td></tr>`}).join('')}</tbody></table></div>
   <div class="mcs">${s.items.map(x=>{const o=opBy(x.op),r=x.cat==='bu'&&rkDe(s,x),m=r&&medeR(s,r,x);return `<div class="mc"><div class="a"><b class="num">${esc(x.id)}</b>${(e=>e==='—'?'':e.replace(/<br>.*$/,''))(estLev(x))}</div><div class="c">${esc(x.tipo)}</div><div class="c num">${[o&&`<b>${esc(o.nome)}</b>`,`${dmy(x.t)} ${hm(x.t)}`,`base ${bs(x).replace('<br>',' ')}`].filter(Boolean).join(' · ')}</div>${r?`<div class="c num">${cmpT(m)} · ${ORI[r.o][0]}${m.av.length?' <span class="pill p-wa">Conferir</span>':''} <button class="lk" data-a="med" data-v="${esc(chI(x))}">Ver medidas</button></div>`:''}${x.obs?`<div class="c">${esc(x.obs)}</div>`:''}${x.fs.length?`<div class="c">${ftLev(x).join(' ')}</div>`:''}</div>`}).join('')}${so.map(({k,r,n})=>{const m=medeR(s,r,null);return `<div class="mc"><div class="a"><b class="num">${esc(n)}</b><span class="pill p-bl">Só na coletora</span></div><div class="c num">${cmpT(m)} · ${ORI[r.o][0]} <button class="lk" data-a="med" data-v="${esc(k)}">Ver medidas</button></div></div>`}).join('')}</div>`,
-  a:(nv||so.length?bAc('vist','','doc','Relatório de bueiros','bp'):'')+aC(nv||so.length?'':'bp')+planDrive(s),
+  a:(nv||so.length?bAc('vist','','doc','Relatório de bueiros','bp'):'')+bDs+aC(nv||so.length?'':'bp')+planDrive(s),
   x:`${nv||so.length?`<p class="nt"><b>${pl(nv+so.length,'ficha','fichas')}</b> no relatório, uma folha por bueiro. Corrija o que precisar na aba Lista: o resto muda sozinho.${ligado()&&nv?' A ficha completa vai sozinha para o Drive minutos depois do último registro e nunca apaga as suas correções.':''}</p>`:''}${B.length||so.length?xC:''}${temR?'':'<p class="nt">A cota do celular serve só para localizar o item.</p>'}`};
 }
 function tPts(s){
@@ -1901,7 +1961,7 @@ const A={
     catch(e){console.error(e);const x=$('#fv');if(x)x.textContent='Não foi possível abrir a foto. Tente de novo.'}},
   tudo:()=>baixaTudo(),vist:()=>relForm(),relb:v=>baixaRel(v==='av'),rels:(k,b)=>{const s=cur(),V=veDe(s),on=!V[k];(s.rb=s.rb||{}).ve={...s.rb.ve,[k]:+on};MO.ve={...MO.ve,[k]:+on};b.setAttribute('aria-checked',on);saveDepois();modDepois()},rellx:k=>{const g=orgDe(cur());if(k==='emp')delete MO.emp;else if(MO.org)delete MO.org[g];modDepois();relForm()},mono:()=>monoForm(),monob:()=>baixaMono(),
   proc:()=>{CQ=null;procForm()},procok:()=>guardaProc(),colq:()=>colForm(),
-  clok:()=>guardaCol(),clz:()=>baixaCol(),med:v=>medVe(v),cods:()=>codForm(),codi:()=>codImp(),codb:v=>{const[,n,f]=LISTAS[v];baixaArq(new Blob([f()],{type:'text/csv;charset=utf-8'}),n)},
+  dsn:()=>desForm(),dsnb:()=>baixaDes(),dsnx:i=>{EX.F.splice(+i,1);desForm()},clok:()=>guardaCol(),clz:()=>baixaCol(),med:v=>medVe(v),cods:()=>codForm(),codi:()=>codImp(),codb:v=>{const[,n,f]=LISTAS[v];baixaArq(new Blob([f()],{type:'text/csv;charset=utf-8'}),n)},
   codt:v=>{const[,n,f]=LISTAS[v];closeM();sobePrj(cur(),[new File([f()],n,{type:'text/csv'})])},
   medx:k=>ask('Tirar as medidas da coletora?','O registro e as fotos do aplicativo continuam. Para colocar de novo, leia o arquivo outra vez.','Tirar',()=>{const s=cur();if(k[0]==='+')s.rk.X.splice(+k.slice(1),1);else delete s.rk.L[k];R();toast('Medidas da coletora retiradas')},true),
   procmod:()=>{const s=cur(),P=paraQ(s),F=P.filter(m=>!VOO.comQ(m));baixaArq(new Blob(['\ufeffMarco;Norte;Este;Altura geométrica;Erro norte;Erro este;Erro altura\r\n'+(F.length?F:P).map(m=>`${cell(m.n)};;;;;;`).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}),'modelo - coordenadas processadas.csv');toast('Modelo baixado, já com os nomes dos marcos')},
@@ -2066,6 +2126,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.proc!
   if(t.dataset.rl&&t.files[0]){const f=t.files[0];t.value='';return poeLogo(t.dataset.rl,f)}
   if(t.dataset.rt){const k=t.dataset.rt,v=t.value.replace(/\s+/g,' ').trim().slice(0,+t.maxLength),s=cur();if(k==='tre'){(s.rb=s.rb||{}).tre=v;saveDepois()}else{MO[k]=v;modDepois()}return}
   if(t.id==='rlo'){const s=cur();if(t.value==='+'){const i=document.createElement('input');i.className='in';i.id='rlo';i.maxLength=40;i.placeholder='Nome do contratante';i.style.minHeight='40px';t.replaceWith(i);i.focus();return}(s.rb=s.rb||{}).org=t.value.replace(/\s+/g,' ').trim().slice(0,40);saveDepois();return relForm()}
+  if(t.dataset.dsn!=null&&t.files[0]){const f=t.files[0];t.value='';return leEx(f)}if(t.id==='dse'){desEsc=+t.value||500;return}
   if(t.dataset.clt!=null&&t.files[0]){const f=t.files[0];t.value='';if(state.ab)poeAb(false);return leCol(f)}
   if(CL?.B&&(t.id==='clk'||t.id==='clt'||t.dataset.clx!=null||t.dataset.clc!=null)){const y=$('#tcl')?.scrollTop||0;if(t.id==='clk')CL.k=t.value;else if(t.id==='clt')CL.tp=t.value;else if(t.dataset.clc!=null)CL.sabe[t.dataset.clc]=t.value;
     else{const b=CL.B[t.dataset.clx];if(t.value)for(const[i,v]of CL.man)if(v===t.value&&i!==b.id)CL.man.delete(i);CL.man.set(b.id,t.value)}contaCol();colVe();if($('#tcl'))$('#tcl').scrollTop=y;return}
